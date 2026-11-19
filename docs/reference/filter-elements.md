@@ -43,7 +43,10 @@ So a list view can show less than its reader finds: a list of events that shows 
 reader still finds a past event, is one calendar filter exclusive to the list view. The list view's count follows
 the list view. Every output is a subset of the whole list, so "reader" is no option to tick. A stored output this
 version does not know is ignored — a filter left without a known output applies nowhere, never everywhere. A list
-with a broken filter fails in every output, also when that filter is exclusive to another one.
+with a filter that cannot be created (an unknown type, an element config failing its schema, an unreadable fixed
+value, a duplicate alias) fails in every output, also when that filter is exclusive to another one. A failure the
+element finds only when the filter runs stays where the filter runs: an output the filter does not apply to is
+unaffected (see the time window's [Broken filters](#broken-filters)).
 
 A filter type can hide the setting by replacing the palette suffix (`DcaBuilderInterface::suffix()`); a setting
 stored before still applies.

@@ -31,8 +31,9 @@ predicate then also matches recurring rows (Contao's approximation) and requires
 end is no end, and with a `stop_field` a row whose end lies before its start never matches. Fields named in
 `cast_fields` (any column that is not an integer type, such as a `varchar` of digits) are read through
 `CAST(… AS SIGNED)`; the filter element sets it from the column types. The predicate filters the table of the target
-alias it is added with (`addPredicate()`'s third argument); the bundled [time window](./filter-elements.md#time-window)
-element adds it for the main table.
+alias it is added with (`addPredicate()`'s third argument; null: the filter's target alias where the element is
+targeted, otherwise the main table); the bundled [time window](./filter-elements.md#time-window) element adds it for
+the main table.
 
 Before v0.2 the predicate read the columns of `tl_calendar_events` itself. Code that adds it directly now names them;
 no migration updates such code:

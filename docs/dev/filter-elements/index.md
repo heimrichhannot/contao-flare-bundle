@@ -414,9 +414,11 @@ existing one via `ListCompound::withFilter()`. Both **throw a `FlareException` o
 `addFilter()` also on a taken key); a filter is never silently replaced — remove it first with
 `removeFilter()` / `withoutFilter()`. See [Custom List Drivers](../list-types/index.md) for the build lifecycle.
 
-A broken element config — with or without a control — or a broken fixed value fails the list, in every output
-(also when the filter is exclusive to another one): the list view
-renders the translated `list.failed` message with HTTP 200 and the reader answers 500. A filter *with* a
+A filter that cannot be created — an unknown type, an element config failing its schema (with or without a
+control), an unreadable fixed value, a duplicate alias — fails the list, in every output (also when the filter is
+exclusive to another one): the list view renders the translated `list.failed` message with HTTP 200 and the reader
+answers 500. A failure the element finds only when the filter runs (in `buildEffect()`) stays where the filter runs:
+an output the filter does not apply to is unaffected. A filter *with* a
 control that fails at query time with a value is retried once without it: if that succeeds only the value is
 dropped (warning logged); if the retry fails too, the element config is broken and the list fails closed. See
 [failure handling](../../spec/filtering.md#6-failure-handling).

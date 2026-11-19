@@ -26,7 +26,7 @@ regular list behavior, the calendar integration provides:
   page's [entries](../templating.mdx#entries) grouped by date (an array of `Entry` lists keyed by
   the date), expanding multi-day and recurring events onto each date they occur: such an event is
   one entry per occurrence, so entries of one page may share an `id`.
-- The **Time window** filter element (`flare_calendar_current`) works on any table with date fields; on events it
+- The **Time window** filter element (`flare_time_window`) works on any table with date fields; on events it
   reads their start, end and recurrence fields: the configured period bounds the list, a value narrows within it.
   To bound only the list view — upcoming events, while the reader still finds past ones — make the filter
   [apply exclusively](../reference/filter-elements.md#apply-exclusively) to the list view (see

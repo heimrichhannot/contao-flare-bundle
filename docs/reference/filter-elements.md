@@ -8,7 +8,7 @@ their type with a `FilterElement` suffix (e.g. `flare_bool` → `BooleanFilterEl
 |---|---|---|---|
 | `flare_archive` | Archive | `ChoiceType` | Filter by parent archive (e.g. news archives). Without a control the value (any parent archive) is the restriction; with one, the parent whitelist provides the options. |
 | `flare_bool` | Boolean property value | `CheckboxType` | Filter on a boolean column. |
-| `flare_calendar_current` | Time window | 2× `DateType` (from/to) | Time-window filter on date columns the editor picks (calendar events by default), optionally recurring-aware; the configured period bounds the list, a value narrows within it (see [below](#time-window)). |
+| `flare_time_window` | Time window | 2× `DateType` (from/to) | Time-window filter on date columns the editor picks (calendar events by default), optionally recurring-aware; the configured period bounds the list, a value narrows within it (see [below](#time-window)). |
 | `flare_dateRange` | Date range | 2× `DateType` (from/to) | Filter a date column by from/to values; either field can be disabled via the `from_enabled`/`to_enabled` config options. |
 | `flare_dcaSelectField` | DCA field options selection | `ChoiceType` | Choices from a DCA select field's options. |
 | `flare_equation_simple` | Simple equation | — | Intrinsic `column <operator> value` condition. |
@@ -50,7 +50,7 @@ stored before still applies.
 
 ## Time window
 
-`flare_calendar_current` filters the entries of any list by a period. The editor picks the date columns of the list's
+`flare_time_window` filters the entries of any list by a period. The editor picks the date columns of the list's
 table; on `tl_calendar_events` they are the event columns, prefilled. It follows one rule, in every list it is part of:
 
 - **The configured period is a bound.** A side applies when its mode (*Configure start date* / *Configure end

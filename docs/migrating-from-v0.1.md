@@ -23,7 +23,7 @@ For the exhaustive list of deleted APIs, see [Removed in v0.2](./removed-in-v0.2
 
 | v0.1 | v0.2 |
 |---|---|
-| `HeimrichHannot\FlareBundle\FilterElement\FooElement` | `HeimrichHannot\FlareBundle\Filter\Element\FooFilterElement` — all elements moved and renamed with a `FilterElement` suffix; the `::TYPE` strings (e.g. `flare_bool`) are unchanged |
+| `HeimrichHannot\FlareBundle\FilterElement\FooElement` | `HeimrichHannot\FlareBundle\Filter\Element\FooFilterElement` — all elements moved and renamed with a `FilterElement` suffix; the `::TYPE` strings (e.g. `flare_bool`) are unchanged, except `flare_calendar_current`, which is now `flare_time_window` |
 | `Specification\FilterDefinition`, `Collection\FilterDefinitionCollection` | `Filter\FilterCompound` — a single immutable value object; see [Filter Pipeline](./spec/filtering.md) |
 | `FilterCollector\*` | `Filter\Collector\*`; `collect()` now returns `array<string\|int, FilterCompound>\|null` |
 | `Form\Type\DateRangeFilterType` (Symfony form type) | `Form\Type\DateRangeFormType` — renamed; the query-side `Filter\Type\*FilterType` classes are now `Filter\Predicate\*Predicate` |
@@ -94,7 +94,7 @@ New interfaces: `FilterElementInterface` (required, one method), `FilterControlI
 | `FilterElementInvokedEvent` (`flare.filter_element.{type}.invoked`) | **No successor** — same alternatives |
 | `FilterFormChildOptionsEvent` (`flare.form.{parent}.child.{name}.options`) | Removed — customize in the control's `buildForm()`, or listen to `FilterControlBuildFormEvent` (`flare.filter_control.{type}.build_form`) |
 | `FilterElementFormTypeOptionsEvent` | Removed — same replacement as above |
-| `PaletteEvent` (`flare.filter_element.{alias}.palette`, `flare.list.{type}.palette`) | `FilterElementBuildDcaEvent` (`flare.filter_element.{type}.dca`), `ListDriverBuildDcaEvent` (`flare.list_driver.{type}.dca`); controls have `FilterControlBuildDcaEvent` (`flare.filter_control.{type}.dca`) |
+| `PaletteEvent` (`flare.filter_element.{alias}.palette`, `flare.list.{type}.palette`) | `FilterElementBuildDcaEvent` (`flare.filter_element.{type}.dca`; for the calendar filter, `flare.filter_element.flare_calendar_current.palette` → `flare.filter_element.flare_time_window.dca`), `ListDriverBuildDcaEvent` (`flare.list_driver.{type}.dca`); controls have `FilterControlBuildDcaEvent` (`flare.filter_control.{type}.dca`) |
 | `FilterDefinitionCreatedEvent` | `FilterCollectedEvent` — dispatched per filter collected from the database; `$event->filter` is replaceable |
 
 `flare.form.{formName}.build` is now fired with a `FormHarnessBuildEvent` (formerly `FilterFormBuildEvent`); the
@@ -138,6 +138,8 @@ The migrations:
   - `ctl_hasEmptyOption` / `ctl_formatEmptyOption(Custom)` / `ctl_placeholder`: derived so choice widgets look
     the same as before (single-selects get an empty option unless expanded and mandatory; an old placeholder
     becomes the custom empty-option label).
+- `RenameTimeWindowTypeMigration` renames the calendar filter's type key `flare_calendar_current` to
+  `flare_time_window` in `tl_flare_filter`. See [The time window's type key](#the-time-windows-type-key).
 - `RetireCalendarLimitMigration` retires the calendar filter's v0.1 setting *Restricted selection*
   (`elm_isLimited`; „Eingeschränkte Auswahl“ in German), found in v0.1 under the "Form Settings"
   („Formular-Einstellungen“) legend, **once per row** (tracked in the migration-managed marker column
@@ -219,8 +221,8 @@ Backend changes in the filter form:
 
 ### The calendar filter's period
 
-In v0.1 the calendar filter (`flare_calendar_current`) mixed two purposes behind *Restricted selection*
-(`is_limited`): a hard bound the entries must lie in, and a preselection the visitor could leave. Its period always
+In v0.1 the calendar filter (`flare_calendar_current`, now `flare_time_window`) mixed two purposes behind
+*Restricted selection* (`is_limited`): a hard bound the entries must lie in, and a preselection the visitor could leave. Its period always
 bounded the list view, but the reader only with `is_limited` on: with it off, the filter skipped itself in the
 reader, so the reader and the breadcrumb ignored it. Intrinsic calendar filters never showed the checkbox, so they
 all had it off.
@@ -274,6 +276,22 @@ configure it:
 Where the reader should be bounded too, untick **Apply exclusively**, or add a second calendar filter that is not
 exclusive with the wider bound.
 
+### The time window's type key
+
+The calendar filter's type is `flare_time_window` (*Time window* / *Zeitfenster*); its v0.1 key was
+`flare_calendar_current`, and its predicate class `CalendarCurrentPredicate` is now `TimeWindowPredicate`.
+`RenameTimeWindowTypeMigration` renames the stored filters when you run `contao:migrate`. Code that names the type
+or the service id uses the new key: `huh.flare.filter_element.flare_calendar_current` →
+`flare.filter_element.flare_time_window`. A v0.1 listener of the element's named events needs the
+[event table](#events) as well (`flare.filter_element.flare_calendar_current.palette` →
+`flare.filter_element.flare_time_window.dca`).
+
+Do not restore a version or an undo record from before the upgrade: it brings the old key back. If it happened,
+`contao:migrate` renames it again, but the v0.1 settings of that row are not recovered.
+
+A backend filter panel that has the old type selected (the selection is kept in the user session) shows no
+filters: clear it and select **Type** again.
+
 ### The calendar filter's columns
 
 In v0.1 the calendar filter worked only on `tl_calendar_events`: its columns were fixed and its type was offered in
@@ -302,8 +320,8 @@ On custom tables, which v0.1 read through the same fixed columns:
   300 and does not.
 - **A recurring row with an empty number of recurrences and an empty repeat end** now counts as unlimited.
 
-Code that adds `CalendarCurrentPredicate` itself must name the columns; see
-[Predicates](./reference/predicates.md#calendarcurrentpredicate).
+Code that adds `TimeWindowPredicate` (formerly `CalendarCurrentPredicate`) itself must name the columns; see
+[Predicates](./reference/predicates.md#timewindowpredicate).
 
 ## Engine Contexts → Intents
 

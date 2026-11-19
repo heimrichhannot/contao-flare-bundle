@@ -133,7 +133,8 @@ Exhaustive list of APIs deleted in v0.2. For how to replace them, see
 - `flare.filter_element.{type}.invoking`, `.invoked` (and the interim `.building`, `.built`) → removed without
   replacement
 - `flare.filter_element.{alias}.palette` → `flare.filter_element.{type}.dca`; `flare.list.{type}.palette` →
-  `flare.list_driver.{type}.dca`
+  `flare.list_driver.{type}.dca`. A listener of `flare.filter_element.flare_calendar_current.palette` listens to
+  `flare.filter_element.flare_time_window.dca` now.
 - `flare.form.{parentFormName}.child.{formName}.options` → removed without a named replacement
   (use `flare.filter_control.{type}.build_form`)
 
@@ -177,7 +178,7 @@ Exhaustive list of APIs deleted in v0.2. For how to replace them, see
 - Bool filters with a control no longer restrict reader pages: only fixed values and the elements' own config
   bound the whole list — of filters that are not
   [exclusive](./reference/filter-elements.md#apply-exclusively); an exclusive filter bounds only its outputs.
-- The calendar filter (`flare_calendar_current`) is bounded by its configured period in every list it applies to;
+- The calendar filter (`flare_time_window`) is bounded by its configured period in every list it applies to;
   a value narrows within it instead of replacing it. A filter that had *Restricted selection* off is made
   exclusive to the list view by the migration, so the reader keeps ignoring it, as in v0.1 (see
   [The calendar filter's period](./migrating-from-v0.1.md#the-calendar-filters-period)).
@@ -198,7 +199,9 @@ Exhaustive list of APIs deleted in v0.2. For how to replace them, see
 
 - Filter element classes moved from `FilterElement\` to `Filter\Element\` and gained a `FilterElement`
   class-name suffix — a rename rather than a removal, but any `use` statement referencing the old FQCNs
-  breaks. The backend `::TYPE` strings are unchanged, so **existing database records keep working**.
+  breaks. The backend `::TYPE` strings are unchanged, so **existing database records keep working** — with one
+  exception: `flare_calendar_current` is now `flare_time_window`, and `RenameTimeWindowTypeMigration` renames the
+  stored rows (see [The time window's type key](./migrating-from-v0.1.md#the-time-windows-type-key)).
 - List types are now implemented by **list drivers** — again a rename rather than a removal:
   `#[AsListType]` → `#[AsListDriver]`, `ListType\ListTypeInterface` → `List\Driver\ListDriverInterface`,
   `ListType\AbstractListType` → `List\Driver\AbstractListDriver`, `Contract\ListType\*` →

@@ -200,8 +200,8 @@ Exhaustive list of APIs deleted in v0.2. For how to replace them, see
 - Filter element classes moved from `FilterElement\` to `Filter\Element\` and gained a `FilterElement`
   class-name suffix — a rename rather than a removal, but any `use` statement referencing the old FQCNs
   breaks. The backend `::TYPE` strings are unchanged, so **existing database records keep working** — with one
-  exception: `flare_calendar_current` is now `flare_time_window`, and `RenameTimeWindowTypeMigration` renames the
-  stored rows (see [The time window's type key](./migrating-from-v0.1.md#the-time-windows-type-key)).
+  exception: `flare_calendar_current` is now `flare_time_window`, and its class `FilterElement\CalendarCurrentElement` is now
+  `Filter\Element\TimeWindowFilterElement`. `RenameTimeWindowTypeMigration` renames the stored rows (see [The time window's type key](./migrating-from-v0.1.md#the-time-windows-type-key)).
 - List types are now implemented by **list drivers** — again a rename rather than a removal:
   `#[AsListType]` → `#[AsListDriver]`, `ListType\ListTypeInterface` → `List\Driver\ListDriverInterface`,
   `ListType\AbstractListType` → `List\Driver\AbstractListDriver`, `Contract\ListType\*` →

@@ -23,7 +23,7 @@ For the exhaustive list of deleted APIs, see [Removed in v0.2](./removed-in-v0.2
 
 | v0.1 | v0.2 |
 |---|---|
-| `HeimrichHannot\FlareBundle\FilterElement\FooElement` | `HeimrichHannot\FlareBundle\Filter\Element\FooFilterElement` — all elements moved and renamed with a `FilterElement` suffix; the `::TYPE` strings (e.g. `flare_bool`) are unchanged, except `flare_calendar_current`, which is now `flare_time_window` |
+| `HeimrichHannot\FlareBundle\FilterElement\FooElement` | `HeimrichHannot\FlareBundle\Filter\Element\FooFilterElement` — all elements moved and renamed with a `FilterElement` suffix; the `::TYPE` strings (e.g. `flare_bool`) are unchanged, except `flare_calendar_current`, which is now `flare_time_window` (its class too: `FilterElement\CalendarCurrentElement` → `Filter\Element\TimeWindowFilterElement`) |
 | `Specification\FilterDefinition`, `Collection\FilterDefinitionCollection` | `Filter\FilterCompound` — a single immutable value object; see [Filter Pipeline](./spec/filtering.md) |
 | `FilterCollector\*` | `Filter\Collector\*`; `collect()` now returns `array<string\|int, FilterCompound>\|null` |
 | `Form\Type\DateRangeFilterType` (Symfony form type) | `Form\Type\DateRangeFormType` — renamed; the query-side `Filter\Type\*FilterType` classes are now `Filter\Predicate\*Predicate` |
@@ -279,7 +279,7 @@ exclusive with the wider bound.
 ### The time window's type key
 
 The calendar filter's type is `flare_time_window` (*Time window* / *Zeitfenster*); its v0.1 key was
-`flare_calendar_current`, and its predicate class `CalendarCurrentPredicate` is now `TimeWindowPredicate`.
+`flare_calendar_current`, and its element class `CalendarCurrentElement` is now `TimeWindowFilterElement`.
 `RenameTimeWindowTypeMigration` renames the stored filters when you run `contao:migrate`. Code that names the type
 or the service id uses the new key: `huh.flare.filter_element.flare_calendar_current` →
 `flare.filter_element.flare_time_window`. A v0.1 listener of the element's named events needs the
@@ -320,7 +320,7 @@ On custom tables, which v0.1 read through the same fixed columns:
   300 and does not.
 - **A recurring row with an empty number of recurrences and an empty repeat end** now counts as unlimited.
 
-Code that adds `TimeWindowPredicate` (formerly `CalendarCurrentPredicate`) itself must name the columns; see
+Code that adds `TimeWindowPredicate` itself must name the columns; see
 [Predicates](./reference/predicates.md#timewindowpredicate).
 
 ## Engine Contexts → Intents

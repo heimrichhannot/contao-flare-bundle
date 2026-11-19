@@ -103,7 +103,7 @@ a picker or *Consider recurrence* you clear stays cleared. A table without such 
 
 ### Broken filters
 
-The list fails (`list.failed`, a reader answers 500) and the backend marks the filter as broken when:
+The backend marks the filter as broken when:
 
 - the *Field for the start* is empty,
 - a picked column is not a column of the list's table, or the table has no columns (an empty or unresolvable table),
@@ -111,6 +111,13 @@ The list fails (`list.failed`, a reader answers 500) and the backend marks the f
 - *Consider recurrence* is on and a recurrence picker is empty,
 - the configured stop lies before the configured start. Only the configured period counts; a value that narrows the
   period to nothing still just matches nothing.
+
+The element finds these when the filter runs, so the failure appears where the filter runs: the list view fails
+(`list.failed`) and a reader answers 500. A filter that applies exclusively to an output does not affect the outputs
+it does not apply to — a filter exclusive to the list view leaves the reader, the breadcrumb and the lookup working.
+A list view whose form submission is invalid shows no entries before any filter runs, so it shows no failure either.
+The backend inspector marks the filter in any case. Unreadable date text is different: the filter cannot be created,
+which fails the list in every output (see [Apply exclusively](#apply-exclusively)).
 
 The check reads the data container, not the database: after changing a DCA, run the schema update.
 

@@ -319,6 +319,11 @@ On custom tables, which v0.1 read through the same fixed columns:
 - **An end of `0` is no end.** A row with start 300, end `0` and a period 0–200 matched before; now it is a point at
   300 and does not.
 - **A recurring row with an empty number of recurrences and an empty repeat end** now counts as unlimited.
+- **A table without `endTime` breaks the filter.** v0.1 read the end only with *Extend events*, so with it off a
+  calendar filter worked on a custom table that has `startTime` and the recurrence columns but no `endTime`. The
+  migration sets *Field for the end* to `endTime` on every calendar filter, so such a filter is broken after the
+  upgrade: the list fails where the filter applies, and the backend marks the filter. Clear *Field for the end* on
+  such filters.
 
 Code that adds `TimeWindowPredicate` itself must name the columns; see
 [Predicates](./reference/predicates.md#timewindowpredicate).

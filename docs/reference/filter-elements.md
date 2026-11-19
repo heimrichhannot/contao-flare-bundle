@@ -70,16 +70,16 @@ table; on `tl_calendar_events` they are the event columns, prefilled. It follows
 
 ### Columns
 
-The columns are set in the filter's *Date columns* legend. A picker offers the columns of the list's table (every
+The columns are set in the filter's *Date fields* legend. A picker offers the columns of the list's table (every
 DCA field with an `sql` definition) except those of an SQL date type, and stores the physical column name.
 
 | Setting | Meaning |
 |---|---|
-| **Start column** (`elm_periodStartField`) | Required. When the entry starts. |
-| **End column** (`elm_periodStopField`) | Optional. When it ends. Without one, an entry is a point in time at its start. |
+| **Field for the start** (`elm_periodStartField`) | Required. When the entry starts. |
+| **Field for the end** (`elm_periodStopField`) | Optional. When it ends. Without one, an entry is a point in time at its start. |
 | **Overlap** (`elm_overlap`) | Shown once an end column is set. Off: an entry matches when it *starts* within the period. On: it matches when it overlaps the period, that is, it starts within it, ends within it or spans it. Called *Extend events* before v0.2. |
 | **Consider recurrence** (`elm_useRecurrence`) | Off by default. On, the filter also matches recurring entries, and the three pickers below appear. |
-| **Recurring column**, **Recurrences column**, **Repeat end column** | Required with recurrence: the flag that an entry recurs, the number of recurrences (`0` = unlimited) and the end of the last recurrence. Their meaning is Contao's. |
+| **Field for the recurrence**, **Field for the number of recurrences**, **Field for the repeat end** | Required with recurrence: the flag that an entry recurs, the number of recurrences (`0` = unlimited) and the end of the last recurrence. Their meaning is Contao's. |
 
 A recurring entry matches when it starts no later than the end of the period and is unlimited or its repeat end is
 not before the period's start. That is Contao's approximation: the filter does not compute whether an occurrence
@@ -105,7 +105,7 @@ a picker or *Consider recurrence* you clear stays cleared. A table without such 
 
 The list fails (`list.failed`, a reader answers 500) and the backend marks the filter as broken when:
 
-- the *Start column* is empty,
+- the *Field for the start* is empty,
 - a picked column is not a column of the list's table, or the table has no columns (an empty or unresolvable table),
 - a picked column is of an SQL date type,
 - *Consider recurrence* is on and a recurrence picker is empty,

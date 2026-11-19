@@ -184,8 +184,8 @@ Backend changes in the filter form:
   the palette on change.
 - The calendar filter's *Restricted selection* (`is_limited`) is gone (see
   [The calendar filter's period](#the-calendar-filters-period)).
-- The calendar filter has column pickers (*Start column*, *End column*, *Consider recurrence* with its three
-  columns) and *Overlap*, which replaces *Extend events* (see
+- The calendar filter has field pickers (*Field for the start*, *Field for the end*, *Consider recurrence* with its
+  three fields) and *Overlap*, which replaces *Extend events* (see
   [The calendar filter's columns](#the-calendar-filters-columns)).
 - **Check the per-field permissions of your non-admin user groups after the update.** Contao grants a new backend
   field to no group: the new fields, such as the calendar column pickers, *Overlap* and *Apply exclusively*, are

@@ -48,8 +48,11 @@ no migration updates such code:
     'recurring_field' => 'recurring',
     'recurrences_field' => 'recurrences',
     'repeat_end_field' => 'repeatEnd',
+    'cast_fields' => [],
 ]
 ```
+
+Code that adds the predicate itself lists non-integer (e.g. `varchar`) columns in `cast_fields`, so they compare as numbers.
 
 To write your own, implement `PredicateInterface` (or extend `AbstractPredicate`) — registration is
 automatic via the `flare.filter_predicate` service tag. See the

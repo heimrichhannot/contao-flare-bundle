@@ -77,7 +77,7 @@ DCA field with an `sql` definition) except those of an SQL date type, and stores
 |---|---|
 | **Start column** (`elm_periodStartField`) | Required. When the entry starts. |
 | **End column** (`elm_periodStopField`) | Optional. When it ends. Without one, an entry is a point in time at its start. |
-| **Overlap** (`elm_overlap`) | Shown once an end column is set. Off: an entry matches when it *starts* within the period. On: it matches when it overlaps the period, that is, it starts within it, ends within it or spans it. Before v0.2 called *Extend events*. |
+| **Overlap** (`elm_overlap`) | Shown once an end column is set. Off: an entry matches when it *starts* within the period. On: it matches when it overlaps the period, that is, it starts within it, ends within it or spans it. Called *Extend events* before v0.2. |
 | **Consider recurrence** (`elm_useRecurrence`) | Off by default. On, the filter also matches recurring entries, and the three pickers below appear. |
 | **Recurring column**, **Recurrences column**, **Repeat end column** | Required with recurrence: the flag that an entry recurs, the number of recurrences (`0` = unlimited) and the end of the last recurrence. Their meaning is Contao's. |
 

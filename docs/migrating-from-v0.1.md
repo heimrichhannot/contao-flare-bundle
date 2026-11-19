@@ -227,7 +227,7 @@ all had it off.
 
 v0.2 has one rule, v0.1's behavior with `is_limited` on: the configured period bounds every list the filter applies
 to, and a value only narrows within it (see
-[Calendar time window](./reference/filter-elements.md#calendar-time-window)). To keep v0.1's reader, the migration
+[Time window](./reference/filter-elements.md#time-window)). To keep v0.1's reader, the migration
 makes every calendar filter that had `is_limited` off
 [exclusive to the list view](./reference/filter-elements.md#apply-exclusively): after the update its edit form shows
 **Apply exclusively** ticked, with **List view** under *Outputs*, in the expert settings. The reader, the breadcrumb

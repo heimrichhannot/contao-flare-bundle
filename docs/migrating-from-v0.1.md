@@ -155,6 +155,13 @@ The migrations:
   control or a fixed value now stay within their period: check them". See
   [The calendar filter's period](#the-calendar-filters-period).
 
+- `CalendarColumnsMigration` fills the calendar filters' new column pickers, **once per row** (tracked in the
+  migration-managed marker column `calendarColumnsFilled`). It waits until the columns are renamed and the schema
+  update has added the new fields, and runs only while `elm_hasExtendedEvents` exists. Every calendar filter gets
+  `startTime`, `endTime`, *Consider recurrence* on with `recurring`, `recurrences` and `repeatEnd` — the columns v0.1
+  hard-coded — and *Overlap* set to what *Extend events* (`elm_hasExtendedEvents`) was. A filter whose start picker
+  is already set is only marked. See [The calendar filter's columns](#the-calendar-filters-columns).
+
 **Migrations never delete.** `contao:migrate` is run **without** deletes (`--with-deletes` off, the default).
 The legacy columns **`intrinsic`**, **`boolMode`**, **`preselect`** and **`prefill`**, and the
 **`legacyBackfilled`** marker, remain in the table until you run the proposed DROPs manually
@@ -162,6 +169,9 @@ The legacy columns **`intrinsic`**, **`boolMode`**, **`preselect`** and **`prefi
 has run, because the deletes destroy its source data. Drop `legacyBackfilled` together with the other legacy
 columns, never on its own: the backfill uses it to remember that it has run. The same holds for
 **`elm_isLimited`** and the **`calendarLimitRetired`** marker: drop them together, after the migrations have run.
+And for **`elm_hasExtendedEvents`** and the **`calendarColumnsFilled`** marker: drop them together, and only after all
+migrations and the schema update have run (a second `contao:migrate` without deletes is quiet); the migration reads
+the old setting and its marker is what keeps it from running again.
 On **MariaDB** the old index names may remain as duplicates of the renamed ones until the deletes have been run;
 this is harmless.
 
@@ -174,6 +184,12 @@ Backend changes in the filter form:
   the palette on change.
 - The calendar filter's *Restricted selection* (`is_limited`) is gone (see
   [The calendar filter's period](#the-calendar-filters-period)).
+- The calendar filter has column pickers (*Start column*, *End column*, *Consider recurrence* with its three
+  columns) and *Overlap*, which replaces *Extend events* (see
+  [The calendar filter's columns](#the-calendar-filters-columns)).
+- **Check the per-field permissions of your non-admin user groups after the update.** Contao grants a new backend
+  field to no group: the new fields, such as the calendar column pickers, *Overlap* and *Apply exclusively*, are
+  hidden from editors until an admin ticks them in the group's *Field permissions* (`tl_flare_filter`).
 - Every filter has the new expert setting [**Apply exclusively**](./reference/filter-elements.md#apply-exclusively)
   with its **Outputs** (today: *List view*). Off by default; the migration switches it on, with *List view*, for
   the calendar filters that had *Restricted selection* off (see
@@ -257,6 +273,37 @@ configure it:
 
 Where the reader should be bounded too, untick **Apply exclusively**, or add a second calendar filter that is not
 exclusive with the wider bound.
+
+### The calendar filter's columns
+
+In v0.1 the calendar filter worked only on `tl_calendar_events`: its columns were fixed and its type was offered in
+every list, which then failed when its query ran. v0.2 lets the editor pick the columns (see
+[Columns](./reference/filter-elements.md#columns)), so it works on any table with Unix-timestamp date columns.
+
+The migration `CalendarColumnsMigration` sets every existing calendar filter to the columns v0.1 read, with
+recurrence on, and turns *Extend events* into *Overlap*. The filters then match what they matched before, on
+`tl_calendar_events` and on every other table, apart from the changes below. Run the migrations before you edit such a
+filter: the migration treats each filter once and never touches one an editor changed afterwards. Run
+`contao:migrate --with-deletes` only after all migrations and the schema update have run, as the upgrade note above
+says; the deletes drop `elm_hasExtendedEvents` together with the marker.
+
+Matching changes where an entry has an empty or inconsistent date:
+
+- **An end before the start never matches.** v0.1 matched it by its start, or by its end with *Extend events*.
+  Contao can write such an end: *Add time* with a one-day event from 18:00 to 10:00.
+- **An entry without a start never matches.** v0.1 could match it by its end with *Extend events*. Contao never
+  writes an empty start.
+- **A configured stop before the configured start breaks the filter** (list fails, backend marks it) instead of
+  matching nothing.
+
+On custom tables, which v0.1 read through the same fixed columns:
+
+- **An end of `0` is no end.** A row with start 300, end `0` and a period 0–200 matched before; now it is a point at
+  300 and does not.
+- **A recurring row with an empty number of recurrences and an empty repeat end** now counts as unlimited.
+
+Code that adds `CalendarCurrentPredicate` itself must name the columns; see
+[Predicates](./reference/predicates.md#calendarcurrentpredicate).
 
 ## Engine Contexts → Intents
 

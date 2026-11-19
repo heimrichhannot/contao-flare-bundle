@@ -8,7 +8,7 @@ their type with a `FilterElement` suffix (e.g. `flare_bool` → `BooleanFilterEl
 |---|---|---|---|
 | `flare_archive` | Archive | `ChoiceType` | Filter by parent archive (e.g. news archives). Without a control the value (any parent archive) is the restriction; with one, the parent whitelist provides the options. |
 | `flare_bool` | Boolean property value | `CheckboxType` | Filter on a boolean column. |
-| `flare_calendar_current` | Calendar time window | 2× `DateType` (from/to) | Time-window filter for calendar events, recurring-aware; the configured period bounds the list, a value narrows within it (see [below](#calendar-time-window)). |
+| `flare_calendar_current` | Calendar time window | 2× `DateType` (from/to) | Time-window filter on date columns the editor picks (calendar events by default), optionally recurring-aware; the configured period bounds the list, a value narrows within it (see [below](#calendar-time-window)). |
 | `flare_dateRange` | Date range | 2× `DateType` (from/to) | Filter a date column by from/to values; either field can be disabled via the `from_enabled`/`to_enabled` config options. |
 | `flare_dcaSelectField` | DCA field options selection | `ChoiceType` | Choices from a DCA select field's options. |
 | `flare_equation_simple` | Simple equation | — | Intrinsic `column <operator> value` condition. |
@@ -50,7 +50,8 @@ stored before still applies.
 
 ## Calendar time window
 
-`flare_calendar_current` follows one rule, in every list it is part of:
+`flare_calendar_current` filters the entries of any list by a period. The editor picks the date columns of the list's
+table; on `tl_calendar_events` they are the event columns, prefilled. It follows one rule, in every list it is part of:
 
 - **The configured period is a bound.** A side applies when its mode (*Configure start date* / *Configure end
   date*) is set; a side without a mode, or with an empty date, is open. The modes: **Set custom date** (a date
@@ -67,6 +68,52 @@ stored before still applies.
 - **Unreadable text fails the list.** The backend rejects such text on save; a stored one makes the list fail and
   the filter is marked as broken.
 
+### Columns
+
+The columns are set in the filter's *Date columns* legend. A picker offers the columns of the list's table (every
+DCA field with an `sql` definition) except those of an SQL date type, and stores the physical column name.
+
+| Setting | Meaning |
+|---|---|
+| **Start column** (`elm_periodStartField`) | Required. When the entry starts. |
+| **End column** (`elm_periodStopField`) | Optional. When it ends. Without one, an entry is a point in time at its start. |
+| **Overlap** (`elm_overlap`) | Shown once an end column is set. Off: an entry matches when it *starts* within the period. On: it matches when it overlaps the period, that is, it starts within it, ends within it or spans it. Before v0.2 called *Extend events*. |
+| **Consider recurrence** (`elm_useRecurrence`) | Off by default. On, the filter also matches recurring entries, and the three pickers below appear. |
+| **Recurring column**, **Recurrences column**, **Repeat end column** | Required with recurrence: the flag that an entry recurs, the number of recurrences (`0` = unlimited) and the end of the last recurrence. Their meaning is Contao's. |
+
+A recurring entry matches when it starts no later than the end of the period and is unlimited or its repeat end is
+not before the period's start. That is Contao's approximation: the filter does not compute whether an occurrence
+actually falls into the period.
+
+When a row becomes a calendar filter (its type is set or changed to it), the backend prefills the pickers with
+`startTime`, `endTime`, `recurring`, `recurrences` and `repeatEnd` where the list's table has a column of that name,
+turns *Consider recurrence* on when all three recurrence columns exist, and leaves *Overlap* off. It happens once:
+a picker or *Consider recurrence* you clear stays cleared. A table without such columns gets empty pickers.
+
+### Values
+
+- **Unix timestamps only.** Contao stores every date as a timestamp; an `int` column or a `varchar` column of digits
+  works. A column of the SQL types `DATE`, `DATETIME`, `TIMESTAMP`, `TIME` or `YEAR` is rejected.
+- **An empty start never matches.** An entry whose start is `NULL`, `''` or `0` has no place in time.
+- **An empty end is no end.** The entry is a point in time at its start.
+- **An end before the start never matches**, with or without overlap and recurrence. Contao can write such an end:
+  *Add time* with a one-day event from 18:00 to 10:00.
+- **Recurrence.** An empty recurring flag is off, an empty number of recurrences is `0` (unlimited), the repeat end is
+  read only for a limited series, and a negative number never matches by recurrence.
+
+### Broken filters
+
+The list fails (`list.failed`, a reader answers 500) and the backend marks the filter as broken when:
+
+- the *Start column* is empty,
+- a picked column is not a column of the list's table, or the table has no columns (an empty or unresolvable table),
+- a picked column is of an SQL date type,
+- *Consider recurrence* is on and a recurrence picker is empty,
+- the configured stop lies before the configured start. Only the configured period counts; a value that narrows the
+  period to nothing still just matches nothing.
+
+The check reads the data container, not the database: after changing a DCA, run the schema update.
+
 The two purposes of a period are two settings — where both are wanted with different periods, two filters:
 
 | Wanted | Filters |
@@ -79,6 +126,8 @@ The two purposes of a period are two settings — where both are wanted with dif
 The v0.1 setting *Restricted selection* (`is_limited`) is gone: its behavior is now the rule. A filter that had
 it off — the reader ignored it in v0.1 — is made exclusive to the list view by the migration. See
 [Migrating from v0.1](../migrating-from-v0.1.md#the-calendar-filters-period).
+The columns and the changed matching are described under
+[The calendar filter's columns](../migrating-from-v0.1.md#the-calendar-filters-columns).
 
 ## Integration filter elements
 

@@ -92,11 +92,14 @@ class TimeWindowFilterElement extends AbstractFilterElement implements DateBound
         $start = $startAt?->getTimestamp() ?? 0;
         $stop = $stopAt?->getTimestamp() ?? DateTimeHelper::maxTimestamp();
 
-        if (($from = $value?->from?->getTimestamp()) !== null && $from > $start) {
+        $from = $value?->from?->getTimestamp();
+        $to = $value?->to?->getTimestamp();
+
+        if ($from !== null && $from > $start) {
             $start = $from;
         }
 
-        if (($to = $value?->to?->getTimestamp()) !== null && $to < $stop) {
+        if ($to !== null && $to < $stop) {
             $stop = $to;
         }
 
@@ -104,14 +107,25 @@ class TimeWindowFilterElement extends AbstractFilterElement implements DateBound
             $builder->abort();
         }
 
+        // The physical column name of each picked column, by option (`start_field`, `stop_field`, …).
+        $fields = \array_map(static fn (SqlColumn $column): string => $column->name, $columns);
+
+        // The picked columns that are not integer columns (e.g. varchar; date columns are rejected above): the
+        // predicate casts them to a number in SQL.
+        $castFields = [];
+
+        foreach ($columns as $column)
+        {
+            if ($column->kind === SqlColumnKind::Other) {
+                $castFields[] = $column->name;
+            }
+        }
+
         $options = [
             'start' => $start,
             'stop' => $stop,
-            ...\array_map(static fn (SqlColumn $column): string => $column->name, $columns),
-            'cast_fields' => \array_values(\array_map(
-                static fn (SqlColumn $column): string => $column->name,
-                \array_filter($columns, static fn (SqlColumn $column): bool => $column->kind === SqlColumnKind::Other),
-            )),
+            ...$fields,
+            'cast_fields' => $castFields,
         ];
 
         if (isset($columns['stop_field'])) {

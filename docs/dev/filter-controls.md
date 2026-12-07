@@ -51,7 +51,7 @@ The controls FLARE ships:
 | `flare_choice` | `ChoiceFilterControl` | `ChoiceValue` | Select, radios or checkboxes over the element's choices (single / multiple / expanded, optional empty option) |
 | `flare_checkbox` | `CheckboxFilterControl` | `BoolValue` | A single checkbox (checked = true; unchecked = no filtering, or false with `ctl_boolBinaryChoices` = `true_false`) |
 | `flare_choice_bool` | `ChoiceBoolFilterControl` | `BoolValue` | Yes / no / any select |
-| `flare_date_range` | `DateRangeFilterControl` | `DateRangeValue` | From / to date inputs (honours `DateBoundsContract`); `ctl_label` labels the pair |
+| `flare_date_range` | `DateRangeFilterControl` | `DateRangeValue` | From / to date inputs (honours `DateBoundsContract`); the to date includes its whole day; `ctl_label` labels the pair |
 | `flare_keywords` | `KeywordsFilterControl` | `KeywordsValue` | Free-text search phrase |
 
 ## 2. The Interface

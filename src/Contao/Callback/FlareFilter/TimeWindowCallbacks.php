@@ -32,17 +32,18 @@ final class TimeWindowCallbacks
         'elm_repeatEndField' => 'repeatEnd',
     ];
 
-    private readonly bool $contao5;
+    private readonly bool $contao4;
 
     /**
-     * @param bool|null $contao5 Whether Contao 5 runs; null asks {@see Env::isContao5()}.
+     * @param bool|null $contao4 Whether Contao 4 runs; null asks {@see Env::isContao4()}. Every later major has
+     *   `onbeforesubmit`, so only Contao 4 takes the direct write.
      */
     public function __construct(
         private readonly Connection              $connection,
         private readonly FilterListTableResolver $tables,
-        ?bool                                    $contao5 = null,
+        ?bool                                    $contao4 = null,
     ) {
-        $this->contao5 = $contao5 ?? Env::isContao5();
+        $this->contao4 = $contao4 ?? Env::isContao4();
     }
 
     /**
@@ -77,8 +78,8 @@ final class TimeWindowCallbacks
     }
 
     /**
-     * Contao 5: adds the prefill to the values a backend save is about to write when they make the row a time-window
-     * filter. A value the request submitted wins over its prefill.
+     * Contao 5 and later: adds the prefill to the values a backend save is about to write when they make the row a
+     * time-window filter. A value the request submitted wins over its prefill.
      *
      * @param array<string, mixed> $values
      *
@@ -110,7 +111,7 @@ final class TimeWindowCallbacks
     {
         $id = (int) $dc->id;
 
-        if ($this->contao5 || !$this->needsPrefill($value, $id)) {
+        if (!$this->contao4 || !$this->needsPrefill($value, $id)) {
             return $value;
         }
 
@@ -152,8 +153,15 @@ final class TimeWindowCallbacks
         foreach (self::EVENT_COLUMNS as $picker => $name)
         {
             $column = DcaHelper::getColumn($table, $name);
+            $missing = $column === null;
+            $rejected = !$missing && $column->kind === SqlColumnKind::Date;
 
-            $prefill[$picker] = $column !== null && $column->kind !== SqlColumnKind::Date ? $column->name : '';
+            if ($missing || $rejected) {
+                $prefill[$picker] = '';
+                continue;
+            }
+
+            $prefill[$picker] = $column->name;
         }
 
         $recurrence = $prefill['elm_recurringField'] !== ''

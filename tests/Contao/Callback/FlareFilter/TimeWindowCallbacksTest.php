@@ -171,7 +171,7 @@ final class TimeWindowCallbacksTest extends ContaoTestCase
 
         self::assertSame($values, $callbacks->onBeforeSubmit($values, $this->dataContainer(self::FILTER_ID)));
 
-        $callbacks = $this->callbacks('tl_events', storedType: self::CALENDAR, contao5: false);
+        $callbacks = $this->callbacks('tl_events', storedType: self::CALENDAR, contao4: true);
         $this->connection->expects(self::never())->method('update');
 
         self::assertSame(self::CALENDAR, $callbacks->onSaveType(self::CALENDAR, $this->dataContainer(self::FILTER_ID)));
@@ -186,7 +186,7 @@ final class TimeWindowCallbacksTest extends ContaoTestCase
             $this->callbacks('tl_events')->onBeforeSubmit($values, $this->dataContainer(self::FILTER_ID)),
         );
 
-        $callbacks = $this->callbacks('tl_events', contao5: false);
+        $callbacks = $this->callbacks('tl_events', contao4: true);
         $this->connection->expects(self::never())->method('update');
 
         self::assertSame(
@@ -205,7 +205,7 @@ final class TimeWindowCallbacksTest extends ContaoTestCase
 
     public function testOnContao413TheSaveCallbackWrites(): void
     {
-        $callbacks = $this->callbacks('tl_events', contao5: false);
+        $callbacks = $this->callbacks('tl_events', contao4: true);
         $this->connection
             ->expects(self::once())
             ->method('update')
@@ -265,7 +265,7 @@ final class TimeWindowCallbacksTest extends ContaoTestCase
             $this->callbacks('')->onBeforeSubmit(['type' => self::CALENDAR], $this->dataContainer(self::FILTER_ID)),
         );
 
-        $callbacks = $this->callbacks('', contao5: false);
+        $callbacks = $this->callbacks('', contao4: true);
         $this->connection
             ->expects(self::once())
             ->method('update')
@@ -288,7 +288,7 @@ final class TimeWindowCallbacksTest extends ContaoTestCase
             ),
         );
 
-        $callbacks = $this->callbacks('tl_events', contao5: false);
+        $callbacks = $this->callbacks('tl_events', contao4: true);
         $this->connection
             ->expects(self::once())
             ->method('update')
@@ -305,7 +305,7 @@ final class TimeWindowCallbacksTest extends ContaoTestCase
     private function callbacks(
         string $table,
         string|false $storedType = 'flare_published',
-        bool $contao5 = true,
+        bool $contao4 = false,
     ): TimeWindowCallbacks {
         $this->connection = $this->createMock(Connection::class);
         $this->connection->method('fetchOne')->willReturnCallback(
@@ -330,7 +330,7 @@ final class TimeWindowCallbacksTest extends ContaoTestCase
                 [5 => ['type' => 'stored', 'dc' => $table]],
                 $drivers,
             ),
-            $contao5,
+            $contao4,
         );
     }
 

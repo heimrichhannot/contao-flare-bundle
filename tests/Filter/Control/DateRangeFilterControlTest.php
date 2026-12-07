@@ -115,6 +115,35 @@ final class DateRangeFilterControlTest extends TestCase
         self::assertNull($data['to']);
     }
 
+    public function testDecodedToCoversItsWholeDay(): void
+    {
+        $ctl = $this->control();
+        $context = $this->context($ctl);
+        $berlin = new \DateTimeZone('Europe/Berlin');
+
+        $day = new \DateTimeImmutable('2024-03-05', $berlin);
+
+        $value = $ctl->decode(['from' => $day, 'to' => $day], $context);
+
+        self::assertInstanceOf(DateRangeValue::class, $value);
+        self::assertSame($day->getTimestamp(), $value->from->getTimestamp());
+        self::assertSame($day->setTime(23, 59, 59)->getTimestamp(), $value->to->getTimestamp());
+        self::assertSame('2024-03-05', $ctl->hydrate($value, $context)['to']->setTimezone($berlin)->format('Y-m-d'));
+    }
+
+    public function testDecodedToEndsWithTheCalendarDayOnADstChange(): void
+    {
+        $ctl = $this->control();
+        $berlin = new \DateTimeZone('Europe/Berlin');
+
+        // 2024-03-31 has 23 hours in Berlin: +24h from midnight would end at 01:00 of the next day.
+        $value = $ctl->decode(['to' => new \DateTimeImmutable('2024-03-31', $berlin)], $this->context($ctl));
+
+        $end = new \DateTimeImmutable('2024-03-31 23:59:59', $berlin);
+
+        self::assertSame($end->getTimestamp(), $value?->to?->getTimestamp());
+    }
+
     public function testDecodeEmptyIsNull(): void
     {
         $ctl = $this->control();

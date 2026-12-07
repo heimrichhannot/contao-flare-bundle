@@ -79,6 +79,10 @@ class DateRangeFilterControl extends AbstractFilterControl
     }
 
     /**
+     * The inputs are dates, so the range covers whole days: `from` starts at its midnight, `to` ends with the last
+     * second of its calendar day, in the time zone the form read the date in (not 24 hours later, which a day with a
+     * daylight saving change does not have).
+     *
      * @param array{from?: ?\DateTimeInterface, to?: ?\DateTimeInterface}|null $data The data of the nested
      *   form, keyed by its children.
      */
@@ -88,7 +92,14 @@ class DateRangeFilterControl extends AbstractFilterControl
             return null;
         }
 
-        return DateRangeValue::tryFrom($data['from'] ?? null, $data['to'] ?? null);
+        $from = $data['from'] ?? null;
+        $to = $data['to'] ?? null;
+
+        if ($to instanceof \DateTimeInterface) {
+            $to = \DateTimeImmutable::createFromInterface($to)->setTime(23, 59, 59);
+        }
+
+        return DateRangeValue::tryFrom($from, $to);
     }
 
     /**

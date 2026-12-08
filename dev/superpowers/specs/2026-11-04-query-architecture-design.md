@@ -3,12 +3,14 @@
 Status: agreed in conversation 2026-11-04, builder-checked and independently reviewed twice, awaiting the user's
 review. Rebased onto `v0.2` after PR #54 (entries instead of models in the engine views) on 2026-11-13 and revised in
 conversation the same day: an explicit column list replaces `main.*` and the column mapping (§3), the list alone
-defines its entries (§2), lookups by ids and the expansion follow PR #54. A small follow-up to PR #54 goes first on
-`v0.2` and is assumed here: no entry becomes a Contao model any more (`EntryModelFactory` removed; the schema.org
-listeners and `flare_related()` use Contao's finders) and the reader's auto-item lookup drops its `LIMIT 1`. So is
-the exclusive-filters PR (`2026-11-13-exclusive-filters-design.md`): filters that apply to the list view only, the
-reader and the lookup on the whole list, no intent in the filter contexts. Branch: `v0.2-query` off `v0.2` (the
-unreleased major version; breaking changes are fine, no BC shims, no `class_alias`) — Claude's call.
+defines its entries (§2), lookups by ids and the expansion follow PR #54. Rebased again onto `v0.2` on 2026-12-08
+and checked against the three PRs merged since, on which this design builds: PR #55 (the follow-up to PR #54): no
+entry becomes a Contao model any more (`EntryModelFactory` removed; the schema.org listeners and `flare_related()` use
+Contao's finders) and the reader's auto-item lookup has no `LIMIT 1`; PR #56 (exclusive filters,
+`2026-11-13-exclusive-filters-design.md`): filters that apply to the list view only, the reader and the lookup on the
+whole list, no intent in the filter contexts; PR #58: the calendar filter became `flare_time_window`
+(`TimeWindowFilterElement`), which reads columns the editor picks from the list's table. Branch: `v0.2-query` off
+`v0.2` (the unreleased major version; breaking changes are fine, no BC shims, no `class_alias`) — Claude's call.
 
 ## Intent
 
@@ -134,7 +136,7 @@ user) — every point must be expressible by a driver after this refactor:
   conditions or ordering by events.
 - The follow-up to PR #54 (removing `EntryModelFactory`, native model lookups in the schema.org listeners and
   `flare_related()`, the auto-item lookup without `LIMIT 1`): its own PR on `v0.2` before this one (user's
-  decision).
+  decision), merged as PR #55.
 - Changing `FilterConditionsBuilder`'s condition API, the predicates' SQL, the filter failure semantics
   (`FilterFailure`, retry with `null`, `abort()`), or the engine's projector/view layering.
 - The `ListModel` exception (`ListCompound`, `ListCompoundBuilder`, `ListCompoundFactory`, `BaseListOptions` keep
@@ -316,7 +318,11 @@ not at all in Count — showing a column never changes which rows are entries (u
 `Integration/CodefogTags/FilterCallback/TargetAliasCallback`, `CodefogTagsChoiceFilterElement::buildChoices()`/
 `getOptions()`, `Contao/Callback/FlareList/FieldsOptionsCallbacks::getFieldOptions_sortSettings()` (keeps offering
 `main` only), `contao/dca/tl_flare_filter.php` (`TableAliasRegistry::ALIAS_MAIN` as the `targetAlias` default),
-`Sort/Factory/SortOrderSequenceFactory`. `ListExecutionContext` and `ListExecutionContextFactory` are removed.
+`Sort/Factory/SortOrderSequenceFactory`. `ListExecutionContext` and `ListExecutionContextFactory` are removed. Since
+PR #58 the backend has a second way to the list's table: `Contao/DataContainer/FilterListTableResolver` builds a
+filter's list like the runtime (memoized per list id) and returns its `dc`, for the time window's column pickers
+(`Contao/Callback/FlareFilter/TimeWindowCallbacks`). It holds the built `ListCompound` and with it the catalog; since
+the time window stays on `main` (§5), it keeps returning `main`'s table.
 
 **Bundled declarations:** News and Events declare their archive joins (`news_archive`, `events_archive`; INNER,
 single-valued) on demand, as today. Codefog's `RegisterTagsTablesListener` moves from `QueryBaseInitializedEvent` to
@@ -337,19 +343,22 @@ builder's call), with no-op defaults in `AbstractListDriver`.
 **Purpose** (working name `QueryPurpose`, an enum) stays a framework-internal notion on `ListQueryConfig`: `Entries`
 (rows, sorted, paged) and `Count` (the number of entries). The reader's queries are `Entries` without paging under a
 `ValidationIntent`, in two shapes since PR #54: **by auto-item**, `ValidationLoader::fetchEntryByAutoItem()` adds a
-`SimpleEquationFilterElement` on the auto-item field through `withFilter()` and takes, among the rows the database's
-collation matches, the one whose value is strictly equal (the follow-up to PR #54 drops the `LIMIT 1` that could
-fetch the wrong one of two aliases differing only by case); **by ids**, `fetchEntriesByIds()` (behind `EntryLookup`:
-`flare_reader.lookup()`, phase 1 of the entries event) today appends `main.id IN (:flare_lookup_ids)` to the finished
-query builder and resets its paging. The id list becomes a framework-owned input of the query (working name
+`SimpleEquationFilterElement` on the auto-item field through `withFilter()` and takes, among all rows the database
+matches, the first whose value is strictly equal (PR #55 dropped the `LIMIT 1` that could fetch the wrong one of two
+aliases differing only by case); to do so it resets the finished query builder's paging and appends
+`ORDER BY main.id` (of strictly equal rows the lowest id wins); **by ids**, `fetchEntriesByIds()` (behind
+`EntryLookup`: `flare_reader.lookup()`, phase 1 of the entries event) appends `main.id IN (:flare_lookup_ids)` to the
+finished query builder and resets its paging. The id list becomes a framework-owned input of the query (working name
 `ListQueryConfig::$ids`), compiled in the assembly as a condition on the *physical* `main.id` with a framework-scoped
-parameter, and nothing modifies the Doctrine query builder after the assembly (Claude's call after PR #54). The ids a
+parameter; the auto-item query's order needs nothing of its own, since every Entries query ends in the `main.id`
+tie-breaker (§6), and reader queries run without paging (below). Nothing modifies the Doctrine query builder after
+the assembly (Claude's call after PR #54). The ids a
 lookup gets are record references — stored relation values (`flare_reader.lookup(entry.related_id)`),
 `meta.modelRef.id` —, so they address the record, not a redefined `id`; `EntryLookup` indexes its rows by
 `meta.modelRef.id` accordingly (Claude's call after the builder check; the same value as `row['id']` unless the
-identity is redefined). Reader queries run without paging whatever the intent's paginator says: if the follow-up to
-PR #54 leaves `ValidationIntent` a `PaginatedIntentInterface` with a page size of 1, this PR removes that (builder's
-call how). `onlyId` has no caller and is dropped (Claude's call). The name must not collide with *Intent*: the intent
+identity is redefined). Reader queries run without paging whatever the intent's paginator says: `ValidationIntent`
+is still a `PaginatedIntentInterface` with a page size of 1 after PR #55, and this PR removes that (builder's call
+how). `onlyId` has no caller and is dropped (Claude's call). The name must not collide with *Intent*: the intent
 says what the list is rendered for, the purpose says what one query returns.
 
 Each block has a framework default, so a driver that contributes nothing gets today's entries:
@@ -402,8 +411,8 @@ translated entries" — is part of the list: its config, a filter the driver add
 element, a modification of that element's list the way engine mods make it (`SimpleEquationMod` → `withFilter()`).
 Consequences:
 
-- `buildQuery()` gets no intent (above), and neither do the catalog hooks nor — after the exclusive-filters PR — the
-  filter elements and controls (`ElementContext`, `ControlContext`).
+- `buildQuery()` gets no intent (above), and neither do the catalog hooks nor — since PR #56 — the filter elements
+  and controls (`ElementContext`, `ControlContext`).
 - Entries and Count of an interactive list run on the same `ListCompound` and show the same section. Its lookup and
   the reader run on the whole list (`ListCompound::whole()`, exclusive-filters design) under a `ValidationIntent`
   that carries only the reader page and the auto-item field: fixed filter values, no visitor values.
@@ -539,7 +548,8 @@ Confirmed by the user:
 - **Opt-out** (§15 of the filter-forms spec): an element may address aliases itself instead of taking an editor-chosen
   target; it then gets no target field, and its **effective target is always `main`** — a stored `targetAlias` is
   ignored and not validated (it survives type changes, `alwaysSave`; otherwise switching a `flare_bool` targeting
-  `events_archive` to `flare_calendar_current` would resolve `column('startTime')` to `events_archive.startTime`).
+  `events_archive` to `flare_time_window` would resolve `column()` of the picked start column, e.g. `startTime`, to
+  `events_archive.startTime`).
   The mechanism (an attribute flag, a contract) is the builder's call.
 - **Eager validation**: in the `ListCompound` build, right after the catalog exists, every filter whose effective
   target is not in the catalog records a `FilterFailure` (the list fails closed; the `FilterInspector` reports the
@@ -586,26 +596,52 @@ Confirmed by the user:
     table too.
 
   Elements already targeted (`flare_bool`, `flare_equation_simple`, `flare_search_keywords`, the Codefog elements)
-  keep working as they do. Opt-out: elements bound to fixed columns of a specific table —
-  `CalendarCurrentFilterElement` (event columns) — and `PublishedFilterElement` (Claude's call after review):
-  `NewsListDriver::buildList()` and `EventsListDriver::buildList()` add their own `main` published filter only if the
-  list has no `PublishedFilterElement` yet, so a published filter an editor targeted at `news_archive` would suppress
-  the driver's and expose unpublished entries. Always `main` keeps that check sound.
+  keep working as they do. Opt-out:
+  - elements whose columns are picked from and checked against the list's table — `TimeWindowFilterElement`
+    (user's decision, 2026-12-08): since PR #58 its columns are no longer fixed event columns but picked by the
+    editor from `main`'s table (`TimeWindowCallbacks` through `FilterListTableResolver`) and checked against that
+    table's DCA in `buildEffect()` (`DcaHelper::getColumn($context->list->dc, …)`, typed by the field's `sql`: an SQL
+    date column is refused). It stays on `main` for now; how each element addresses its columns changes with this
+    PR anyway, and every bundled element is revised individually afterwards (user). Two consequences to keep in
+    view: the check reads the DCA, while the column list and sort keys read the database schema (§3, §6) — two
+    sources of "the columns of a table" that the revision may unify; and under a redefined column the check sees the
+    physical column while the predicate's `column()` yields the definition (`CAST(IFNULL(…) AS SIGNED)` stays valid
+    SQL) — a note for the multilingual port;
+  - `PublishedFilterElement` (Claude's call after review): `NewsListDriver::buildList()` and
+    `EventsListDriver::buildList()` add their own `main` published filter only if the list has no
+    `PublishedFilterElement` yet, so a published filter an editor targeted at `news_archive` would suppress the
+    driver's and expose unpublished entries. Always `main` keeps that check sound. The same suppression has a
+    second path since PR #56 — a published filter exclusive to an output leaves the whole list (reader, lookup)
+    without one —, which `EventListener/Inspection/ExclusivePublishedFilterListener` reports as a warning; this PR
+    leaves that as it is.
 - **Stale stored targets** (user's decision): rows of formerly untargeted types may hold a non-`main` value that the
   stopgap ignored and that would now apply. A run-once migration in `src/Migration/` resets `targetAlias` to `main`
   on the rows of a **frozen list of the bundled formerly untargeted types** — `flare_archive`,
   `flare_relation_belongsTo`, `flare_dcaSelectField`, `flare_fieldValueChoice`, `flare_published`, `flare_dateRange`,
-  `flare_calendar_current` (checked against v0.1 and `support/0.0.34`; the attribute is removed, so the migration must
-  not read it). Unknown (userland) types are left alone — they may have been registered with `isTargeted: true` and
+  `flare_calendar_current` and its successor key `flare_time_window` (checked against v0.1 and `support/0.0.34`; the
+  attribute is removed, so the migration must not read it). Both calendar keys are listed, as in the backfill, retire
+  and columns migrations, so the order against `RenameTimeWindowTypeMigration` does not matter. The reset is
+  harmless for the opted-out types (their stored target is ignored, §5) and keeps the rows clean for their later
+  revision. Unknown (userland) types are left alone — they may have been registered with `isTargeted: true` and
   hold deliberate targets; the migration notes name this (Claude's call after review: reset-list, not keep-list).
   It must run exactly once and never silently skip: a target an editor sets after the refactor must never be reset.
-  The marker must survive `contao:migrate --schema-only` (which runs the schema diff before any migration) and a later
-  schema diff (which drops columns not in the DCA). Required shape (Claude's call after review): the marker is a DCA
-  field with SQL default `'0'`, so the schema diff creates it with `'0'` for existing rows and never drops it; every
-  save of a filter row in the backend sets it to `'1'` (a save callback), as does the migration for each row it
-  processes; the migration handles only `'0'` rows. A row an editor saves before the migration ran is skipped — its
-  target field was visible to the editor then. It updates values only, never drops or deletes; SQL for MySQL and
-  MariaDB. Between deploying the code and running `contao:migrate`, stale targets apply — the migration notes say so.
+  **Marker** (Claude's call after review; reasoning re-checked 2026-12-08 against the migrations of PRs #56 and #58):
+  the bundled migrations since `BackfillFilterValuesMigration` manage their own marker column outside the DCA
+  (`legacyBackfilled`, `calendarLimitRetired`, `calendarColumnsFilled`). That pattern relies on the documented upgrade
+  requirement that `contao:migrate --with-deletes` runs only after all migrations and schema updates; the deletes
+  then drop the marker, and the migration stays quiet only because it requires a legacy column the same deletes drop
+  (`elm_isLimited`, `elm_hasExtendedEvents`). This reset has no such column — `isTargeted` was an attribute, and
+  `targetAlias` stays — so after the deletes a non-DCA marker would be re-created as pending and the reset would run
+  again over targets editors set since. Hence the different shape: the marker is a **DCA field** with SQL default
+  `'0'`, so the schema diff creates it with `'0'` for existing rows and never drops it; the migration handles only
+  `'0'` rows and sets `'1'` on every one of them — resetting the target only on rows of the listed types — in the same
+  statement as the reset, so an interrupted run never processes a row twice and no row stays pending. Because a DCA
+  default cannot switch to `'1'` for later rows (the trick `CalendarColumnsMigration` uses on its own column), every
+  save of a filter row in the backend sets it to `'1'` (a save callback): a row created after the refactor is saved by
+  its editor and never pending; a row created by code without the backend stays `'0'` and would be reset once — the
+  migration notes say so. (Editors do not save between the schema update and the migration, so the callback matters
+  for new rows, not for that window.) It updates values only, never drops or deletes; SQL for MySQL and MariaDB.
+  Between deploying the code and running `contao:migrate`, stale targets apply — the migration notes say so.
 
 ### 6. Sorting, prepared for hints and the Sortinator
 
@@ -722,12 +758,12 @@ Not built; it is the yardstick for the interfaces (and for the test fixture driv
 - `buildQuery()`, `ListDriverBuildQueryEvent` listeners and `expandRows()` run per request: a `FlareException` from
   them is a **list-level failure** and must end in `list.failed` (reader: HTTP 500) like a failed filter — not escape
   to `ListViewController`'s error response. Today `InteractiveProjector` catches only `FilterException` around the
-  count (`InteractiveProjector.php:103`); either these failures are wrapped as a list-level `FilterException` or
-  the projector's guard is widened (builder's call). For expanding drivers the expansion runs inside that guard (§2a).
-  The reader and the breadcrumb need no new guard: `ValidationLoader` wraps every `\Exception` into a
-  `FlareException`, which `Contao/Reader/ReaderResolver` stores as the resolution's failure (reader: 5xx; breadcrumb:
-  items unchanged). From a lookup (`flare_reader.lookup()`, a phase-1 loader) the `FlareException` reaches its
-  caller, as PR #54 defines for lookups.
+  count (`InteractiveProjector::project()`, the `try` around `createAggregationView()->getCount()`); either these
+  failures are wrapped as a list-level `FilterException` or the projector's guard is widened (builder's call). For
+  expanding drivers the expansion runs inside that guard (§2a). The reader and the breadcrumb need no new guard:
+  `ValidationLoader` wraps every `\Exception` into a `FlareException`, which `Contao/Reader/ReaderResolver` stores as
+  the resolution's failure (reader: 5xx; breadcrumb: items unchanged). From a lookup (`flare_reader.lookup()`, a
+  phase-1 loader) the `FlareException` reaches its caller, as PR #54 defines for lookups.
 - Programming errors — duplicate aliases, a second definition of a column, a mandatory multiplying alias, an unbound
   parameter of an active join or of a used column definition, a column definition or driver block referencing an
   unknown or to-many alias, an unknown alias used by a filter at query time
@@ -743,17 +779,20 @@ Removed: `Event/ModifyListQueryStructEvent`, `Event/QueryBaseInitializedEvent`, 
 `Integration/ContaoCalendar/Loader/*`, `Integration/ContaoCalendar/Projector/EventsAggregationProjector` (and
 `EventsInteractiveProjector`'s `createLoader()`, §2a), `Query/ListExecutionContext`,
 `Query/Factory/ListExecutionContextFactory`, the post-build `andWhere()` and paging reset in
-`ValidationLoader::fetchEntriesByIds()` (replaced by the id input, §2), the `main.*` select, the `ModelRef` derived
-from `row['id']` in `EntryCollection::forTable()` (§3), `ListQueryConfig::$attributes`, `$isCounting`, `$onlyId`
-(replaced by `$purpose`), `Contract/ListDriver/BuildQueryContract` in its current form,
+`ValidationLoader::fetchEntriesByIds()` (replaced by the id input, §2), the post-build paging reset and
+`addOrderBy(main.id)` in `ValidationLoader::fetchEntryByAutoItem()` (replaced by reader queries without paging and
+the `main.id` tie-breaker, §2, §6), `ValidationIntent`'s paginator (page size 1, §2), the `main.*` select, the
+`ModelRef` derived from `row['id']` in `EntryCollection::forTable()` (§3), `ListQueryConfig::$attributes`,
+`$isCounting`, `$onlyId` (replaced by `$purpose`), `Contract/ListDriver/BuildQueryContract` in its current form,
 `AsFilterElement::$isTargeted` (and its pass-through in
 `DependencyInjection/Compiler/RegisterFilterElementsPass`), `FilterCompound::$targetingForced` (and
-the `$targetingForced` parameter of `Filter/Factory/FilterCompoundFactory`, its part of `FilterCompound::fingerprint()`),
+the `$targetingForced` parameter of `Filter/Factory/FilterCompoundFactory` and of `FilterCompound::withTargetAlias()`),
 the targeting stopgap; tests follow (incl. `tests/Registry/FilterElementRegistryTest.php`,
-`tests/Contao/Inspection/BuildsFilterInspectorTrait.php`). `FilterCompound::fingerprint()` uses the *effective*
-target (so an ignored stored target of an opt-out element does not change `ListCompound::hash()`);
-`ListCompound::withFilter()`/`withFilters()`/`withFailure()` carry the catalog, and `hash()` covers it if it can
-differ between lists of equal config (builder's call). Whether `SqlQueryStruct`, `SqlJoinStruct`,
+`tests/Contao/Inspection/BuildsFilterInspectorTrait.php`). (`FilterCompound::fingerprint()` and `ListCompound::hash()`
+no longer exist since PR #56; nothing here brings them back.) `ListCompound::withFilter()`/`withFilters()`/
+`withFailure()` carry the catalog, and so do `whole()`/`forOutput()` (PR #56, both through `withFilters()`); the
+`FilterFailure`s of the eager target validation stay on the list in every derivation, as all failures do — a list
+with failures fails in every output. Whether `SqlQueryStruct`, `SqlJoinStruct`,
 `TableAliasRegistry`, `QueryBuilderFactory`, `FilterQueryBuilderFactory` survive as internals, are renamed or are
 replaced is the builder's call (the nomenclature spec only said they keep their names *there*).
 
@@ -790,7 +829,7 @@ possible until derivations.
 | D14 | Branch `v0.2-query` | Claude |
 | D15 | Sort-key columns of an alias = the columns its table has in the schema + defined columns, not stored in the catalog; sort keys checked against them (single-valued aliases only), filter columns not; resolvable ≠ allowed | Claude (after review); schema instead of DCA fields: user, 2026-11-13 |
 | D16 | Count wraps the Entries query (`SELECT COUNT(*) FROM (SELECT 1 …) t`) | user (inner projection: Claude after review) |
-| D17 | Bundled elements that read the list's table follow their target's table; only fixed-column elements opt out | user |
+| D17 | Bundled elements that read the list's table follow their target's table; opt-out only for elements whose columns are fixed or picked from and checked against the list's table (`TimeWindowFilterElement` since PR #58), until each element is revised after this PR | user (time window: 2026-12-08) |
 | D18 | Run-once migration resets stale `targetAlias` of formerly untargeted types to `main`, guarded by a marker (D31) | user (marker: Claude after review) |
 | D19 | Events modelled as an expanding driver (occurrences paged and counted generically in PHP, fetched and expanded once per request); Events loaders/projectors and the per-purpose deviations go | user (once per request: Claude after review) |
 | D20 | The date-window bug of the expansion is a follow-up idea, not fixed here | user |
@@ -804,7 +843,7 @@ possible until derivations.
 | D28 | New-hook failures are list-level failures (`list.failed`; reader and breadcrumb through `ReaderResolver`'s failure); the query owes nothing to Contao models — no projection status | Claude (after review; models: user, 2026-11-13) |
 | D29 | Effective cardinality: outer-joinable only if single-valued all the way to `main` | Claude (after 3rd review) |
 | D30 | No grouping block in the public driver API in this PR | Claude (after 3rd review) |
-| D31 | Migration resets a frozen list of bundled formerly untargeted types; marker is a DCA field default `'0'`, set to `'1'` on every backend save and by the migration | Claude (after 3rd review) |
+| D31 | Migration resets a frozen list of bundled formerly untargeted types (both calendar keys); marker is a DCA field default `'0'`, set to `'1'` on every backend save and by the migration — deliberately not the non-DCA marker of the other migrations, which lacks a rerun guard here | Claude (after 3rd review) |
 | D32 | `PublishedFilterElement` opts out (always `main`) | Claude (after 3rd review) |
 | D33 | One per-filter alias validator shared by build and inspector; query-time backstop is an `\Error` | Claude (after 3rd review) |
 | D34 | Skipped sort keys are logged as warnings (the `sql`-definition rule of the third review is replaced by the schema, D15) | Claude (after 3rd review); user, 2026-11-13 |
@@ -815,7 +854,7 @@ possible until derivations.
 | D39 | Joins used only by the projection become LEFT and are absent from Count | user (proposed by Claude) |
 | D40 | The list defines its entries (the whole list, what a `ValidationIntent` sees); the intent decides only order, section and embedding. `buildQuery()` and the catalog hooks get no intent, and after the exclusive-filters PR neither do the filter contexts | user (2026-11-13; no intent in the driver's context: Claude) |
 | D41 | `meta.modelRef` names the physical `main` record, independent of the identity | user (proposed by Claude) |
-| D42 | The follow-up to PR #54 (no entry becomes a model, auto-item lookup without `LIMIT 1`) is its own PR before this one | user |
+| D42 | The follow-up to PR #54 (no entry becomes a model, auto-item lookup without `LIMIT 1`) is its own PR before this one; merged as PR #55 | user |
 
 ## Left to the builder
 
@@ -830,10 +869,11 @@ order of commits. Anything marked "builder's call" above.
 ## Testing
 
 - **Before the refactor**: capture today's generated SQL and parameters for a matrix of the bundled lists (generic
-  DC, News with and without an archive filter, Events with a current-events filter, a Codefog tags filter, sorted and
-  unsorted, Entries and Count) as reference snapshots, and, where SQLite can express it, today's ids, counts and order
-  through the in-memory SQLite pipeline of PR #54 (`tests/Engine/EnginePipelineTrait.php`) as executable tests that
-  stay green afterwards (except the accepted changes of goal 11). They document the old shape; the new SQL may differ.
+  DC, News with and without an archive filter, Events with a time-window filter (`flare_time_window`, with and without
+  recurrence), a Codefog tags filter, sorted and unsorted, Entries and Count) as reference snapshots, and, where
+  SQLite can express it, today's ids, counts and order through the in-memory SQLite pipeline of PR #54
+  (`tests/Engine/EnginePipelineTrait.php`) as executable tests that stay green afterwards (except the accepted changes
+  of goal 11). They document the old shape; the new SQL may differ.
 - Unit tests through public API for: catalog declaration (driver + event, duplicates, cardinality, mandatory
   multiplying rejected, hidden/mandatory), the column list (schema pre-fill in the table's order, a redefined column,
   an added key, a fixed value bound as a parameter, a second definition → `\Error`, `id` never dropped, one
@@ -849,7 +889,8 @@ order of commits. Anything marked "builder's call" above.
   stored target, outer join activation incl. empty-SQL propositions, from-alias and `requires` closure, identical
   activation for Entries and Count), table-bound elements offering and computing choices from their target's table
   (incl. the parent relation for non-`main` targets), the stale-target migration (rows with marker `'0'` processed
-  and marked; runs once; leaves later edits and rows saved in the backend alone; formerly targeted types untouched),
+  and marked; both calendar keys reset; runs once, also after the deletes; leaves later edits and rows saved in the
+  backend alone; formerly targeted types untouched),
   Count wrapping, projection-only and sort-only joins as LEFT (and absent from Count), the `main.id` tie-breaker,
   the lookup by ids (restricted on the physical `main.id`, indexed by `meta.modelRef.id`, no paging), entry
   expansion (fetched and expanded once, paged and counted over expanded rows, no expansion under `ValidationIntent`,

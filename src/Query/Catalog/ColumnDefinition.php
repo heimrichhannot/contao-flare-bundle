@@ -26,8 +26,7 @@ final readonly class ColumnDefinition
         public mixed $value,
         public mixed $type,
         public Declarer $declarer,
-    ) {
-    }
+    ) {}
 
     /**
      * @return list<string> the aliases its SQL references

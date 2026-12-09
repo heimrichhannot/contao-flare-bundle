@@ -16,9 +16,7 @@ final class ColumnToken
 {
     private const PATTERN = '/\{\{(=?)([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z0-9_]+)\}\}/';
 
-    private function __construct()
-    {
-    }
+    private function __construct() {}
 
     public static function name(string $alias, string $column): string
     {

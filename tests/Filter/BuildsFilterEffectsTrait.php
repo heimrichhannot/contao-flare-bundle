@@ -62,13 +62,15 @@ trait BuildsFilterEffectsTrait
             }
         };
 
+        // The catalog rejects an invalid table name itself; the effect factory's own check is under test.
+        $tables = TableCatalog::ofMain('tl_test');
+
         return new ElementContext(
             list: new ListCompound(
                 driver: $driver,
                 type: 'test_list',
                 dc: $dc,
-                // The catalog rejects an invalid table name itself; the effect factory's own check is under test.
-                tables: TableCatalog::ofMain('tl_test'),
+                tables: $tables,
             ),
             filter: new FilterCompound(
                 element: new ElementBinding(

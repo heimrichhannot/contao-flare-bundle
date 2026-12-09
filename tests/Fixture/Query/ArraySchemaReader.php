@@ -16,9 +16,7 @@ final class ArraySchemaReader implements SchemaReaderInterface
     /**
      * @param array<string, array<string, string>> $tables table => (column => raw type)
      */
-    public function __construct(private readonly array $tables)
-    {
-    }
+    public function __construct(private readonly array $tables) {}
 
     public function columns(string $table): array
     {

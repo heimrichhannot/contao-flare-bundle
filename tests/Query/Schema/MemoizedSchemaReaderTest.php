@@ -33,9 +33,7 @@ final class MemoizedSchemaReaderTest extends TestCase
         $inner = new class ($failure) implements SchemaReaderInterface {
             public int $calls = 0;
 
-            public function __construct(private readonly \Throwable $failure)
-            {
-            }
+            public function __construct(private readonly \Throwable $failure) {}
 
             public function columns(string $table): array
             {
@@ -66,9 +64,7 @@ final class MemoizedSchemaReaderTest extends TestCase
     {
         $failure = new FlareException('no such table');
         $reader = new MemoizedSchemaReader(new class ($failure) implements SchemaReaderInterface {
-            public function __construct(private readonly FlareException $failure)
-            {
-            }
+            public function __construct(private readonly FlareException $failure) {}
 
             public function columns(string $table): array
             {

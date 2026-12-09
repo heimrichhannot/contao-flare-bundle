@@ -16,9 +16,7 @@ use HeimrichHannot\FlareBundle\Util\Str;
  */
 final readonly class ConnectionSchemaReader implements SchemaReaderInterface
 {
-    public function __construct(private Connection $connection)
-    {
-    }
+    public function __construct(private Connection $connection) {}
 
     public function columns(string $table): array
     {

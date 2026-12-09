@@ -26,8 +26,7 @@ final class JoinDeclaration implements JoinDeclarationInterface
         public readonly string $alias,
         public readonly string $table,
         public readonly Declarer $declarer,
-    ) {
-    }
+    ) {}
 
     public function from(string $alias): static
     {

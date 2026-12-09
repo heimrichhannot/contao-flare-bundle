@@ -39,6 +39,5 @@ final readonly class TableAlias
         public bool $mandatory,
         public bool $hidden,
         public Declarer $declarer,
-    ) {
-    }
+    ) {}
 }

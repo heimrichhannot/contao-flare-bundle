@@ -14,7 +14,5 @@ final class TableDeclarations
     /** @var list<ColumnDeclaration> */
     public array $columns = [];
 
-    public function __construct(public readonly string $mainTable)
-    {
-    }
+    public function __construct(public readonly string $mainTable) {}
 }

@@ -20,6 +20,5 @@ final readonly class TableJoin
         public string $condition,
         public array $requires = [],
         public array $parameters = [],
-    ) {
-    }
+    ) {}
 }

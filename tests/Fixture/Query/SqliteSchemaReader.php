@@ -15,9 +15,7 @@ use HeimrichHannot\FlareBundle\Util\Str;
  */
 final class SqliteSchemaReader implements SchemaReaderInterface
 {
-    public function __construct(private readonly Connection $connection)
-    {
-    }
+    public function __construct(private readonly Connection $connection) {}
 
     public function columns(string $table): array
     {

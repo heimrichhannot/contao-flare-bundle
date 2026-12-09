@@ -53,10 +53,11 @@ class NewsListDriver extends AbstractListDriver
     {
         $builder->join(self::ALIAS_ARCHIVE, 'tl_news_archive')
             ->inner()
-            ->on(
-                $builder->physical(self::ALIAS_ARCHIVE, 'id')
-                . ' = ' . $builder->physical(TableCatalog::ALIAS_MAIN, 'pid'),
-            );
+            ->on(\sprintf(
+                '%s = %s',
+                $builder->physical(self::ALIAS_ARCHIVE, 'id'),
+                $builder->physical(TableCatalog::ALIAS_MAIN, 'pid'),
+            ));
     }
 
     public function buildList(ListCompoundBuilder $builder): void

@@ -20,8 +20,7 @@ final class ColumnDeclaration implements ColumnDeclarationInterface
         public readonly string $alias,
         public readonly string $column,
         public readonly Declarer $declarer,
-    ) {
-    }
+    ) {}
 
     public function expression(string $sql): static
     {

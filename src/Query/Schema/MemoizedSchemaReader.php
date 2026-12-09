@@ -18,9 +18,7 @@ final class MemoizedSchemaReader implements SchemaReaderInterface, ResetInterfac
     /** @var array<string, array<string, string>> */
     private array $columns = [];
 
-    public function __construct(private readonly SchemaReaderInterface $inner)
-    {
-    }
+    public function __construct(private readonly SchemaReaderInterface $inner) {}
 
     public function columns(string $table): array
     {

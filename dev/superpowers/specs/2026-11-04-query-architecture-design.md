@@ -12,7 +12,7 @@ whole list, no intent in the filter contexts; PR #58: the calendar filter became
 (`TimeWindowFilterElement`), which reads columns the editor picks from the list's table. Revised in conversation the
 same day (user's idea): **column names replace targeting** — a filter addresses `main.title` or
 `news_archive.title` directly (every name qualified, `main` included), the list offers its columns with a kind to the
-backend pickers, names are checked after all effects ran (§5, D43–D61); the stale-target reset gives way to a
+backend pickers, names are checked after all effects ran (§5, D43–D62); the stale-target reset gives way to a
 migration qualifying every stored name. Two further reviews (Fable 5.2) were applied the same day. Branch: `v0.2-query` off
 `v0.2` (the unreleased major version; breaking changes are fine, no BC shims, no `class_alias`) — Claude's call.
 
@@ -585,11 +585,12 @@ see them).
   today's (`[A-Za-z0-9_]`, a leading digit included). Names **resolve case-insensitively**, as MySQL and MariaDB
   compare column names and `DcaHelper::getColumn()` does: `main.Title` finds `title`, and the schema's spelling is
   used in the SQL and as the row key (Claude's call after the reviews). The list's
-  stored `sortSettings` already have this form (`DcaHelper::getFieldOptions(…, alias: 'main')`).
+  stored `sortSettings` already have this form (`DcaHelper::getFieldOptions(…, alias: 'main')`, which now always
+  qualifies, D62).
 - Names and `row` keys differ by the alias: `main.x` is the column behind the row key `x`; columns of other aliases
-  have no row key unless one is added. Where a component needs the row key or a DCA field of `main`, one helper
-  strips `main.` on the way in and qualifies on the way out; such places accept `main.` names only — the complete
-  list of them is in §5 ("Where names meet field names"). The `equation` engine mod is the one place that takes a
+  have no row key unless one is added. Where a component needs the row key or a DCA field of `main`, one helper and
+  the shared `DcaHelper` functions convert — they take qualified names only and throw an `\Error` for a bare one, so
+  a forgotten call site fails loudly (§5, "Where names meet field names", D62). The `equation` engine mod is the one place that takes a
   bare name and qualifies it with `main.` (§5, D53).
 - Every column has a **kind** (user): read from the `sql` of its field in the table's DCA where one exists (as
   `Util/SqlColumnKind` does today), else from the schema's type; a definition that is an SQL expression (`IFNULL(…)`,
@@ -743,29 +744,46 @@ D31–D33 are superseded, see Decisions). Revised the same day after two reviews
     (`FieldsOptionsCallbacks::getFieldOptions_fieldGeneric()`, which serves `flare_dateRange` and
     `flare_fieldValueChoice`) becomes `main`-only — today it follows the stored `targetAlias` — and offers
     `main.<field>`.
-  - **Where names meet field names** (after the reviews): wherever a component needs a DCA field or a row key of
-    `main`, one helper strips `main.` on the way in, and every name it hands on is qualified on the way out; such
-    places accept `main.` names only. The complete list for the bundled code:
-    - `Contao/PtableInference/PtableInferrer` (`fieldPid === 'pid'`, `fields[$fieldPid]['foreignKey']`; it returns
-      the ptable column qualified, which `BelongsToRelationFilterElement` hands to `column()`), with its backend users
-      (`FlareList/WhichPtableCheckCallback`, `FlareFilter/WhichPtableCheckCallback`,
-      `getOptions_whitelistParents()`);
-    - the catalog's auto-item field (D56) and its consumers that read the row: `ReaderUrlGenerator`
-      (`$entry->row[…]`) and `ValidationLoader`'s strict comparison (`$row[$field]`); the intents' default
-      `autoItemField = 'id'` becomes `'main.id'`;
-    - the time window's DCA check in `buildEffect()` and `TimeWindowCallbacks` (options and the prefill, which writes
-      `main.startTime` etc.);
-    - `DcaSelectFieldFilterElement` (`getOptions()`, choices) and `FieldValueChoiceFilterElement` (its raw lookup of
-      local values);
-    - the writers of defaults: `PublishedFilterElement::transformFilterModel()` (fallbacks), both
-      `FieldsLoadAndSaveCallbacks` (filter and list), `FieldsOptionsCallbacks::getFieldAutoItemOptions()` and the other
-      list pickers (`fieldPid`, `fieldPtable`), `getFieldOptions_fieldDatim()`, `getFieldOptions_fieldPid()`/
-      `getFieldOptions_fieldPtable()` of the filter;
-    - code that writes names: the drivers' published filters in `buildList()`, the reader's auto-item filter
-      (`ValidationLoader`), `ArchiveFilterElement`'s literals (`main.pid`, `main.ptable`) and every literal handed to a
-      predicate.
+  - **Where names meet field names** (after the reviews; D62): a name becomes a DCA field, a row key or a physical
+    column in **one helper and the shared `DcaHelper` functions**, never by hand at a call site. A small helper
+    (working name `ColumnName`) owns the conversion — `main.title` ⇒ `title`, `title` ⇒ `main.title` — and throws an
+    `\Error` (working name `InvalidColumnNameError`) for a bare name or one of another alias where a name of `main` is
+    required. The shared helpers take and return qualified names only:
+    - `DcaHelper::getFieldOptions()` always keys its options `main.<field>` (labels unchanged, `table.field`); its
+      `$alias` parameter goes. Every picker built on it — `getFieldOptions_fieldBool()` (`elm_fieldPublished`),
+      `getFieldOptions_fieldDatim()`, `getFieldOptions_fieldPid()`/`_fieldPtable()` of filter and list,
+      `getFieldAutoItemOptions()`, `getFieldOptions_sortSettings()`, the shared `getFieldOptions_fieldGeneric()` —
+      offers qualified names without a change of its own;
+    - `DcaHelper::getColumn()` and a new `DcaHelper::getField()` (the one way to a DCA field definition by name) take
+      a name of `main`; a bare name is the `\Error` above. `DcaSelectFieldFilterElement::getOptionsField()` (the
+      multi-select detection in `buildEffect()` and the options) and `FieldValueChoiceFilterElement::getForeignValues()`
+      (the labels from the foreign key) go through `getField()`;
+    - `DcaHelper::tryGetColumnName()` takes a name of `main` and returns a qualified one (its fallbacks too:
+      `main.alias`, `main.id`); the defaults of both `FieldsLoadAndSaveCallbacks` (`main.published`, `main.start`,
+      `main.stop`, `main.pid`, `main.ptable`, the list's auto-item) come out qualified through it.
 
-    A test runs every bundled element on migrated (qualified) stored values.
+    A forgotten call site therefore fails loudly — in tests, not as a blank picker, raw-id labels or a filter that
+    silently matches nothing. What still converts by hand is code that builds SQL or reads rows from a field directly,
+    each through the helper:
+    - `Contao/PtableInference/PtableInferrer`: strips on the way in (`fieldPid === 'pid'`,
+      `fields[$fieldPid]['foreignKey']`) and qualifies the ptable column it hands on, which
+      `BelongsToRelationFilterElement` gives to `column()`; its backend users (`FlareList/WhichPtableCheckCallback`,
+      `FlareFilter/WhichPtableCheckCallback`, `getOptions_whitelistParents()`) follow;
+    - `FieldValueChoiceFilterElement`'s raw lookup of local values (`quoteIdentifier()` of the field);
+    - the catalog's auto-item field (D56) where the row is read: `ReaderUrlGenerator` (`$entry->row[…]`) and
+      `ValidationLoader`'s strict comparison (`$row[$field]`); the intents' default `autoItemField = 'id'` becomes
+      `'main.id'`;
+    - the time window's DCA check in `buildEffect()` (through `getColumn()`) and `TimeWindowCallbacks` (options, and
+      the prefill, which writes `main.startTime` etc.).
+
+    Code that writes names writes them qualified: `PublishedFilterElement::transformFilterModel()`'s fallbacks
+    (`main.published`, `main.start`, `main.stop`), both `FieldsLoadAndSaveCallbacks` (filter and list defaults), the
+    drivers' published filters in `buildList()`, the reader's auto-item filter (`ValidationLoader`),
+    `ArchiveFilterElement`'s literals (`main.pid`, `main.ptable`) and every literal handed to a predicate.
+
+    Tests: `getField()`/`getColumn()` throw on a bare name; one data-provider test runs every bundled element on
+    migrated (qualified) stored values — its `buildDca()` options contain the stored value, `buildEffect()` produces
+    its condition, its choices keep their labels — and the backend pickers offer the qualified stored values.
   - **The `equation` engine mod qualifies at its boundary** (user, D53): `SimpleEquationMod` takes `operand1` from
     Twig templates (`flare.addMod('equation', { operand1: 'medium', … })`), where the docs teach bare names and no
     migration reaches. A bare `operand1` becomes `main.<operand1>`; a qualified one is taken as is. It is the only
@@ -868,8 +886,8 @@ joined alias the schema of its table is read like `main`'s, once per table and r
 names it. A stored key on a database column without a DCA field keeps sorting, as today. The `sortSettings` widget is
 unchanged (the DCA fields of `main`, via `DcaHelper::getFieldOptions()`); a DCA field without a database column is
 skipped instead of failing the list. A skipped key is logged at warning level. Sort keys keep failing open while
-filter names do not: `FilterConditionsBuilder::column()` checks only the syntax when called, and every name a filter
-used or declared is checked after all effects (§5) — a broken filter or an `\Error`, never a skip. Sort keys are
+filter names do not: `FilterConditionsBuilder::column()` records names and never throws (D54), and every name a
+filter used or declared is checked after all effects (§5) — a broken filter or an `\Error`, never a skip. Sort keys are
 names like filter names (`main.title`, §3) — the stored `sortSettings` already are.
 
 **Resolvable is not allowed.** What a visitor may choose (the Sortinator, next PR) is a separate, list-configured set
@@ -1097,6 +1115,7 @@ possible until derivations.
 | D59 | A proposition over two independent to-many roots is rejected until the `exists()` helper; the `EXISTS` closure stops at the to-many root; a to-many column's definition is resolved inside its `EXISTS` | Claude (after the reviews of 2026-12-08; user: "write in the other fixes") |
 | D60 | Names resolve case-insensitively; the schema's spelling is used in SQL and as the row key; today's character set stays | Claude (after the reviews of 2026-12-08) |
 | D61 | Stored column fields widen to `varchar(130)`; the column listing catches `\Error` outside debug mode; the schema reader is a port with a SQLite implementation for the pipeline | Claude (after the reviews of 2026-12-08) |
+| D62 | One helper (`ColumnName`) and the shared `DcaHelper` functions convert names to fields and back; they take qualified names only and throw an `\Error` for a bare one; `getFieldOptions()` and `tryGetColumnName()` always qualify, `getField()` is the one way to a DCA field | user (2026-12-09, as proposed by Claude) |
 
 ## Left to the builder
 
@@ -1132,8 +1151,10 @@ order of commits. Anything marked "builder's call" above.
   to-many alias, path joins and
   correlation, empty conditions → no `EXISTS`), column names (qualified names through `column()`, a bare name
   rejected as an undeclared `\Error` or a declared broken filter — never a `FilterException` the retry swallows —,
-  `main.x` resolving to the row key `x`'s definition, a to-many name compiled into the `EXISTS`, the syntax check at call time, the SQL substituted only
-  after the check, outer join activation by the names a proposition used incl. empty-SQL propositions, declared but
+  `main.x` resolving to the row key `x`'s definition, a to-many name compiled into the `EXISTS`, a malformed name
+  recorded by `column()` without a throw and sorted by the name check — declared: a broken filter even when the retry
+  with `null` would succeed (a controlled `flare_bool` with a bare stored name and a submitted value); undeclared:
+  an `\Error` —, the SQL substituted only after the check, outer join activation by the names a proposition used incl. empty-SQL propositions, declared but
   unused names activating nothing, from-alias and `requires` closure, identical activation for Entries and Count),
   the name check (after all effects; a declared name of a filter that added nothing still checked; an unresolvable
   declared name of a filter → the list fails closed without retry, the inspector reports

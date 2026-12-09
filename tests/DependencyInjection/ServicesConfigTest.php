@@ -56,6 +56,8 @@ use HeimrichHannot\FlareBundle\List\Entry\ModelRef;
 use HeimrichHannot\FlareBundle\Migration\CalendarColumnsMigration;
 use HeimrichHannot\FlareBundle\Migration\RenameTimeWindowTypeMigration;
 use HeimrichHannot\FlareBundle\Migration\RetireCalendarLimitMigration;
+use HeimrichHannot\FlareBundle\Query\Catalog\TableCatalog;
+use HeimrichHannot\FlareBundle\Query\Catalog\TableCatalogBuilder;
 use HeimrichHannot\FlareBundle\Query\ColumnToken;
 use HeimrichHannot\FlareBundle\Query\Schema\ConnectionSchemaReader;
 use HeimrichHannot\FlareBundle\Query\Schema\MemoizedSchemaReader;
@@ -164,6 +166,8 @@ final class ServicesConfigTest extends TestCase
             FilterInspectionEvent::class,
             ReaderResolution::class,
             ColumnToken::class,
+            TableCatalog::class,
+            TableCatalogBuilder::class,
         ] as $class) {
             yield $class => [$class];
         }

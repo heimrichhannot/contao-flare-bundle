@@ -231,7 +231,8 @@ Spec: Testing ("Before the refactor"), goal 11.
   - `BundledListsTrait` — `createBundledConnection(): Connection` (SQLite in memory with the log attached, the tables
     and rows below), `createBundledList(string $type, array $filters = [], array $config = []): ListCompound` (through
     `ListCompoundFactory::create()` with the registered bundled driver), `idsOf(ListCompound, InteractiveIntent):
-    list<int>` and `countOf(ListCompound, InteractiveIntent): int` (through the projector registry:
+    list<int>` and `totalOf(ListCompound, InteractiveIntent): int` (through the projector registry;
+    not `countOf()`, which collides with PHPUnit's static `Assert::countOf()`:
     `project()` → `getEntries()` → `entry.row['id']`, and the view's total), `tagsFilter(int ...$tagIds):
     FilterCompound`, `archiveTitleFilter(string $title): FilterCompound`.
   - `TagsTablesFixture` — an invokable listener that registers, for `tl_news`, the two joins

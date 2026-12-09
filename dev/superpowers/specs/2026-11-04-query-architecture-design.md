@@ -12,8 +12,9 @@ whole list, no intent in the filter contexts; PR #58: the calendar filter became
 (`TimeWindowFilterElement`), which reads columns the editor picks from the list's table. Revised in conversation the
 same day (user's idea): **column names replace targeting** — a filter addresses `main.title` or
 `news_archive.title` directly (every name qualified, `main` included), the list offers its columns with a kind to the
-backend pickers, names are checked after all effects ran (§5, D43–D62); the stale-target reset gives way to a
-migration qualifying every stored name. Two further reviews (Fable 5.2) were applied the same day. Branch: `v0.2-query` off
+backend pickers, names are checked after all effects ran (§5, D43–D63); the stale-target reset gives way to a
+migration qualifying every stored name. Two further reviews (Fable 5.2) were applied the same day, and a third round
+(Opus 5.5 and Fable 5.2 over the whole branch) on 2026-12-09. Branch: `v0.2-query` off
 `v0.2` (the unreleased major version; breaking changes are fine, no BC shims, no `class_alias`) — Claude's call.
 
 ## Intent
@@ -133,9 +134,9 @@ user) — every point must be expressible by a driver after this refactor:
     - a filter whose declared column no longer exists fails its list as soon as the query is built — today a
       controlled one renders until a visitor submits a value and only then ends in an SQL error (§5);
     - a `cfg_tags_choice` without a tags target (today it runs `main.id IN (tag ids)`) is broken (§5);
-    - a generic list whose stored `fieldAutoItem` does not resolve (a field the table no longer has, or a DCA field
-      without `sql`) fails closed instead of silently falling back to `alias`/`id` or ending in an SQL error; News and
-      Events lists no longer read `fieldAutoItem` at all, so a stale value there cannot matter (D56);
+    - a generic list whose stored `fieldAutoItem` does not resolve (a field the table's DCA no longer has) fails
+      closed instead of silently falling back to `alias`/`id` or ending in an SQL error; News and Events lists no
+      longer read `fieldAutoItem` at all, so a stale value there cannot matter (D56);
     - ties: rows that compare equal under the configured sort are now ordered by `main.id` (today undefined; on
       MySQL 5.7 and MariaDB implicitly `main.id` through `GROUP BY`); occurrences of Events with equal start and end time follow
       `main.id` instead of a stored, hidden `sortSettings`.
@@ -204,8 +205,9 @@ user) — every point must be expressible by a driver after this refactor:
   "Environment", "Frame", "Scope", "Config" (taken by `elm_`/`ctl_` config). The names below are working names;
   the builder may improve them in that style.
 - Query safety: identifiers quoted through the connection, values bound as parameters (also in join conditions and
-  inside subqueries/derived tables), SQL names validated (`Str::isValidSqlName()`). Doctrine DBAL `QueryBuilder`
-  remains the final product.
+  inside subqueries/derived tables), SQL names validated — table names by `Str::isValidSqlName()`, column names by
+  one validator for both parts of a name (§3); columns read from the schema are only quoted, never validated.
+  Doctrine DBAL `QueryBuilder` remains the final product.
 - MySQL 5.7/8 and MariaDB, with and without `ONLY_FULL_GROUP_BY` (Contao appends `TRADITIONAL` to the server's
   `sql_mode`, so a server default with `ONLY_FULL_GROUP_BY` stays on; MariaDB cannot use primary-key functional
   dependency). PHP ^8.2.
@@ -580,9 +582,13 @@ see them).
   other catalog aliases — one their table has in the schema, or one defined for them. A joined column is addressable
   without an added key (user); it appears in `row` only if the driver or an integration adds a key for it —
   addressable is not projected (Claude's call).
-- One spelling only: a bare `title` is no name (malformed: classified by the name check, §5). Stored values, picker
+- One spelling only: a bare `title` is no name (malformed: classified by the form check if declared, else by the
+  name check, §5). Stored values, picker
   options and their labels are the qualified name as written; nothing is normalized. Allowed characters per part stay
-  today's (`[A-Za-z0-9_]`, a leading digit included). Names **resolve case-insensitively**, as MySQL and MariaDB
+  today's (`[A-Za-z0-9_]`, a leading digit included), checked by **one validator for both parts** (after the third
+  review: today `column()` takes that set while `SortOrder` validates with `Str::isValidSqlName()`, which rejects a
+  leading digit). Columns read from the schema are only quoted, never validated, so a column outside the set is
+  projected but cannot be addressed by name. Names **resolve case-insensitively**, as MySQL and MariaDB
   compare column names and `DcaHelper::getColumn()` does: `main.Title` finds `title`, and the schema's spelling is
   used in the SQL and as the row key (Claude's call after the reviews). The list's
   stored `sortSettings` already have this form (`DcaHelper::getFieldOptions(…, alias: 'main')`, which now always
@@ -677,16 +683,17 @@ D31–D33 are superseded, see Decisions). Revised the same day after two reviews
   wrong, not the code. Only names that **apply** under the resolved config are declared (Claude's call after the
   builder check): Contao keeps the values of hidden subpalette fields, so stale names must not fail a list — the time
   window declares its recurrence columns only with `use_recurrence` (`CalendarColumnsMigration` filled the event
-  columns into every row), `flare_relation_belongsTo` its ptable column only with a dynamic `whichPtable`. Every
-  bundled element declares its names in this PR (D50):
+  columns into every row), `flare_relation_belongsTo` its ptable column only when the parent-table inference uses one.
+  Every bundled element declares its names in this PR (D50):
   - `flare_bool` (`field`), `flare_equation_simple` (`left`), `flare_search_keywords` (`columns`, see below),
     `cfg_tags_choice` (`tagsColumn`, new);
   - `flare_time_window`: `start_field`, `stop_field`, with recurrence `recurring_field`, `recurrences_field`,
     `repeat_end_field`; `flare_published`: its applying `published_field`, `start_field`, `stop_field` (fallbacks
-    `main.published`/`main.start`/`main.stop`); `flare_relation_belongsTo`: `field_pid` and, with a dynamic
-    `whichPtable`, the ptable column (its own `elm_fieldPtable`, the list's `fieldPtable` or `main.ptable`, whichever
-    it uses today); `flare_archive`: `main.pid` and, where it uses one, the ptable column; `field` of
-    `flare_dateRange`, `flare_dcaSelectField` and `flare_fieldValueChoice`.
+    `main.published`/`main.start`/`main.stop`); `flare_relation_belongsTo`: `field_pid` and, whenever
+    `PtableInferrer::tryGetDynamicPtableField()` returns a ptable column — a dynamic `whichPtable`, and also `auto` on
+    a table whose DCA sets `dynamicPtable` (after the third review) —, that column (its own `elm_fieldPtable`, the
+    list's `fieldPtable` or `main.ptable`, whichever it uses today); `flare_archive`: `main.pid` and, where it uses
+    one, the ptable column; `field` of `flare_dateRange`, `flare_dcaSelectField` and `flare_fieldValueChoice`.
 
   A `null` value is no name and is not declared. The list's config keys are not declared by themselves (Claude's call
   after the reviews): `fieldPid` and `fieldPtable` only feed the parent-table inference, and they reach the query only
@@ -718,12 +725,32 @@ D31–D33 are superseded, see Decisions). Revised the same day after two reviews
   and the column listing invoke the same way. (An invalid submission builds no query, so the name check does not run
   and its failures do not win there — as today for every query-time failure.)
 
-  There is no check at list build: names may name keys that exist only after the effects ran (user). Part (b) covers
-  what the eager target check of the earlier drafts was for — a filter that adds no predicate for a null value still
-  has its declared names checked by every query build and by the inspector. The check runs per query build, so a
-  filter exclusive to the list view fails the list view, not the reader's whole list (`ListCompound::whole()`), unlike
-  the `FilterFailure`s recorded at build, which fail every output. Filters added after the build through
-  `ListCompound::withFilter()` (`ValidationLoader`, `SimpleEquationMod`) are checked by the same query-time check.
+  There is no resolution check at list build: names may name keys that exist only after the effects ran (user).
+  Part (b) covers what the eager target check of the earlier drafts was for — a filter that adds no predicate for a
+  null value still has its declared names checked by every query build and by the inspector. The check runs per
+  query build, so a filter exclusive to the list view fails the list view, not the reader's whole list
+  (`ListCompound::whole()`), unlike the `FilterFailure`s recorded at build, which fail every output. Filters added
+  after the build through `ListCompound::withFilter()` (`ValidationLoader`, `SimpleEquationMod`) are checked by the
+  same query-time check.
+- **The form check, before a name is used** (after the third review, D63): the helpers of D62 throw an `\Error` on a
+  bare name, but stored data can hold one — between deploying the code and `contao:migrate` (§10), and after an
+  editor restores an old version of a filter or a list (both tables keep versions). Such a name must make the filter
+  broken, not the request fail. So every declared name is checked for **form** before anything consumes it: two parts
+  in the set of §3 joined by a dot, and of `main` where the element declares it as a name of `main` (every element
+  that converts it to a DCA field or a row key). The form check is value-free and needs no catalog, so it runs first:
+  - in the invocation, before `buildEffect()`: a malformed declared name makes the filter broken without invoking the
+    element — no retry with `null`, the list fails closed as for an unresolvable declared name; the inspector, which
+    invokes the same way, reports it as *broken*;
+  - before the element hands out choices (`ChoiceSourceContract`): the control gets none and the filter is broken;
+  - in the backend, before `buildDca()`, the pickers and the callbacks that read a stored name
+    (`WhichPtableCheckCallback` of filter and list, `getOptions_whitelistParents()`): a malformed stored name counts
+    as unset, so the edit form opens, the picker shows no selection and the editor can pick again.
+
+  Resolution stays after the effects (a name may be a key an effect adds). The helpers keep throwing an `\Error`, now
+  only for names that come from code. The auto-item check and the sort keys apply the same form check themselves: a
+  malformed auto-item field fails the build closed (below), a malformed sort key is skipped like an unresolvable one
+  (§6). How the shielded consumers see "unset" is the builder's call; the requirement is that no stored name reaches
+  a throwing helper unchecked.
 - **Bundled elements.** Converted in this PR (they are targeted today): `flare_bool`, `flare_equation_simple` (left
   operand; the right one is a value), `flare_search_keywords`, `cfg_tags_choice`; each gets options from the column
   listing (§3) in its own `buildDca()` (`flare_bool` and the equation element set their options there today, through
@@ -752,15 +779,20 @@ D31–D33 are superseded, see Decisions). Revised the same day after two reviews
     - `DcaHelper::getFieldOptions()` always keys its options `main.<field>` (labels unchanged, `table.field`); its
       `$alias` parameter goes. Every picker built on it — `getFieldOptions_fieldBool()` (`elm_fieldPublished`),
       `getFieldOptions_fieldDatim()`, `getFieldOptions_fieldPid()`/`_fieldPtable()` of filter and list,
-      `getFieldAutoItemOptions()`, `getFieldOptions_sortSettings()`, the shared `getFieldOptions_fieldGeneric()` —
-      offers qualified names without a change of its own;
+      `getFieldOptions_sortSettings()`, the shared `getFieldOptions_fieldGeneric()` — offers qualified names without a
+      change of its own;
+    - the two pickers that read the DCA themselves today are converted (after the third review): the list's
+      `FlareList/FieldsOptionsCallbacks::getFieldAutoItemOptions()` takes the auto-item candidates (below; its
+      fallback without a table becomes `main.alias`/`main.id`), and
+      `DcaSelectFieldFilterElement::getFieldGenericOptions()` keys its select fields `main.<field>`;
     - `DcaHelper::getColumn()` and a new `DcaHelper::getField()` (the one way to a DCA field definition by name) take
       a name of `main`; a bare name is the `\Error` above. `DcaSelectFieldFilterElement::getOptionsField()` (the
       multi-select detection in `buildEffect()` and the options) and `FieldValueChoiceFilterElement::getForeignValues()`
       (the labels from the foreign key) go through `getField()`;
     - `DcaHelper::tryGetColumnName()` takes a name of `main` and returns a qualified one (its fallbacks too:
       `main.alias`, `main.id`); the defaults of both `FieldsLoadAndSaveCallbacks` (`main.published`, `main.start`,
-      `main.stop`, `main.pid`, `main.ptable`, the list's auto-item) come out qualified through it.
+      `main.stop`, `main.pid`, `main.ptable`) come out qualified through it; the list's auto-item default comes from the
+      auto-item candidates (below).
 
     A forgotten call site therefore fails loudly — in tests, not as a blank picker, raw-id labels or a filter that
     silently matches nothing. What still converts by hand is code that builds SQL or reads rows from a field directly,
@@ -779,11 +811,16 @@ D31–D33 are superseded, see Decisions). Revised the same day after two reviews
     Code that writes names writes them qualified: `PublishedFilterElement::transformFilterModel()`'s fallbacks
     (`main.published`, `main.start`, `main.stop`), both `FieldsLoadAndSaveCallbacks` (filter and list defaults), the
     drivers' published filters in `buildList()`, the reader's auto-item filter (`ValidationLoader`),
-    `ArchiveFilterElement`'s literals (`main.pid`, `main.ptable`) and every literal handed to a predicate.
+    `ArchiveFilterElement`'s literals (`main.pid`, `main.ptable`), the option defaults of `ArchivePredicate`
+    (`'pid'` → `main.pid`) and `IntegerIdChoicePredicate` (`'id'` → `main.id`) and every literal handed to a
+    predicate.
 
     Tests: `getField()`/`getColumn()` throw on a bare name; one data-provider test runs every bundled element on
     migrated (qualified) stored values — its `buildDca()` options contain the stored value, `buildEffect()` produces
-    its condition, its choices keep their labels — and the backend pickers offer the qualified stored values.
+    its condition, its choices keep their labels — and the backend pickers (the auto-item and the select-field picker
+    included) offer the qualified stored values; a second one runs every bundled element on a bare stored name (as
+    before the migration, or from a restored version): the filter is broken, nothing throws an `\Error`, and its edit
+    form opens.
   - **The `equation` engine mod qualifies at its boundary** (user, D53): `SimpleEquationMod` takes `operand1` from
     Twig templates (`flare.addMod('equation', { operand1: 'medium', … })`), where the docs teach bare names and no
     migration reaches. A bare `operand1` becomes `main.<operand1>`; a qualified one is taken as is. It is the only
@@ -800,12 +837,22 @@ D31–D33 are superseded, see Decisions). Revised the same day after two reviews
   (`$builder->autoItem('main.alias')`, working name; a second call is an `\Error`, like a second definition of a
   column). The catalog event's builder does not offer it — integrations only add aliases, joins and definitions (D2);
   a driver may still name an integration's added key. Without a declaration the framework default applies:
-  `main.alias` if that DCA field has an `sql`, else `main.id` — News and Events declare nothing, never read
+  `main.alias` if it is an auto-item candidate (below), else `main.id` — News and Events declare nothing, never read
   `fieldAutoItem` (their palettes do not show it) and keep today's URLs. `GenericDataContainerListDriver` (and later the
   multilingual driver) declares the stored `fieldAutoItem` when one is set, else nothing.
-  After the catalog event the framework **checks** the declared field against `main`'s DCA fields with an `sql` and
-  the added keys of `main` — no database read, case-insensitive, the found spelling kept. A declared field that does
-  not resolve **fails closed** (user): the `ListCompound` build throws a `FlareException` — the list view answers with
+  **One function lists the auto-item candidates** of a list (after the third review): `main`'s DCA fields — any field,
+  with or without `sql`, as the picker and the save default accept today — plus the added keys of `main`, all
+  qualified. It feeds all four uses: the `fieldAutoItem` picker, its save default
+  (`FlareList/FieldsLoadAndSaveCallbacks::fieldAutoItem()`: `main.alias` if a candidate, else `main.id`), the
+  framework default and the check — so the picker never offers what the check rejects, and saving a list never moves
+  its auto-item (today's rule kept; a `sql` requirement would have moved the default of a table whose DCA fields
+  carry none from `alias` to `id`, changing its URLs). The picker gets the candidates also while the stored field is
+  broken (they need the catalog, not the check; how is the builder's call — at worst the DCA fields alone), so an
+  editor can repair it. After the catalog event the framework **checks** the declared field: form (as above) and
+  membership in the candidates — no database read, case-insensitive, the found spelling kept. A DCA field without a
+  database column passes; the reader's auto-item filter declares it (`flare_equation_simple`'s `left`), so the reader
+  fails closed at its first query instead of at the build. A declared field that does not pass **fails closed**
+  (user): the `ListCompound` build throws a `FlareException` — the list view answers with
   `ListViewController`'s error response, the reader with 5xx (§9) — and the backend reports it on the list (how is the
   builder's call). Today's silent fallback to `alias`/`id`, which changes public reader URLs unnoticed, goes (goal 11).
   The catalog carries the field, so `withFilter()`, `whole()` and `forOutput()` keep it; the intent factories, the
@@ -847,8 +894,10 @@ D31–D33 are superseded, see Decisions). Revised the same day after two reviews
     qualifying migration is pending again afterwards and qualifies them in the next round (`contao:migrate` repeats
     until nothing is pending).
   - Values only, never drops or deletes; SQL for MySQL and MariaDB (serialized values rewritten in PHP). Between
-    deploying the code and running `contao:migrate`, every stored bare name is unresolvable and its filter fails
-    closed — the migration notes say so (deploy and migrate together); the migration notes also tell authors of
+    deploying the code and running `contao:migrate`, every stored bare name is malformed: its filter fails closed
+    (the form check, above), and a generic list with a bare stored `fieldAutoItem` does not build at all — list view
+    error response, reader 5xx. The migration notes say so plainly: deploy and migrate together (`contao:migrate` as
+    part of the deploy, or a maintenance window); they also tell authors of
     userland types to qualify their stored names, and those registered with `isTargeted: true` that their target is
     gone.
 
@@ -873,7 +922,8 @@ This PR:
   ignores sort keys altogether. So a visitor's sort choice (later) provably cannot change entries or count;
 - **deterministic**: `main.id` is always appended as the last ORDER BY key for Entries (stable paging; keeps the order
   MySQL 5.7 and MariaDB derived from today's `GROUP BY main.id` for unsorted lists);
-- **fails open**: an unresolvable key (unknown alias/column, a multiplying alias; later an ineffective hint) is
+- **fails open**: an unresolvable or malformed key (unknown alias/column, a multiplying alias, a bare stored column;
+  later an ineffective hint) is
   skipped with a warning, the remaining keys still sort (user's decision: "ordering sollte relativ fail-open sein");
 - keeps the stored `sortSettings` format readable; the key format must leave room for a hint namespace without a
   migration (e.g. column keys never contain a character a hint key uses — builder's call).
@@ -983,7 +1033,8 @@ Not built; it is the yardstick for the interfaces (and for the test fixture driv
   `ValidationLoader` wraps every `\Exception` into a `FlareException`, which `Contao/Reader/ReaderResolver` stores as
   the resolution's failure (reader: 5xx; breadcrumb: items unchanged). From a lookup (`flare_reader.lookup()`, a
   phase-1 loader) the `FlareException` reaches its caller, as PR #54 defines for lookups.
-- An unresolvable or malformed **declared** column name (§5), a keyword search mixing outer-joinable and to-many
+- An unresolvable or malformed **declared** column name (§5; a malformed one already by the form check, before the
+  element is invoked), a keyword search mixing outer-joinable and to-many
   columns, and a failing schema read (§3) are such list-level failures too: no retry with `null`; the inspector
   reports the filter as *broken*. Since the name check runs per query build, it fails the outputs whose build
   contains the filter — a filter exclusive to the list view fails the list view, not the reader's whole list.
@@ -1042,13 +1093,16 @@ separately): `docs/docs/spec/query-struct.md`, `spec/filtering.md`, `spec/projec
 `migrating-from-v0.1.md` —
 describing the step from v0.1 to the final v0.2. The migration notes cover: the accepted behavior changes of goal 11,
 the qualification of stored names (deploy and migrate together: until `contao:migrate` ran, bare stored names fail
-their filters closed; userland types qualify their stored names themselves, and those formerly registered with
+their filters closed and a generic list with a bare `fieldAutoItem` does not build — list view error response, reader
+5xx; userland types qualify their stored names themselves, and those formerly registered with
 `isTargeted: true` lose their target), every name qualified in code (`$builder->column('main.title')`,
 `column('news_archive.title')` instead of a target; the `equation` mod alone accepts a bare operand), and a
 replacement for each former use of the removed
 events by userland code — conditions → a programmatic filter via `ListDriverBuildListEvent`; joins → the catalog
-event; projection → column definitions (driver or catalog event); order → a driver (subclass); grouping → no longer
-possible until derivations.
+event; projection → column definitions (driver or catalog event); order → an added key of `main` with the expression
+as its definition (driver or catalog event) and `sortSettings` naming it, set in the driver's `buildList()` or a
+`ListDriverBuildListEvent` listener (a driver cannot touch ORDER BY, §2); grouping → no longer possible until
+derivations.
 
 ## Decisions
 
@@ -1107,15 +1161,16 @@ possible until derivations.
 | D51 | `abort()` no longer stops the invocation: every filter is invoked and checked, failures win over an abort | Claude (after the builder check) |
 | D52 | `flare_search_keywords` rejects a mix of outer-joinable and to-many columns (broken filter) until the `exists()` helper allows "title or tag"; value-independent, as a declared group the framework checks after the effects | user (2026-12-08; check placement: Claude after the reviews) |
 | D53 | The `equation` engine mod qualifies a bare `operand1` with `main.` — the only place that accepts a bare name | user (2026-12-08) |
-| D54 | `column()` never throws; a malformed name is classified by the name check like an unresolvable one | Claude (after the reviews) |
+| D54 | `column()` never throws; a malformed name is classified by the name check like an unresolvable one (a declared one already by the form check, D63) | Claude (after the reviews) |
 | D55 | Declared names are evaluated before used ones; an effect adds its keys before it may abort, and the builder keeps them | Claude (after the reviews) |
-| D56 | The driver declares the auto-item field in `buildTableCatalog()` (not offered to the catalog event); default `main.alias` if that DCA field has an `sql`, else `main.id`; checked after the catalog event against `main`'s DCA fields with `sql` and added keys, without a database read; an unresolvable declared field fails the list build closed | user (2026-12-09; driver hook, then the catalog: user; check without database read: Claude) |
+| D56 | The driver declares the auto-item field in `buildTableCatalog()` (not offered to the catalog event); one function lists the auto-item candidates (`main`'s DCA fields, with or without `sql`, plus `main`'s added keys) for the picker, the save default, the framework default (`main.alias` if a candidate, else `main.id`) and the check after the catalog event, without a database read; a declared field that does not pass fails the list build closed | user (2026-12-09; driver hook, then the catalog: user; check without database read, one candidate function without `sql` requirement: Claude after the third review) |
 | D57 | The schema is read without DBAL's type mapping; a failing read is a list-level failure | Claude (after the reviews) |
 | D58 | Projection-only and sort-only joins are LEFT together with every ancestor not otherwise active, and absent from Count | user (2026-12-09, proposed by the Opus review) |
 | D59 | A proposition over two independent to-many roots is rejected until the `exists()` helper; the `EXISTS` closure stops at the to-many root; a to-many column's definition is resolved inside its `EXISTS` | Claude (after the reviews of 2026-12-08; user: "write in the other fixes") |
 | D60 | Names resolve case-insensitively; the schema's spelling is used in SQL and as the row key; today's character set stays | Claude (after the reviews of 2026-12-08) |
 | D61 | Stored column fields widen to `varchar(130)`; the column listing catches `\Error` outside debug mode; the schema reader is a port with a SQLite implementation for the pipeline | Claude (after the reviews of 2026-12-08) |
-| D62 | One helper (`ColumnName`) and the shared `DcaHelper` functions convert names to fields and back; they take qualified names only and throw an `\Error` for a bare one; `getFieldOptions()` and `tryGetColumnName()` always qualify, `getField()` is the one way to a DCA field | user (2026-12-09, as proposed by Claude) |
+| D62 | One helper (`ColumnName`) and the shared `DcaHelper` functions convert names to fields and back; they take qualified names only and throw an `\Error` for a bare one; `getFieldOptions()` and `tryGetColumnName()` always qualify, `getField()` is the one way to a DCA field; the pickers reading the DCA themselves and the predicates' option defaults are converted too | user (2026-12-09, as proposed by Claude; pickers and defaults: third review) |
+| D63 | Declared names are checked for form before anything consumes them (`buildEffect()`, choices, `buildDca()`, the backend callbacks): a malformed stored name makes the filter broken and counts as unset in the backend, never reaching a throwing helper; resolution stays after the effects; one validator for both parts of a name | Claude (after the third review, 2026-12-09; user: "write this in") |
 
 ## Left to the builder
 
@@ -1167,9 +1222,14 @@ order of commits. Anything marked "builder's call" above.
   picked alias, `flare_search_keywords` rejecting a mix of outer and to-many columns also without a value (no
   retry degrades it, the inspector reports it), declared names evaluated before used ones, an aborting filter
   followed by a broken one failing the list, every bundled element and the parent-table inference running on
-  migrated (qualified) stored values, the auto-item field (declared by the generic driver from `fieldAutoItem`, the
+  migrated (qualified) stored values, the form check (a bare declared name: broken before `buildEffect()`, no choices,
+  the edit form still opens, the inspector reports *broken*; one validator for both parts of a name, a leading digit
+  accepted; a schema column outside the set projected), `flare_relation_belongsTo` declaring the ptable column also
+  for `auto` on a `dynamicPtable` table, the auto-item field (declared by the generic driver from `fieldAutoItem`, the
   default `main.alias`/`main.id`, a News list ignoring a stale `fieldAutoItem`, an unresolvable declared field failing
-  the build closed, a second declaration → `\Error`, carried through `withFilter()`/`whole()`/`forOutput()`, reader
+  the build closed, a bare stored `fieldAutoItem` failing it closed without an `\Error`, the candidates feeding picker,
+  save default, framework default and check alike — a DCA field without `sql` accepted, saving a list never moving
+  its auto-item —, a second declaration → `\Error`, carried through `withFilter()`/`whole()`/`forOutput()`, reader
   URL and strict compare on the row key), the `equation` mod qualifying a bare
   operand, the schema read on a table with an `enum` column, the qualifying migration (targeted rows prefixed with
   their target, every mapped column of every bundled-type row and the list's names and `sortSettings` with `main.`,

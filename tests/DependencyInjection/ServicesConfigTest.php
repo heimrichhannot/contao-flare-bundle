@@ -56,6 +56,10 @@ use HeimrichHannot\FlareBundle\List\Entry\ModelRef;
 use HeimrichHannot\FlareBundle\Migration\CalendarColumnsMigration;
 use HeimrichHannot\FlareBundle\Migration\RenameTimeWindowTypeMigration;
 use HeimrichHannot\FlareBundle\Migration\RetireCalendarLimitMigration;
+use HeimrichHannot\FlareBundle\Query\ColumnToken;
+use HeimrichHannot\FlareBundle\Query\Schema\ConnectionSchemaReader;
+use HeimrichHannot\FlareBundle\Query\Schema\MemoizedSchemaReader;
+use HeimrichHannot\FlareBundle\Query\Schema\SchemaReaderInterface;
 use HeimrichHannot\FlareBundle\Contao\PtableInference\PtableInferrer;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\FileLocator;
@@ -125,6 +129,8 @@ final class ServicesConfigTest extends TestCase
             RetireCalendarLimitMigration::class,
             CalendarColumnsMigration::class,
             RenameTimeWindowTypeMigration::class,
+            ConnectionSchemaReader::class,
+            MemoizedSchemaReader::class,
         ] as $class) {
             yield $class => [$class];
         }
@@ -157,6 +163,7 @@ final class ServicesConfigTest extends TestCase
             ListDriverEntriesEvent::class,
             FilterInspectionEvent::class,
             ReaderResolution::class,
+            ColumnToken::class,
         ] as $class) {
             yield $class => [$class];
         }
@@ -192,6 +199,17 @@ final class ServicesConfigTest extends TestCase
         self::assertSame(
             EntryCacheTagger::class,
             (string) self::container()->getAlias(EntryTaggerInterface::class),
+        );
+    }
+
+    public function testSchemaReaderIsAliasedToTheMemoizedReaderAroundTheConnectionReader(): void
+    {
+        $container = self::container();
+
+        self::assertSame(MemoizedSchemaReader::class, (string) $container->getAlias(SchemaReaderInterface::class));
+        self::assertSame(
+            ConnectionSchemaReader::class,
+            (string) $container->getDefinition(MemoizedSchemaReader::class)->getArgument('$inner'),
         );
     }
 

@@ -12,7 +12,7 @@ whole list, no intent in the filter contexts; PR #58: the calendar filter became
 (`TimeWindowFilterElement`), which reads columns the editor picks from the list's table. Revised in conversation the
 same day (user's idea): **column names replace targeting** — a filter addresses `main.title` or
 `news_archive.title` directly (every name qualified, `main` included), the list offers its columns with a kind to the
-backend pickers, names are checked after all effects ran (§5, D43–D57); the stale-target reset gives way to a
+backend pickers, names are checked after all effects ran (§5, D43–D61); the stale-target reset gives way to a
 migration qualifying every stored name. Two further reviews (Fable 5.2) were applied the same day. Branch: `v0.2-query` off
 `v0.2` (the unreleased major version; breaking changes are fine, no BC shims, no `class_alias`) — Claude's call.
 
@@ -118,8 +118,11 @@ user) — every point must be expressible by a driver after this refactor:
 11. The bundled lists (generic DC, News, Events, a single Codefog Tags filter) return the same entries, counts and
     order as before; the SQL text may change. Accepted exceptions, named in the docs' migration notes:
     - counts that today exceed the entries (Events with a to-many join) now match them;
-    - a list with **several** filters on the same to-many alias (e.g. two tag filters) now ANDs them correctly instead
-      of matching (almost) nothing;
+    - conditions of **different** filters on a to-many alias are no longer tied to the same related row: two tag
+      filters now AND correctly instead of matching (almost) nothing, and a `flare_equation_simple` on a tags column
+      next to a `cfg_tags_choice` may now be satisfied by two different tags of an entry (today: one tag for both);
+    - a stored sort key whose column does not exist in the database is skipped with a warning instead of an SQL error
+      (§6);
     - a `flare_equation_simple` with `IS NULL` targeting a to-many alias (e.g. tags) no longer matches entries without
       related rows (existential semantics of the `EXISTS` compilation, §1);
     - a proposition activates the joins of the names it used (§1); a filter targeted at a joined alias whose
@@ -311,8 +314,15 @@ EXISTS (SELECT 1 FROM tl_cfg_tag_news codefog_tags_news_join
   descendant is missing before a proposition that does not reject NULLs (`relation.x OR tags.y`, `IS NULL`,
   `COALESCE`) is evaluated; for NULL-rejecting propositions — all bundled ones — both give the same rows, and MySQL
   and MariaDB simplify such a LEFT join to INNER themselves.
-  A proposition that reaches two independent to-many branches (e.g. tags and categories, both from `main`) gets both
-  joined into one subquery.
+  The closure **stops at the to-many root**: outer-joinable aliases (`main`, `news_archive`) are never joined again
+  inside the subquery — with the catalog names reused, an inner `main` would shadow the outer one and decorrelate the
+  `EXISTS` (true for every row); a proposition's outer-joinable names reference the outer query's aliases, which are
+  activated there as anchors.
+  A proposition that references **two independent to-many roots** (e.g. tags and categories, both from `main`) is
+  rejected (Claude's call after the reviews, in line with D52): one subquery would cross-join them, so
+  `tags.x OR cats.y` would miss an entry with a tag but no category, which today's outer LEFT chain matches. Through
+  declared names it is a broken filter, otherwise an `\Error`; "tags or categories" needs the `exists()` helper
+  (§7). No bundled list has two to-many roots (one tags field per table is supported).
 - **No renaming** (Claude's call after review): to-many aliases never appear in the outer query, and each `EXISTS` is
   its own scope, so the catalog alias names are reused inside every subquery — valid SQL, and the catalog can keep
   join conditions as strings with the alias names in them (`QueryHelperTrait::makeJoinOn()`).
@@ -328,9 +338,12 @@ EXISTS (SELECT 1 FROM tl_cfg_tag_news codefog_tags_news_join
   tags join keeps its LEFT type). This is an accepted change (goal 11, migration notes). Predicates that want other semantics ("title matches OR has tag",
   "has no tag X") will use an explicit builder helper (outlook, §7); the framework's automatic wrapping covers only
   propositions that place no subquery themselves.
-- Column definitions (and with them projection and identity), base conditions and sort keys may only reference
-  outer-joinable aliases in the outer query; referencing a to-many one is a programming error (definitions and base
-  conditions, from code) or a skipped key (sorting, fail-open). An inner SELECT inside a definition is the
+- Column definitions resolved in the outer query (and with them projection and identity), base conditions and sort
+  keys may only reference outer-joinable aliases; referencing a to-many one there is a programming error (definitions
+  and base conditions, from code) or a skipped key (sorting, fail-open). A definition of a **to-many** alias' column
+  (e.g. `codefog_tags_news.name ⇒ LOWER(codefog_tags_news.name)`) is resolved only inside that alias' `EXISTS`: it may
+  reference the aliases of its own connected to-many component, which join the subquery's closure, and outer-joinable
+  aliases, which become anchors (Claude's call after the reviews). An inner SELECT inside a definition is the
   definition's own business.
 - Since the outer query then has exactly one row per entry, there is **no grouping** at all in this PR (see §2).
 
@@ -341,8 +354,12 @@ for the target today; with INNER archive joins this decides whether orphan rows 
 conditions. A name declared in a filter's config but not used by any of its propositions (e.g. `flare_bool`
 without a value) is checked (§5) but activates nothing (Claude's call). The closure follows each join's from-alias **and** its `requires`
 (`TableAliasRegistry::resolveActiveJoins()` follows both today). Neither sort keys (§6) nor the projection add to this
-set: an alias that only a projected definition references is joined as LEFT, even if declared INNER, in Entries and
-not at all in Count — showing a column never changes which rows are entries (user's decision, 2026-11-13).
+set. Entries additionally join the closure of the aliases that projected definitions and sort keys reference; every
+alias of that closure that is not in the set above — **ancestors included** — is joined as LEFT, even if declared
+INNER, and is absent from Count (after the reviews: making only the referenced alias LEFT would leave an INNER
+`news_archive` above a projected `archive_owner.name` in Entries and out of Count, so orphan rows would be counted but
+not listed). So showing a column never changes which rows are entries (user's decision, 2026-11-13). A LEFT join keeps
+an INNER child below it only where the child is itself in the set above (then its ancestors are too).
 
 **Backend consumers** move to the catalog or to the column listing (§3): `Contao/DcaContext::getExecutionContext()`/
 `getTables()` (`getTargetTable()` goes with the target), `Contao/Hook/ElementDcaHook::createExecutionContext()`,
@@ -363,7 +380,8 @@ memoizes only that `dc` string, not the list; the time window keeps its pickers 
 
 **Bundled declarations:** News and Events declare their archive joins (`news_archive`, `events_archive`; INNER,
 single-valued) on demand, as today. Codefog's `RegisterTagsTablesListener` moves from `QueryBaseInitializedEvent` to
-the catalog event (relation table hidden, both aliases multiplying, on demand; its `CfgTagsJoinsRegistry` side
+the catalog event (relation table hidden and multiplying relative to `main`, tags table single-valued relative to
+the relation table — so both are to-many by effective cardinality —, on demand; its `CfgTagsJoinsRegistry` side
 channel may stay or be replaced by catalog metadata — builder's call).
 
 ### 2. The driver query hook
@@ -560,8 +578,11 @@ see them).
   other catalog aliases — one their table has in the schema, or one defined for them. A joined column is addressable
   without an added key (user); it appears in `row` only if the driver or an integration adds a key for it —
   addressable is not projected (Claude's call).
-- One spelling only: a bare `title` is no name (a syntax error at `column()`, unresolvable in stored config). Stored
-  values, picker options and their labels are the qualified name as written; nothing is normalized. The list's
+- One spelling only: a bare `title` is no name (malformed: classified by the name check, §5). Stored values, picker
+  options and their labels are the qualified name as written; nothing is normalized. Allowed characters per part stay
+  today's (`[A-Za-z0-9_]`, a leading digit included). Names **resolve case-insensitively**, as MySQL and MariaDB
+  compare column names and `DcaHelper::getColumn()` does: `main.Title` finds `title`, and the schema's spelling is
+  used in the SQL and as the row key (Claude's call after the reviews). The list's
   stored `sortSettings` already have this form (`DcaHelper::getFieldOptions(…, alias: 'main')`).
 - Names and `row` keys differ by the alias: `main.x` is the column behind the row key `x`; columns of other aliases
   have no row key unless one is added. Where a component needs the row key or a DCA field of `main`, one helper
@@ -687,8 +708,11 @@ D31–D33 are superseded, see Decisions). Revised the same day after two reviews
   their failures never surface. Now every filter of the build is invoked, an abort is recorded, the check runs, and
   only then is the query skipped as "legitimately matches nothing". So a failure — a broken name, or a filter that
   fails as before — after an aborting filter fails the list where it showed no entries before: failures win over
-  `abort()` as they win over an invalid submission, and the outcome no longer depends on filter order. The inspector
-  and the column listing invoke the same way.
+  `abort()`, and the outcome no longer depends on filter order. An abort comes from two places, both recorded the
+  same way: an element's `buildEffect()` (through the effect builder) and a predicate's `buildConditions()` (the
+  static `FilterConditionsBuilder::abort()`, e.g. `BelongsToRelationPredicate`, `DcaSelectPredicate`). The inspector
+  and the column listing invoke the same way. (An invalid submission builds no query, so the name check does not run
+  and its failures do not win there — as today for every query-time failure.)
 
   There is no check at list build: names may name keys that exist only after the effects ran (user). Part (b) covers
   what the eager target check of the earlier drafts was for — a filter that adds no predicate for a null value still
@@ -714,7 +738,8 @@ D31–D33 are superseded, see Decisions). Revised the same day after two reviews
     (non-goals), except that every name they store, offer or use becomes `main.<field>` in this PR. The shared
     default options callback of `elm_fieldGeneric`/`elm_columnsGeneric`
     (`FieldsOptionsCallbacks::getFieldOptions_fieldGeneric()`, which serves `flare_dateRange` and
-    `flare_fieldValueChoice`) stays `main`-only and offers `main.<field>`.
+    `flare_fieldValueChoice`) becomes `main`-only — today it follows the stored `targetAlias` — and offers
+    `main.<field>`.
   - **Where names meet field names** (after the reviews): wherever a component needs a DCA field or a row key of
     `main`, one helper strips `main.` on the way in, and every name it hands on is qualified on the way out; such
     places accept `main.` names only. The complete list for the bundled code:
@@ -742,7 +767,8 @@ D31–D33 are superseded, see Decisions). Revised the same day after two reviews
     migration reaches. A bare `operand1` becomes `main.<operand1>`; a qualified one is taken as is. It is the only
     place that accepts a bare name.
   - The time window's picker columns are `varchar(64)` today, too short for a qualified 64-character identifier: they
-    widen to `varchar(128)` like the other column fields (a schema change, nothing dropped). `PublishedFilterElement`
+    widen to `varchar(130)` — a worst-case qualified name is 64 + 1 + 64 characters — and so do the other stored
+    column fields (`varchar(128)` today) and `elm_tagsColumn` (a schema change, nothing dropped). `PublishedFilterElement`
     stays on `main`, which keeps the drivers' "has the list a published filter" check in `buildList()` sound (since
     PR #56 a second path — a published filter exclusive to an output — is reported by
     `ExclusivePublishedFilterListener`; unchanged here). The time window keeps its own DCA check in `buildEffect()`
@@ -767,9 +793,12 @@ D31–D33 are superseded, see Decisions). Revised the same day after two reviews
     (`submitOnChange`), and the pending condition stays simple. On `tl_flare_list`: `fieldAutoItem`, `fieldPid`,
     `fieldPtable` and every `column` of the serialized `sortSettings` (0.0.34 stored them bare; today
     `SortOrderSequenceFactory` defaults them to `main`). An unreadable serialized value is skipped.
-  - **Prefix**: the row's `targetAlias` for the five types targeted today (`flare_bool`, `flare_equation_simple`,
-    `flare_search_keywords`, `cfg_tags_choice`, `cfg_tags_search`) when it is neither `''` nor `main`, otherwise
-    `main.`; always `main.` on `tl_flare_list`.
+  - **Prefix** (narrowed after the reviews): the row's `targetAlias`, when it is neither `''` nor `main`, only for
+    the three generic columns `elm_fieldGeneric`, `elm_equationLeft`, `elm_columnsGeneric` on rows of the five types
+    targeted today (`flare_bool`, `flare_equation_simple`, `flare_search_keywords`, `cfg_tags_choice`,
+    `cfg_tags_search`); `main.` for everything else — the published, pid/ptable and time-window columns, which every
+    type reads on `main` today, and every column of an untargeted type (whose stored target was ignored); always
+    `main.` on `tl_flare_list`.
   - **Tags**: a `cfg_tags_choice` row with a target and an empty `elm_tagsColumn` gets `'<targetAlias>.id'`; a row
     without a tags target gets none and is reported as broken (goal 11).
   - `targetAlias` is cleared to `''` in the same `UPDATE` as the row's names, one statement per row, so a row's names
@@ -807,8 +836,9 @@ This PR:
   `SortOrderSequence` from the intent stays the single input of the ORDER BY step;
 - resolves keys in the framework assembly, after the filters' invocation results exist, so effect-provided hints can
   be resolved there later;
-- **sorting never changes the rows**: an outer-joinable alias that is active only because of a sort key is joined as a
-  LEFT join, even if declared INNER (an INNER archive join used only for sorting would drop orphan rows); Count
+- **sorting never changes the rows**: an outer-joinable alias that is active only because of a sort key — the key's
+  alias and its ancestors (§1) — is joined as a LEFT join, even if declared INNER (an INNER archive join used only for
+  sorting would drop orphan rows); Count
   ignores sort keys altogether. So a visitor's sort choice (later) provably cannot change entries or count;
 - **deterministic**: `main.id` is always appended as the last ORDER BY key for Entries (stable paging; keeps the order
   MySQL 5.7 and MariaDB derived from today's `GROUP BY main.id` for unsorted lists);
@@ -907,9 +937,12 @@ Not built; it is the yardstick for the interfaces (and for the test fixture driv
 - `buildTableCatalog()` and `ListDriverBuildTableCatalogEvent` listeners run inside the `ListCompound` build: a
   `FlareException` from them fails the list the way an unresolvable list driver does today: the build throws, and
   `ListViewController` answers with its error response (`catch (FlareException)` → `getErrorResponse()`; no
-  `list.failed`, since `ListCompound::$failures` carries only `FilterFailure`s), the reader with HTTP 500. Backend option callbacks that build the list without a try/catch today (e.g.
+  `list.failed`, since `ListCompound::$failures` carries only `FilterFailure`s), the reader with HTTP 500. Backend
+  option callbacks that build the list without a try/catch today (e.g.
   `FlareFilter/FieldsOptionsCallbacks::getFieldOptions_fieldGeneric()`) and the column listing (§3) get one, so a
-  broken catalog does not crash every filter edit form.
+  broken catalog does not crash every filter edit form. The column listing invokes every filter of the list, so it
+  also catches `\Error` outside debug mode, as the `FilterInspector` does: one filter with a programming error
+  (logged as critical) contributes nothing instead of breaking every picker of the list.
 - `buildQuery()`, `ListDriverBuildQueryEvent` listeners and `expandRows()` run per request: a `FlareException` from
   them is a **list-level failure** and must end in `list.failed` (reader: HTTP 500) like a failed filter — not escape
   to `ListViewController`'s error response. Today `InteractiveProjector` catches only `FilterException` around the
@@ -924,8 +957,9 @@ Not built; it is the yardstick for the interfaces (and for the test fixture driv
   reports the filter as *broken*. Since the name check runs per query build, it fails the outputs whose build
   contains the filter — a filter exclusive to the list view fails the list view, not the reader's whole list.
 - Programming errors — duplicate aliases, a second definition of a column, a mandatory multiplying alias, an unbound
-  parameter of an active join or of a used column definition, a column definition or driver block referencing an
-  unknown or to-many alias, an unresolvable or malformed column name that is not declared (§5), a key an effect
+  parameter of an active join or of a used column definition, a column definition resolved in the outer query or a
+  driver block referencing an unknown or to-many alias, a definition of a to-many column referencing another to-many
+  component, an unresolvable or malformed column name that is not declared (§5), a key an effect
   failed to add (next PR) — are `\Error`s and escape unwrapped (the
   request fails), consistent with `UndefinedConfigKeyError`. Since they come from code, they are acceptable in the
   backend too.
@@ -952,8 +986,9 @@ names it used), the targeting stopgap in `FilterEffectBuilderFactory`, `DcaConte
 `targetAlias` field of `contao/dca/tl_flare_filter.php` (the column stays in the database until the deletes; its
 `FilterModel` annotations go), `AddTargetAliasFieldCallback`, `FieldsOptionsCallbacks::getOptions_targetAlias()`,
 `Integration/CodefogTags/FilterCallback/TargetAliasCallback`, the `targetAlias` labels in `contao/languages/*/`,
-`FilterConditionsBuilder::alias()`, `FilterConditions::getTargetAlias()` and the `$alias` argument of
-`FilterQueryBuilderFactory::create()`;
+`FilterConditionsBuilder::alias()`, `FilterConditions::getTargetAlias()`, the `$alias` argument of
+`FilterQueryBuilderFactory::create()` and `FilterModel::getFilterTargetAlias()` (used by
+`Contao/Factory/FilterCompoundFactory`);
 tests follow (incl. `tests/Registry/FilterElementRegistryTest.php`,
 `tests/Contao/Inspection/BuildsFilterInspectorTrait.php`). (`FilterCompound::fingerprint()` and `ListCompound::hash()`
 no longer exist since PR #56; nothing here brings them back.) `ListCompound::withFilter()`/`withFilters()`/
@@ -1014,7 +1049,7 @@ possible until derivations.
 | D25 | To-many aliases never in the outer query; per filter one correlated `EXISTS` per connected component, whole propositions, no renaming, anchors activated, joins below the root keep their declared type; existential semantics (`IS NULL` on to-many accepted change) | user (details: Claude after review; join types: user after 4th review) |
 | D26 | Sort-only joins become LEFT; Count ignores sort keys; `main.id` tie-breaker | Claude (after review) |
 | D27 | ~~Opt-out elements always target `main`, stored value ignored~~ — superseded by D43 (2026-12-08) | Claude (after review) |
-| D28 | New-hook failures are list-level failures (`list.failed`; reader and breadcrumb through `ReaderResolver`'s failure); the query owes nothing to Contao models — no projection status | Claude (after review; models: user, 2026-11-13) |
+| D28 | Failures of the per-request hooks (`buildQuery()`, its event, `expandRows()`) are list-level failures (`list.failed`; reader and breadcrumb through `ReaderResolver`'s failure); failures of the catalog hooks fail the `ListCompound` build like an unresolvable driver (§9); the query owes nothing to Contao models — no projection status | Claude (after review; models: user, 2026-11-13; catalog hooks: after the reviews of 2026-12-08) |
 | D29 | Effective cardinality: outer-joinable only if single-valued all the way to `main` | Claude (after 3rd review) |
 | D30 | No grouping block in the public driver API in this PR | Claude (after 3rd review) |
 | D31 | ~~Migration resets a frozen list of bundled formerly untargeted types (both calendar keys); marker is a DCA field default `'0'`, set to `'1'` on every backend save and by the migration — deliberately not the non-DCA marker of the other migrations, which lacks a rerun guard here~~ — superseded by D48 (2026-12-08) | Claude (after 3rd review) |
@@ -1034,7 +1069,7 @@ possible until derivations.
 | D45 | Names are checked after all effects ran; the backend listing is taken after invoking all filters with default values; an effect adds its keys whatever its value — a missing key is an `\Error`; `column()` defers the SQL until after the check | user (2026-12-08; deferral and building the listing in that shape now: Claude) |
 | D46 | Elements declare the column names they will use (value-free: from their config, the list's config or their table's conventions); an unresolvable or malformed declared name fails the list closed (broken filter, no retry); any other is an `\Error`; the list's config keys are not declared by themselves | user (proposed by Claude; names instead of keys, list config: Claude after the reviews) |
 | D47 | Folded into this PR (approach A): the targeted elements are converted here; the other bundled elements keep `main` (as `main.` names) and are revised individually afterwards | user (2026-12-08) |
-| D48 | A qualifying migration prefixes every bare stored name — every mapped column on every row of a bundled type, the list's name columns and `sortSettings` — with the stored target for the five targeted types, else `main.`; fills `elm_tagsColumn`; one `UPDATE` per row with `targetAlias` cleared; pending = exactly what it rewrites, no marker; without the `targetAlias` column the targeted types are left to fail closed; it replaces the stale-target reset | Claude (revised after the reviews) |
+| D48 | A qualifying migration prefixes every bare stored name — every mapped column on every row of a bundled type, the list's name columns and `sortSettings` — with the stored target only for the three generic columns of the five targeted types, else `main.`; fills `elm_tagsColumn`; one `UPDATE` per row with `targetAlias` cleared; pending = exactly what it rewrites, no marker; without the `targetAlias` column the targeted types are left to fail closed; it replaces the stale-target reset | Claude (revised after the reviews) |
 | D49 | A proposition activates the joins of the names it used, also with empty SQL; a declared but unused name activates nothing | Claude |
 | D50 | Every bundled element declares its names in this PR, only those that apply under the resolved config | Claude (applying names: after the builder check) |
 | D51 | `abort()` no longer stops the invocation: every filter is invoked and checked, failures win over an abort | Claude (after the builder check) |
@@ -1044,6 +1079,10 @@ possible until derivations.
 | D55 | Declared names are evaluated before used ones; an effect adds its keys before it may abort, and the builder keeps them | Claude (after the reviews) |
 | D56 | `getAutoItemField()` resolves against `main`'s column list with today's fallback (`main.alias`, else `main.id`), returns a qualified name and is not checked | Claude (after the reviews) |
 | D57 | The schema is read without DBAL's type mapping; a failing read is a list-level failure | Claude (after the reviews) |
+| D58 | Projection-only and sort-only joins are LEFT together with every ancestor not otherwise active, and absent from Count | user (2026-12-09, proposed by the Opus review) |
+| D59 | A proposition over two independent to-many roots is rejected until the `exists()` helper; the `EXISTS` closure stops at the to-many root; a to-many column's definition is resolved inside its `EXISTS` | Claude (after the reviews of 2026-12-08; user: "write in the other fixes") |
+| D60 | Names resolve case-insensitively; the schema's spelling is used in SQL and as the row key; today's character set stays | Claude (after the reviews of 2026-12-08) |
+| D61 | Stored column fields widen to `varchar(130)`; the column listing catches `\Error` outside debug mode; the schema reader is a port with a SQLite implementation for the pipeline | Claude (after the reviews of 2026-12-08) |
 
 ## Left to the builder
 
@@ -1073,7 +1112,9 @@ order of commits. Anything marked "builder's call" above.
   `EXISTS` and the derived count table) and the unbound-parameter `\Error`, the `EXISTS` compilation (one per filter
   and connected component, whole propositions, two tag filters ANDed, relation-only conditions keep dangling relation
   rows, declared join types kept below the root (a proposition over the relation and an optional descendant keeps
-  relation rows without that descendant), two to-many branches in one proposition, anchors activated, `IS NULL` on a
+  relation rows without that descendant), a proposition over two independent to-many roots rejected, the closure
+  stopping at the to-many root (no outer alias joined inside), a to-many column's definition resolved inside its
+  `EXISTS`, anchors activated, `IS NULL` on a
   to-many alias, path joins and
   correlation, empty conditions → no `EXISTS`), column names (qualified names through `column()`, a bare name
   rejected as an undeclared `\Error` or a declared broken filter — never a `FilterException` the retry swallows —,
@@ -1081,9 +1122,10 @@ order of commits. Anything marked "builder's call" above.
   after the check, outer join activation by the names a proposition used incl. empty-SQL propositions, declared but
   unused names activating nothing, from-alias and `requires` closure, identical activation for Entries and Count),
   the name check (after all effects; a declared name of a filter that added nothing still checked; an unresolvable
-  declared name of a filter or of the list's config → the list fails closed without retry, the inspector reports
+  declared name of a filter → the list fails closed without retry, the inspector reports
   *broken*, also for an unpublished row; an undeclared one → `\Error`; `withFilter()`-added filters checked at
-  query time), the column listing (main's keys incl. added ones and redefinitions with their declared kind, joined
+  query time; aborts from `buildEffect()` and from a predicate both recorded), the column listing (a filter
+  throwing an `\Error` contributing nothing outside debug mode; main's keys incl. added ones and redefinitions with their declared kind, joined
   and to-many columns with kind and cardinality, hidden aliases left out, kinds from the DCA `sql` and from the
   schema for a column without DCA field, taken after invoking the filters with default values, a failing filter
   contributing nothing), the pickers of the converted elements and the tags choice finding its tag manager by the
@@ -1099,7 +1141,9 @@ order of commits. Anything marked "builder's call" above.
   not pending, without the `targetAlias` column the targeted types left alone and not pending, bare names written by
   `CalendarColumnsMigration` qualified in the next round, quiet
   once no bare name is left, nothing done twice),
-  Count wrapping, projection-only and sort-only joins as LEFT (and absent from Count), the `main.id` tie-breaker,
+  Count wrapping, projection-only and sort-only joins as LEFT with their ancestors (a two-level projection-only path
+  under an INNER archive join: Entries and Count agree) and absent from Count, names resolving case-insensitively with
+  the schema's spelling as row key, the `main.id` tie-breaker,
   the lookup by ids (restricted on the physical `main.id`, indexed by `meta.modelRef.id`, no paging), entry
   expansion (fetched and expanded once, paged and counted over expanded rows, no expansion under `ValidationIntent`,
   failure → `list.failed`), sort-key resolution and fail-open skipping (incl. multiplying aliases), identity never
@@ -1114,6 +1158,12 @@ order of commits. Anything marked "builder's call" above.
   public API. It asserts that Entries and Count are built from the same driver result and agree, that the lookup and
   the reader find exactly the whole list, that a lookup by ids finds an entry by its fallback id and the reader by
   its translated alias (round trip through `ReaderUrlGenerator`), and that `meta.modelRef` names the fallback record.
+- **The schema reader is a port** (after the reviews): the pipeline runs on `pdo_sqlite`, which has neither
+  `SHOW COLUMNS` nor `information_schema`, so the reader of a table's columns is swappable — a SQLite implementation
+  (`PRAGMA table_info`) for the pipeline, faked results for unit tests (an `enum` column on MySQL), the real
+  MySQL/MariaDB reader checked in the manual acceptance. The schema read adds one statement per table and request,
+  so the query counts asserted in `EntryLookupTest`, `ReaderResolverTest` and `BreadcrumbHookTest` shift; the plan
+  states the new counts.
 - **The SQLite pipeline follows**: `EnginePipelineTrait` registers the five `QueryStructModifier` listeners by hand and
   counts queries through a `ModifyListQueryStructEvent` listener; both go. It builds the new assembly instead and
   counts executed statements on the connection (e.g. a DBAL middleware); `EntryLookupTest`, `ReaderResolverTest` and

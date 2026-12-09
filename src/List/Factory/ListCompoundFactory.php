@@ -15,7 +15,9 @@ use HeimrichHannot\FlareBundle\List\Resolver\ListDriverResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListOptionsResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListTransformerResolver;
 use HeimrichHannot\FlareBundle\Model\ListModel;
+use HeimrichHannot\FlareBundle\Query\Catalog\Factory\TableCatalogFactory;
 use HeimrichHannot\FlareBundle\Registry\ListDriverRegistry;
+use HeimrichHannot\FlareBundle\Util\Str;
 
 /**
  * The single construction path for {@see ListCompound}: resolves the driver from its type alias if
@@ -29,6 +31,7 @@ final readonly class ListCompoundFactory
         private ListOptionsResolver     $listOptionsResolver,
         private ListTransformerResolver $transformerResolver,
         private ListDriverResolver      $listDriverResolver,
+        private TableCatalogFactory     $tableCatalogFactory,
     ) {}
 
     /**
@@ -47,6 +50,7 @@ final readonly class ListCompoundFactory
         $resolved = $this->listDriverResolver->resolve($driver);
         $config = $this->listOptionsResolver->resolve($resolved->driver, $config, $source);
         $dc = $this->resolveDataContainer($config, $resolved->driver, $resolved->type, $source);
+        $tables = $this->tableCatalogFactory->create($resolved->driver, $resolved->type, $dc, $config);
 
         return new ListCompound(
             driver: $resolved->driver,
@@ -55,6 +59,7 @@ final readonly class ListCompoundFactory
             filters: $filters,
             config: $config,
             source: $source,
+            tables: $tables,
         );
     }
 
@@ -89,6 +94,7 @@ final readonly class ListCompoundFactory
         $finalConfig = $this->listOptionsResolver->resolve($resolved->driver, $configBuilder->all(), $source);
 
         $dc = $this->resolveDataContainer($finalConfig, $resolved->driver, $resolved->type, $source);
+        $tables = $this->tableCatalogFactory->create($resolved->driver, $resolved->type, $dc, $finalConfig);
 
         return new ListCompound(
             driver: $resolved->driver,
@@ -97,6 +103,7 @@ final readonly class ListCompoundFactory
             filters: $filters,
             config: $finalConfig,
             source: $source,
+            tables: $tables,
         );
     }
 
@@ -115,6 +122,17 @@ final readonly class ListCompoundFactory
         {
             throw new FlareException(\sprintf(
                 'Failed to evaluate data container table of list type "%s"%s.',
+                $type,
+                $source ? " ({$source})" : ''
+            ), method: __METHOD__);
+        }
+
+        // Str::isValidSqlName() lets a trailing newline through; a name with one would reach the SQL as is.
+        if (!Str::isValidSqlName($dc) || \str_ends_with($dc, "\n"))
+        {
+            throw new FlareException(\sprintf(
+                'Data container table "%s" of list type "%s" is not a valid SQL name%s.',
+                $dc,
                 $type,
                 $source ? " ({$source})" : ''
             ), method: __METHOD__);

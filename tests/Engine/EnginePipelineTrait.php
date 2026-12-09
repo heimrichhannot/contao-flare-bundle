@@ -9,6 +9,7 @@ use Contao\ContentModel;
 use Contao\Controller;
 use Contao\Date;
 use Contao\Input;
+use Doctrine\DBAL\Configuration;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use HeimrichHannot\FlareBundle\Config\SchemaResolver;
@@ -56,6 +57,7 @@ use HeimrichHannot\FlareBundle\List\Resolver\ListDriverResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListOptionsResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListTransformerResolver;
 use HeimrichHannot\FlareBundle\Paginator\Factory\PaginatorFactory;
+use HeimrichHannot\FlareBundle\Query\Catalog\Factory\TableCatalogFactory;
 use HeimrichHannot\FlareBundle\Query\Executor\FilterInvoker;
 use HeimrichHannot\FlareBundle\Query\Executor\ListQueryDirector;
 use HeimrichHannot\FlareBundle\Query\Factory\FilterQueryBuilderFactory;
@@ -110,13 +112,14 @@ trait EnginePipelineTrait
     private array $directors = [];
 
     /**
-     * SQLite in memory with the table `tl_test`, filled with $rows (missing columns take their defaults).
+     * SQLite in memory with the table `tl_test`, filled with $rows (missing columns take their defaults), over the
+     * DBAL $configuration if one is given (e.g. a logging middleware).
      *
      * @param list<array<string, mixed>> $rows
      */
-    protected function createConnection(array $rows): Connection
+    protected function createConnection(array $rows, ?Configuration $configuration = null): Connection
     {
-        $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
+        $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true], $configuration);
         $connection->executeStatement(<<<'SQL'
             CREATE TABLE tl_test (
                 id INTEGER PRIMARY KEY, pid INTEGER DEFAULT 0, alias TEXT DEFAULT '', title TEXT DEFAULT '',
@@ -224,17 +227,21 @@ trait EnginePipelineTrait
 
     /**
      * The Interactive, Aggregation and Validation projectors over the dispatcher's director and a loader factory
-     * over it. Their container serves {@see AbstractProjector::getSubscribedServices()}: an EntryCollectorFactory
-     * with a {@see SpyTagger}, a NullLogger, `kernel.debug` = $debug and a RequestStack whose current request
-     * carries $query as its query parameters (a submission of form `f` is `['f' => ['q' => '2']]`).
+     * over it, plus one of each class in $extraProjectors: a subclass of InteractiveProjector is built with the
+     * InteractiveProjector's arguments, any other class without arguments. Their container serves
+     * {@see AbstractProjector::getSubscribedServices()}: an EntryCollectorFactory with a {@see SpyTagger}, a
+     * NullLogger, `kernel.debug` = $debug and a RequestStack whose current request carries $query as its query
+     * parameters (a submission of form `f` is `['f' => ['q' => '2']]`).
      *
-     * @param array<string, mixed> $query
+     * @param array<string, mixed>                  $query
+     * @param list<class-string<AbstractProjector>> $extraProjectors
      */
     protected function createProjectorRegistry(
         Connection      $connection,
         EventDispatcher $dispatcher,
         array           $query = [],
         bool            $debug = false,
+        array           $extraProjectors = [],
     ): ProjectorRegistry {
         $request = Request::create('/list', 'GET', $query);
         $request->attributes->set('_route', 'test_route');
@@ -249,22 +256,31 @@ trait EnginePipelineTrait
             ->addExtension(new HttpFoundationExtension())
             ->getFormFactory();
 
-        $projectors = [
-            new InteractiveProjector(
-                aggregationIntentFactory: new AggregationIntentFactory(),
-                formHarnessFactory: new FormHarnessFactory(
-                    $dispatcher,
-                    new FilterFormBuilderFactory($dispatcher, $formFactory),
-                    $formFactory,
-                    $logger,
-                    $this->createMock(TranslatorInterface::class),
-                ),
-                paginatorFactory: new PaginatorFactory($requestStack, $this->createMock(UrlGeneratorInterface::class)),
-                validationIntentFactory: new ValidationIntentFactory($this->createMock(ValidatorInterface::class)),
+        $interactiveArguments = [
+            'aggregationIntentFactory' => new AggregationIntentFactory(),
+            'formHarnessFactory' => new FormHarnessFactory(
+                $dispatcher,
+                new FilterFormBuilderFactory($dispatcher, $formFactory),
+                $formFactory,
+                $logger,
+                $this->createMock(TranslatorInterface::class),
             ),
+            'paginatorFactory' => new PaginatorFactory($requestStack, $this->createMock(UrlGeneratorInterface::class)),
+            'validationIntentFactory' => new ValidationIntentFactory($this->createMock(ValidatorInterface::class)),
+        ];
+
+        $projectors = [
+            new InteractiveProjector(...$interactiveArguments),
             new AggregationProjector(),
             new ValidationProjector(),
         ];
+
+        foreach ($extraProjectors as $class) {
+            $projectors[] = \is_a($class, InteractiveProjector::class, true)
+                ? new $class(...$interactiveArguments)
+                : new $class();
+        }
+
         $registry = new ProjectorRegistry($projectors);
 
         $services = [
@@ -418,6 +434,7 @@ trait EnginePipelineTrait
                     new ListOptionsResolver(new SchemaResolver()),
                     new ListTransformerResolver(new SourceTransformer(), $dispatcher),
                     $driverResolver,
+                    new TableCatalogFactory($dispatcher),
                 ),
             ),
             filterCollector: new FilterCollector($dispatcher, $filterCompoundFactory, $registry, new NullLogger()),

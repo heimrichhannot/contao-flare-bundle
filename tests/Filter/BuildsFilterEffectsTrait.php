@@ -21,6 +21,7 @@ use HeimrichHannot\FlareBundle\DependencyInjection\Attribute\AsFilterElement;
 use HeimrichHannot\FlareBundle\Filter\Value\ValueInterface;
 use HeimrichHannot\FlareBundle\List\Driver\ListDriverInterface;
 use HeimrichHannot\FlareBundle\List\ListCompound;
+use HeimrichHannot\FlareBundle\Query\Catalog\TableCatalog;
 use HeimrichHannot\FlareBundle\Registry\FilterElementRegistry;
 use HeimrichHannot\FlareBundle\Registry\FilterPredicateRegistry;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
@@ -61,8 +62,16 @@ trait BuildsFilterEffectsTrait
             }
         };
 
+        // The catalog rejects an invalid table name itself; the effect factory's own check is under test.
+        $tables = TableCatalog::ofMain('tl_test');
+
         return new ElementContext(
-            list: new ListCompound(driver: $driver, type: 'test_list', dc: $dc),
+            list: new ListCompound(
+                driver: $driver,
+                type: 'test_list',
+                dc: $dc,
+                tables: $tables,
+            ),
             filter: new FilterCompound(
                 element: new ElementBinding(
                     component: $element,

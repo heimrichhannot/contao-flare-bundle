@@ -8,6 +8,7 @@ use HeimrichHannot\FlareBundle\Exception\FlareException;
 use HeimrichHannot\FlareBundle\Filter\Element\FilterElementInterface;
 use HeimrichHannot\FlareBundle\Filter\FilterCompound;
 use HeimrichHannot\FlareBundle\List\Driver\ListDriverInterface;
+use HeimrichHannot\FlareBundle\Query\Catalog\TableCatalog;
 use HeimrichHannot\FlareBundle\Util\DcaHelper;
 
 /**
@@ -27,6 +28,11 @@ use HeimrichHannot\FlareBundle\Util\DcaHelper;
 final readonly class ListCompound
 {
     /**
+     * The list's table catalog: `main`, the declared joins and the column definitions.
+     */
+    public TableCatalog $tables;
+
+    /**
      * @param ListDriverInterface $driver List driver service (registered or inline).
      * @param array<string, FilterCompound> $filters Keyed by alias, unless added to the builder under an explicit key
      *   ({@see ListCompoundBuilder::addFilter()}).
@@ -34,6 +40,7 @@ final readonly class ListCompound
      * @param string|null $source Provenance for error messages, e.g. "tl_flare_list.5".
      * @param list<FilterFailure> $failures Failures of filters whose element could not be built, or whose fixed
      *   value or alias is broken; a list with failures has failed as a whole.
+     * @param TableCatalog|null $tables The list's table catalog; without one the list knows only `main`.
      *
      * @internal Use {@see Factory\ListCompoundFactory} to create instances.
      */
@@ -45,7 +52,10 @@ final readonly class ListCompound
         public array               $config = [],
         public ?string             $source = null,
         public array               $failures = [],
-    ) {}
+        ?TableCatalog              $tables = null,
+    ) {
+        $this->tables = $tables ?? TableCatalog::ofMain($dc);
+    }
 
     /**
      * Adds a filter under its alias.
@@ -105,6 +115,7 @@ final readonly class ListCompound
             config: $this->config,
             source: $this->source,
             failures: $this->failures,
+            tables: $this->tables,
         );
     }
 
@@ -118,6 +129,7 @@ final readonly class ListCompound
             config: $this->config,
             source: $this->source,
             failures: [...$this->failures, $failure],
+            tables: $this->tables,
         );
     }
 

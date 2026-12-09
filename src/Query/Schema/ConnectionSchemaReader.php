@@ -24,11 +24,13 @@ final readonly class ConnectionSchemaReader implements SchemaReaderInterface
             throw new FlareException("Cannot read the columns of table '{$table}': not a valid table name.");
         }
 
+        $rows = $this->connection->fetchAllAssociative(
+            'SHOW COLUMNS FROM ' . $this->connection->quoteIdentifier($table),
+        );
+
         $columns = [];
 
-        foreach ($this->connection->fetchAllAssociative(
-            'SHOW COLUMNS FROM ' . $this->connection->quoteIdentifier($table),
-        ) as $row) {
+        foreach ($rows as $row) {
             $columns[(string) $row['Field']] = (string) $row['Type'];
         }
 

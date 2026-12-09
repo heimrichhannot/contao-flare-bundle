@@ -1,7 +1,7 @@
 # Design: column names — filters address columns by name, the target goes
 
 Status: **stage 2 of two** of the query architecture refactor, split off on 2026-12-09 (user's decision, D64) from
-`2026-11-04-query-architecture-design.md` — "the query design" below, stage 1 —, awaiting the user's approval. It
+`2026-11-04-query-architecture-design.md` — "the query design" below, stage 1 —, approved by the user on 2026-12-09. It
 builds on stage 1 merged. Its content was decided on 2026-12-08 (user's idea: column names replace targeting) and
 reviewed three times as part of the query design (two Fable 5.2 reviews on 2026-12-08, Opus 5.5 and Fable 5.2 over
 the whole branch on 2026-12-09); §1–§3 are moved from there (its former §3 "Column names" and "The column listing"

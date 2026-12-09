@@ -1,6 +1,6 @@
 # Design: query architecture — list drivers own their query building blocks
 
-Status: **stage 1 of two** since 2026-12-09 (user's decision, D64), awaiting the user's approval. This document is
+Status: **stage 1 of two** since 2026-12-09 (user's decision, D64), approved by the user on 2026-12-09. This document is
 the query side — table catalog, driver hook, `EXISTS` compilation, Count, entry expansion, column list, sorting —,
 built in its final shape and fed by today's targeting (§5, the seam; D65). Stage 2,
 `2026-12-09-column-names-design.md`, replaces the target with column names and builds on this stage merged. Moved

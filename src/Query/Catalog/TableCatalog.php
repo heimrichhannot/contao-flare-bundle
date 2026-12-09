@@ -29,7 +29,7 @@ final readonly class TableCatalog
     private array $closures;
 
     /**
-     * @internal Use {@see self::ofMain()} or {@see TableCatalogBuilder::build()}.
+     * @internal Created by {@see self::ofMain()} and {@see TableCatalogBuilder::build()} only.
      *
      * @param list<TableAlias> $aliases `main` first; every alias after the aliases it needs
      * @param array<string, array<string, ColumnDefinition>> $definitions

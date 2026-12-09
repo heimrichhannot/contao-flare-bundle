@@ -11,6 +11,8 @@ use HeimrichHannot\FlareBundle\Util\Str;
 /**
  * Reads a table's columns with `SHOW COLUMNS`; the raw type string is kept, without DBAL's type mapping.
  * Neither memoizes nor catches anything: see {@see MemoizedSchemaReader}.
+ *
+ * @internal The raw reader behind {@see MemoizedSchemaReader}; inject {@see SchemaReaderInterface}.
  */
 final readonly class ConnectionSchemaReader implements SchemaReaderInterface
 {

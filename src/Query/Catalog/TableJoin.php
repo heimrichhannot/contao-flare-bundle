@@ -9,6 +9,8 @@ use HeimrichHannot\FlareBundle\Query\JoinTypeEnum;
 final readonly class TableJoin
 {
     /**
+     * @internal Created by {@see TableCatalogBuilder::build()} only.
+     *
      * @param list<string> $requires Aliases that must be joined before this one, besides its from-alias.
      * @param list<string> $parameters The `:name` placeholders the condition uses.
      */

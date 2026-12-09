@@ -11,6 +11,9 @@ use HeimrichHannot\FlareBundle\Util\Str;
 /**
  * Collects the declarations of a list driver and of the event listeners and validates them into a
  * {@see TableCatalog}. The driver's builder and the builder {@see self::forEvent()} hands out share one collection.
+ *
+ * A driver sees it as {@see TableCatalogBuilderInterface}, a listener as {@see TableDeclarationBuilderInterface};
+ * creating it, {@see self::forEvent()} and {@see self::build()} are the framework's.
  */
 final class TableCatalogBuilder implements TableCatalogBuilderInterface
 {
@@ -20,11 +23,19 @@ final class TableCatalogBuilder implements TableCatalogBuilderInterface
 
     private readonly TableDeclarations $declarations;
 
+    /**
+     * @internal Created by the list's build lifecycle only.
+     */
     public function __construct(string $mainTable, private Declarer $declarer = Declarer::Driver)
     {
         $this->declarations = new TableDeclarations($mainTable);
     }
 
+    /**
+     * The builder a listener of the catalog event declares through: declaration only, counted as the event's.
+     *
+     * @internal Called by the list's build lifecycle only.
+     */
     public function forEvent(): TableDeclarationBuilderInterface
     {
         $builder = clone $this;
@@ -56,7 +67,11 @@ final class TableCatalogBuilder implements TableCatalogBuilderInterface
     }
 
     /**
-     * @throws TableCatalogError
+     * Validates everything declared and returns the immutable catalog.
+     *
+     * @internal Called by the list's build lifecycle only, after the driver's hook and the catalog event.
+     *
+     * @throws TableCatalogError if a declaration breaks a rule of the catalog
      */
     public function build(): TableCatalog
     {

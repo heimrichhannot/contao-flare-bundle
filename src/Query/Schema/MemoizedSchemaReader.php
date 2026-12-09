@@ -10,6 +10,8 @@ use Symfony\Contracts\Service\ResetInterface;
 /**
  * Reads each table once per request and owns the failure semantics of the port: any failure of the inner reader,
  * and a table without columns, is a {@see FlareException}. Neither is memoized.
+ *
+ * @internal The service behind {@see SchemaReaderInterface}; inject the interface.
  */
 final class MemoizedSchemaReader implements SchemaReaderInterface, ResetInterface
 {

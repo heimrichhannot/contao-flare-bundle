@@ -12,6 +12,8 @@ namespace HeimrichHannot\FlareBundle\Query\Catalog;
 final readonly class TableAlias
 {
     /**
+     * @internal Created by {@see TableCatalog::ofMain()} and {@see TableCatalogBuilder::build()} only.
+     *
      * @param string $alias The name the table has in the list's SQL, unique in the catalog (`main`,
      *     `news_archive`).
      * @param string $table The database table behind the alias (`tl_news_archive`).

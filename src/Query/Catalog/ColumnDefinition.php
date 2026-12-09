@@ -13,6 +13,8 @@ use HeimrichHannot\FlareBundle\Query\ColumnToken;
 final readonly class ColumnDefinition
 {
     /**
+     * @internal Created by {@see TableCatalogBuilder::build()} only.
+     *
      * @param list<string> $parameters The `:name` placeholders the SQL uses.
      */
     public function __construct(

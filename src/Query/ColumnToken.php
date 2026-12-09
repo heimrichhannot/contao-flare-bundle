@@ -8,6 +8,9 @@ namespace HeimrichHannot\FlareBundle\Query;
  * Column tokens: placeholders in deferred SQL text that the compile step resolves. `{{alias.column}}` names a
  * column of a table alias, `{{=alias.column}}` its physical column. Anything else (single braces, an unclosed
  * `{{`, whitespace inside the braces, `:param`) is not a token and is left untouched.
+ *
+ * @internal The framework's notation between declaring and compiling SQL. Components get a token from the builder
+ *           they are handed (e.g. {@see Catalog\TableDeclarationBuilderInterface::physical()}), never from here.
  */
 final class ColumnToken
 {

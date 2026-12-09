@@ -133,8 +133,9 @@ user) — every point must be expressible by a driver after this refactor:
     - a filter whose declared column no longer exists fails its list as soon as the query is built — today a
       controlled one renders until a visitor submits a value and only then ends in an SQL error (§5);
     - a `cfg_tags_choice` without a tags target (today it runs `main.id IN (tag ids)`) is broken (§5);
-    - a `fieldAutoItem` naming a DCA field without a database column falls back to `main.alias`/`main.id` instead of
-      an SQL error; a schema-only column or an added key works as auto-item (D56);
+    - a generic list whose stored `fieldAutoItem` does not resolve (a field the table no longer has, or a DCA field
+      without `sql`) fails closed instead of silently falling back to `alias`/`id` or ending in an SQL error; News and
+      Events lists no longer read `fieldAutoItem` at all, so a stale value there cannot matter (D56);
     - ties: rows that compare equal under the configured sort are now ordered by `main.id` (today undefined; on
       MySQL 5.7 and MariaDB implicitly `main.id` through `GROUP BY`); occurrences of Events with equal start and end time follow
       `main.id` instead of a stored, hidden `sortSettings`.
@@ -281,7 +282,8 @@ and dc — the exact context type is the builder's call, it must not need an int
 `flare.list_driver.{type}.table_catalog` — suffix is the builder's call within the naming rule) lets integrations add
 aliases and joins, with parameters and cardinality, and column definitions (§3), for any list (Codefog: any list whose
 table has a tags field). The event's builder exposes declaration only — no removal or replacement of another
-contribution. Duplicate aliases, a second definition of a column and a mandatory multiplying alias are programming
+contribution. The driver also declares the list's **auto-item field** here (§5, D56); the event's builder does not
+offer that. Duplicate aliases, a second definition of a column and a mandatory multiplying alias are programming
 errors.
 
 **Where it lives** (Claude's call): built once in the `ListCompound` build lifecycle, after the config is resolved,
@@ -687,7 +689,8 @@ D31–D33 are superseded, see Decisions). Revised the same day after two reviews
 
   A `null` value is no name and is not declared. The list's config keys are not declared by themselves (Claude's call
   after the reviews): `fieldPid` and `fieldPtable` only feed the parent-table inference, and they reach the query only
-  through an element that uses them — which declares them. `fieldAutoItem` is not checked at all (D56, below).
+  through an element that uses them — which declares them. `fieldAutoItem` is checked by the catalog instead (D56,
+  below).
 - **The name check, after all effects** (user): once every filter of a query build has been invoked, the framework
   resolves (a) every name given to `column()` and (b) every declared name of every filter in the build — also of
   filters that added nothing (no value, `abort()`) — against the catalog's columns (next PR: plus the keys effects
@@ -747,8 +750,9 @@ D31–D33 are superseded, see Decisions). Revised the same day after two reviews
       the ptable column qualified, which `BelongsToRelationFilterElement` hands to `column()`), with its backend users
       (`FlareList/WhichPtableCheckCallback`, `FlareFilter/WhichPtableCheckCallback`,
       `getOptions_whitelistParents()`);
-    - `ListCompound::getAutoItemField()` (D56) and its consumers that read the row: `ReaderUrlGenerator`
-      (`$entry->row[…]`) and `ValidationLoader`'s strict comparison (`$row[$field]`);
+    - the catalog's auto-item field (D56) and its consumers that read the row: `ReaderUrlGenerator`
+      (`$entry->row[…]`) and `ValidationLoader`'s strict comparison (`$row[$field]`); the intents' default
+      `autoItemField = 'id'` becomes `'main.id'`;
     - the time window's DCA check in `buildEffect()` and `TimeWindowCallbacks` (options and the prefill, which writes
       `main.startTime` etc.);
     - `DcaSelectFieldFilterElement` (`getOptions()`, choices) and `FieldValueChoiceFilterElement` (its raw lookup of
@@ -774,12 +778,21 @@ D31–D33 are superseded, see Decisions). Revised the same day after two reviews
     `ExclusivePublishedFilterListener`; unchanged here). The time window keeps its own DCA check in `buildEffect()`
     until its revision; under a redefined column the check sees the physical column while `column()` yields the
     definition — a note for the multilingual port.
-- **The auto-item field** (D56, after the reviews): `ListCompound::getAutoItemField()` resolves against `main`'s
-  column list instead of the DCA and returns a qualified name: the stored `fieldAutoItem` if it resolves, else
-  `main.alias` if `main` has that column, else `main.id` — today's fallback, so no list changes its reader URLs (News
-  and Events, whose palettes do not show `fieldAutoItem`, may hold a stale value and keep falling back). It is not a
-  declared name and fails nothing. A schema-only column or an added key now works as auto-item; a DCA field without a
-  database column now falls back instead of an SQL error. Only `main.` names are valid (the reader reads the row key).
+- **The auto-item field** (D56; user, 2026-12-09): the **driver declares it in `buildTableCatalog()`**
+  (`$builder->autoItem('main.alias')`, working name; a second call is an `\Error`, like a second definition of a
+  column). The catalog event's builder does not offer it — integrations only add aliases, joins and definitions (D2);
+  a driver may still name an integration's added key. Without a declaration the framework default applies:
+  `main.alias` if that DCA field has an `sql`, else `main.id` — News and Events declare nothing, never read
+  `fieldAutoItem` (their palettes do not show it) and keep today's URLs. `GenericDataContainerListDriver` (and later the
+  multilingual driver) declares the stored `fieldAutoItem` when one is set, else nothing.
+  After the catalog event the framework **checks** the declared field against `main`'s DCA fields with an `sql` and
+  the added keys of `main` — no database read, case-insensitive, the found spelling kept. A declared field that does
+  not resolve **fails closed** (user): the `ListCompound` build throws a `FlareException` — the list view answers with
+  `ListViewController`'s error response, the reader with 5xx (§9) — and the backend reports it on the list (how is the
+  builder's call). Today's silent fallback to `alias`/`id`, which changes public reader URLs unnoticed, goes (goal 11).
+  The catalog carries the field, so `withFilter()`, `whole()` and `forOutput()` keep it; the intent factories, the
+  reader's auto-item filter, the lookup and `ReaderUrlGenerator` read it from there. `ListCompound::getAutoItemField()`
+  and `ListModel::getAutoItemField()` are removed (§10). Only `main.` names are valid (the reader reads the row key).
 - **Qualifying migration** (Claude's call; it replaces the stale-target reset and its marker; revised after the
   reviews, D48): a run-once migration in `src/Migration/` qualifies every stored column name of the bundled filter
   types and of the list config. Today's `column()` rejects dots, so every stored name is bare; the rule is "a
@@ -935,7 +948,7 @@ Not built; it is the yardstick for the interfaces (and for the test fixture driv
 ### 9. Failure semantics
 
 - `buildTableCatalog()` and `ListDriverBuildTableCatalogEvent` listeners run inside the `ListCompound` build: a
-  `FlareException` from them fails the list the way an unresolvable list driver does today: the build throws, and
+  `FlareException` from them — or from the check of the declared auto-item field (§5, D56) — fails the list the way an unresolvable list driver does today: the build throws, and
   `ListViewController` answers with its error response (`catch (FlareException)` → `getErrorResponse()`; no
   `list.failed`, since `ListCompound::$failures` carries only `FilterFailure`s), the reader with HTTP 500. Backend
   option callbacks that build the list without a try/catch today (e.g.
@@ -988,7 +1001,8 @@ names it used), the targeting stopgap in `FilterEffectBuilderFactory`, `DcaConte
 `Integration/CodefogTags/FilterCallback/TargetAliasCallback`, the `targetAlias` labels in `contao/languages/*/`,
 `FilterConditionsBuilder::alias()`, `FilterConditions::getTargetAlias()`, the `$alias` argument of
 `FilterQueryBuilderFactory::create()` and `FilterModel::getFilterTargetAlias()` (used by
-`Contao/Factory/FilterCompoundFactory`);
+`Contao/Factory/FilterCompoundFactory`); `ListCompound::getAutoItemField()` and `ListModel::getAutoItemField()` (the
+catalog carries the auto-item field, D56);
 tests follow (incl. `tests/Registry/FilterElementRegistryTest.php`,
 `tests/Contao/Inspection/BuildsFilterInspectorTrait.php`). (`FilterCompound::fingerprint()` and `ListCompound::hash()`
 no longer exist since PR #56; nothing here brings them back.) `ListCompound::withFilter()`/`withFilters()`/
@@ -1077,7 +1091,7 @@ possible until derivations.
 | D53 | The `equation` engine mod qualifies a bare `operand1` with `main.` — the only place that accepts a bare name | user (2026-12-08) |
 | D54 | `column()` never throws; a malformed name is classified by the name check like an unresolvable one | Claude (after the reviews) |
 | D55 | Declared names are evaluated before used ones; an effect adds its keys before it may abort, and the builder keeps them | Claude (after the reviews) |
-| D56 | `getAutoItemField()` resolves against `main`'s column list with today's fallback (`main.alias`, else `main.id`), returns a qualified name and is not checked | Claude (after the reviews) |
+| D56 | The driver declares the auto-item field in `buildTableCatalog()` (not offered to the catalog event); default `main.alias` if that DCA field has an `sql`, else `main.id`; checked after the catalog event against `main`'s DCA fields with `sql` and added keys, without a database read; an unresolvable declared field fails the list build closed | user (2026-12-09; driver hook, then the catalog: user; check without database read: Claude) |
 | D57 | The schema is read without DBAL's type mapping; a failing read is a list-level failure | Claude (after the reviews) |
 | D58 | Projection-only and sort-only joins are LEFT together with every ancestor not otherwise active, and absent from Count | user (2026-12-09, proposed by the Opus review) |
 | D59 | A proposition over two independent to-many roots is rejected until the `exists()` helper; the `EXISTS` closure stops at the to-many root; a to-many column's definition is resolved inside its `EXISTS` | Claude (after the reviews of 2026-12-08; user: "write in the other fixes") |
@@ -1132,8 +1146,10 @@ order of commits. Anything marked "builder's call" above.
   picked alias, `flare_search_keywords` rejecting a mix of outer and to-many columns also without a value (no
   retry degrades it, the inspector reports it), declared names evaluated before used ones, an aborting filter
   followed by a broken one failing the list, every bundled element and the parent-table inference running on
-  migrated (qualified) stored values, `getAutoItemField()` (stored, `main.alias`, `main.id`; a stale value on a
-  News list falling back; reader URL and strict compare on the row key), the `equation` mod qualifying a bare
+  migrated (qualified) stored values, the auto-item field (declared by the generic driver from `fieldAutoItem`, the
+  default `main.alias`/`main.id`, a News list ignoring a stale `fieldAutoItem`, an unresolvable declared field failing
+  the build closed, a second declaration → `\Error`, carried through `withFilter()`/`whole()`/`forOutput()`, reader
+  URL and strict compare on the row key), the `equation` mod qualifying a bare
   operand, the schema read on a table with an `enum` column, the qualifying migration (targeted rows prefixed with
   their target, every mapped column of every bundled-type row and the list's names and `sortSettings` with `main.`,
   the keywords list rewritten, the tags column written — also on a database whose only pending rows are tags rows —,

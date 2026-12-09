@@ -94,6 +94,12 @@ final readonly class TableCatalog
     }
 
     /**
+     * The catalog of a list without declarations: only `main`, counted as the driver's.
+     *
+     * @internal The framework's default for a list built without a catalog. A driver or a listener declares
+     *           through the builder it is handed ({@see TableCatalogBuilderInterface},
+     *           {@see TableDeclarationBuilderInterface}).
+     *
      * @throws TableCatalogError if the table name is not a valid SQL name
      */
     public static function ofMain(string $table): self

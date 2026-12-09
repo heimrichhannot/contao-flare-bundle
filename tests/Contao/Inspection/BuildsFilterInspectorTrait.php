@@ -32,6 +32,7 @@ use HeimrichHannot\FlareBundle\List\Resolver\ListDriverResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListOptionsResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListTransformerResolver;
 use HeimrichHannot\FlareBundle\Model\FilterModel;
+use HeimrichHannot\FlareBundle\Query\Catalog\Factory\TableCatalogFactory;
 use HeimrichHannot\FlareBundle\Query\Executor\FilterInvoker;
 use HeimrichHannot\FlareBundle\Query\Factory\FilterQueryBuilderFactory;
 use HeimrichHannot\FlareBundle\Registry\FilterControlRegistry;
@@ -176,6 +177,7 @@ trait BuildsFilterInspectorTrait
                 new ListOptionsResolver(new SchemaResolver()),
                 new ListTransformerResolver(new SourceTransformer(), $dispatcher),
                 $driverResolver,
+                new TableCatalogFactory($dispatcher),
             ),
         );
     }

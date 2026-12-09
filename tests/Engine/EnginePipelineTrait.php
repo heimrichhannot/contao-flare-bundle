@@ -57,6 +57,7 @@ use HeimrichHannot\FlareBundle\List\Resolver\ListDriverResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListOptionsResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListTransformerResolver;
 use HeimrichHannot\FlareBundle\Paginator\Factory\PaginatorFactory;
+use HeimrichHannot\FlareBundle\Query\Catalog\Factory\TableCatalogFactory;
 use HeimrichHannot\FlareBundle\Query\Executor\FilterInvoker;
 use HeimrichHannot\FlareBundle\Query\Executor\ListQueryDirector;
 use HeimrichHannot\FlareBundle\Query\Factory\FilterQueryBuilderFactory;
@@ -433,6 +434,7 @@ trait EnginePipelineTrait
                     new ListOptionsResolver(new SchemaResolver()),
                     new ListTransformerResolver(new SourceTransformer(), $dispatcher),
                     $driverResolver,
+                    new TableCatalogFactory($dispatcher),
                 ),
             ),
             filterCollector: new FilterCollector($dispatcher, $filterCompoundFactory, $registry, new NullLogger()),

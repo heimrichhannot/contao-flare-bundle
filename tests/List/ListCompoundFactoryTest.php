@@ -12,6 +12,10 @@ use HeimrichHannot\FlareBundle\List\Factory\ListCompoundFactory;
 use HeimrichHannot\FlareBundle\List\Resolver\ListDriverResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListOptionsResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListTransformerResolver;
+use HeimrichHannot\FlareBundle\Model\ListModel;
+use HeimrichHannot\FlareBundle\Query\Catalog\Factory\TableCatalogFactory;
+use HeimrichHannot\FlareBundle\Query\Catalog\TableCatalogBuilderInterface;
+use HeimrichHannot\FlareBundle\Query\Catalog\TableCatalogContext;
 use HeimrichHannot\FlareBundle\Registry\ListDriverRegistry;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
@@ -27,6 +31,7 @@ final class ListCompoundFactoryTest extends TestCase
             new ListOptionsResolver(new SchemaResolver()),
             new ListTransformerResolver(new SourceTransformer(), new EventDispatcher()),
             new ListDriverResolver($registry),
+            new TableCatalogFactory(new EventDispatcher()),
         );
     }
 
@@ -89,5 +94,76 @@ final class ListCompoundFactoryTest extends TestCase
 
         self::assertSame('tl_news', $list->dc);
         self::assertSame('', $list->config['dc']); // dc lives on the list; config keeps its own value
+    }
+
+    public function testBothCreationPathsBuildTheCatalog(): void
+    {
+        $driver = new class extends AbstractListDriver {
+            public function buildTableCatalog(TableCatalogBuilderInterface $builder, TableCatalogContext $context): void
+            {
+                $builder->join('extra', 'tl_extra')->on($builder->physical('extra', 'id') . ' = 1');
+            }
+
+            public function resolveDcTable(string $type, array $config, array $attributes): string
+            {
+                return 'tl_test';
+            }
+        };
+
+        $model = new class extends ListModel {
+            /** @noinspection PhpMissingParentConstructorInspection */
+            public function __construct()
+            {
+                $this->arrData = [];
+            }
+        };
+
+        $factory = $this->createFactory();
+
+        self::assertSame(['main', 'extra'], $factory->create(driver: $driver)->tables->aliases());
+        self::assertSame(
+            ['main', 'extra'],
+            $factory->createFromListModel($model, $driver)->tables->aliases(),
+        );
+    }
+
+    /**
+     * @dataProvider invalidDataContainerNames
+     */
+    public function testAnInvalidDataContainerNameIsAFlareException(string $dc): void
+    {
+        $this->expectException(FlareException::class);
+        $this->expectExceptionMessage($dc);
+
+        $this->createFactory()->create(driver: new class extends AbstractListDriver {}, config: ['dc' => $dc]);
+    }
+
+    /**
+     * @dataProvider invalidDataContainerNames
+     */
+    public function testAnInvalidDataContainerNameFromAListModelIsAFlareException(string $dc): void
+    {
+        $model = new class extends ListModel {
+            /** @noinspection PhpMissingParentConstructorInspection */
+            public function __construct()
+            {
+                $this->arrData = [];
+            }
+        };
+
+        $this->expectException(FlareException::class);
+        $this->expectExceptionMessage($dc);
+
+        $this->createFactory()->createFromListModel(
+            $model,
+            new class extends AbstractListDriver {},
+            config: ['dc' => $dc],
+        );
+    }
+
+    public static function invalidDataContainerNames(): iterable
+    {
+        yield 'injection' => ['tl_x; DROP'];
+        yield 'trailing newline' => ["tl_x\n"];
     }
 }

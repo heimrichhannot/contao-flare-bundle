@@ -20,6 +20,7 @@ use HeimrichHannot\FlareBundle\List\Factory\ListCompoundFactory;
 use HeimrichHannot\FlareBundle\List\Resolver\ListDriverResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListOptionsResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListTransformerResolver;
+use HeimrichHannot\FlareBundle\Query\Catalog\Factory\TableCatalogFactory;
 use HeimrichHannot\FlareBundle\Registry\FilterControlRegistry;
 use HeimrichHannot\FlareBundle\Registry\FilterElementRegistry;
 use HeimrichHannot\FlareBundle\Registry\ListDriverRegistry;
@@ -84,6 +85,7 @@ final class ListCompoundBuilderFactoryTest extends TestCase
                     new ListOptionsResolver(new SchemaResolver()),
                     new ListTransformerResolver(new SourceTransformer(), $dispatcher),
                     $driverResolver,
+                    new TableCatalogFactory($dispatcher),
                 ),
             ),
             filterCollector: new FilterCollector($dispatcher, $filterCompoundFactory, $registry, new NullLogger()),

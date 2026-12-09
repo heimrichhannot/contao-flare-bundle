@@ -15,7 +15,9 @@ use HeimrichHannot\FlareBundle\List\Resolver\ListDriverResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListOptionsResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListTransformerResolver;
 use HeimrichHannot\FlareBundle\Model\ListModel;
+use HeimrichHannot\FlareBundle\Query\Catalog\Factory\TableCatalogFactory;
 use HeimrichHannot\FlareBundle\Registry\ListDriverRegistry;
+use HeimrichHannot\FlareBundle\Util\Str;
 
 /**
  * The single construction path for {@see ListCompound}: resolves the driver from its type alias if
@@ -29,6 +31,7 @@ final readonly class ListCompoundFactory
         private ListOptionsResolver     $listOptionsResolver,
         private ListTransformerResolver $transformerResolver,
         private ListDriverResolver      $listDriverResolver,
+        private TableCatalogFactory     $tableCatalogFactory,
     ) {}
 
     /**
@@ -55,6 +58,7 @@ final readonly class ListCompoundFactory
             filters: $filters,
             config: $config,
             source: $source,
+            tables: $this->tableCatalogFactory->create($resolved->driver, $resolved->type, $dc, $config),
         );
     }
 
@@ -97,6 +101,7 @@ final readonly class ListCompoundFactory
             filters: $filters,
             config: $finalConfig,
             source: $source,
+            tables: $this->tableCatalogFactory->create($resolved->driver, $resolved->type, $dc, $finalConfig),
         );
     }
 
@@ -115,6 +120,17 @@ final readonly class ListCompoundFactory
         {
             throw new FlareException(\sprintf(
                 'Failed to evaluate data container table of list type "%s"%s.',
+                $type,
+                $source ? " ({$source})" : ''
+            ), method: __METHOD__);
+        }
+
+        // Str::isValidSqlName() lets a trailing newline through; a name with one would reach the SQL as is.
+        if (!Str::isValidSqlName($dc) || \str_ends_with($dc, "\n"))
+        {
+            throw new FlareException(\sprintf(
+                'Data container table "%s" of list type "%s" is not a valid SQL name%s.',
+                $dc,
                 $type,
                 $source ? " ({$source})" : ''
             ), method: __METHOD__);

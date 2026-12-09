@@ -43,6 +43,7 @@ use HeimrichHannot\FlareBundle\List\ListCompound;
 use HeimrichHannot\FlareBundle\List\Resolver\ListDriverResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListOptionsResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListTransformerResolver;
+use HeimrichHannot\FlareBundle\Query\Catalog\Factory\TableCatalogFactory;
 use HeimrichHannot\FlareBundle\Query\Factory\ListExecutionContextFactory;
 use HeimrichHannot\FlareBundle\Registry\FilterControlRegistry;
 use HeimrichHannot\FlareBundle\Registry\FilterElementRegistry;
@@ -423,6 +424,7 @@ trait BundledListsTrait
             new ListOptionsResolver(new SchemaResolver()),
             new ListTransformerResolver(new SourceTransformer(), $this->bundledDispatcher()),
             new ListDriverResolver($registry),
+            new TableCatalogFactory($this->bundledDispatcher()),
         );
     }
 

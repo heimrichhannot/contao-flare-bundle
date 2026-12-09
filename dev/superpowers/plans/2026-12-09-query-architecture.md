@@ -24,8 +24,12 @@ first (Task 1), and the old chain is deleted afterwards (Tasks 11–12).
 ## Global Constraints
 
 - **Nothing is implemented before the user approved this plan.**
+- **The user reviews every task individually** (user, 2026-12-09): after a task's commit the work stops; the next
+  task starts only after the user's review of that task. Review findings are fixed in follow-up commits on the same
+  task before moving on. The pull request exists from the start so each task can be reviewed there.
 - Branch `v0.2-query`; **one commit per task**; conventional commits (`feat(query): …`, `refactor(query): …`,
-  `test(query): …`, `docs(dev): …`); **no `Co-Authored-By` trailer and no other attribution line**; never push.
+  `test(query): …`, `docs(dev): …`); **no `Co-Authored-By` trailer and no other attribution line**; push only when
+  the user asks.
 - No compatibility shims: no `class_alias`, no deprecated aliases, no kept-for-BC methods (v0.2 is unreleased).
 - **Stage 1 changes no stored value, no DCA field and no schema — there is no migration.** Everything the spec lists
   as untouched (§5) stays byte-for-byte in behavior: `tl_flare_filter.targetAlias` and its backend field,

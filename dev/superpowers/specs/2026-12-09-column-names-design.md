@@ -11,11 +11,6 @@ stage 1 before it is planned, as the query design was after PRs #54 to #58. Bran
 is merged (working name `v0.2-column-names`) — Claude's call. `v0.2` is the unreleased major version: breaking
 changes are fine, no BC shims, no `class_alias`.
 
-**Open, for the user** (found by the builder check, 2026-12-09): §3 says News and Events lists never read
-`fieldAutoItem` and keep today's URLs (D56). Today every driver reads it (`ListCompound::getAutoItemField()`), so a
-News or Events list that still stores another field — it was a generic list once — serves its reader URLs by that
-field; as written here it would switch to `main.alias` and its old URLs would return 404.
-
 References: "query §n" names a section of the query design; a bare "§n" names a section of this document. D-numbers are
 shared by both documents and each decision lives in one of them: D43–D56, D61–D63 and
 D67 here, all others there. "The next PR" always means the sort-hint PR that follows both stages.
@@ -75,7 +70,9 @@ What the user wants instead, and why:
     - a `cfg_tags_choice` without a tags target (today it runs `main.id IN (tag ids)`) is broken (§3);
     - a generic list whose stored `fieldAutoItem` does not resolve (a field the table's DCA no longer has) fails
       closed instead of silently falling back to `alias`/`id` or ending in an SQL error; News and Events lists no
-      longer read `fieldAutoItem` at all, so a stale value there cannot matter (D56);
+      longer read `fieldAutoItem` at all, so a stale value there cannot matter (D56). Assumed (user, 2026-12-09): on
+      such a list the stored field was always `alias`, so its URLs stay; a list that stored another field — today
+      every driver reads it — would move to `main.alias`;
     - a stored sort key without an alias — possible only before the migration ran or after an old version of a list
       was restored — is skipped with a warning instead of sorting by `main` (§4);
     - between deploying the code and running `contao:migrate`, every stored bare name is malformed: its filter fails
@@ -443,7 +440,9 @@ D52–D56; D57 is in the query design).
   column). The catalog event's builder does not offer it — integrations only add aliases, joins and definitions (D2);
   a driver may still name an integration's added key. Without a declaration the framework default applies:
   `main.alias` if it is an auto-item candidate (below), else `main.id` — News and Events declare nothing, never read
-  `fieldAutoItem` (their palettes do not show it) and keep today's URLs. `GenericDataContainerListDriver` (and later the
+  `fieldAutoItem` (their palettes do not show it) and keep today's URLs — on the assumption that their stored field, which
+  `ListCompound::getAutoItemField()` reads for every driver today, was always `alias` (user, 2026-12-09, answering
+  the builder check). `GenericDataContainerListDriver` (and later the
   multilingual driver) declares the stored `fieldAutoItem` when one is set, else nothing.
   **One function lists the auto-item candidates** of a list (after the third review): `main`'s DCA fields — any field,
   with or without `sql`, as the picker and the save default accept today — plus the added keys of `main`, all
@@ -638,7 +637,7 @@ D17, D18, D22, D23, D27, D31–D33) are kept there, struck through.
 | D53 | The `equation` engine mod qualifies a bare `operand1` with `main.` — the only place that accepts a bare name | user (2026-12-08) |
 | D54 | `column()` never throws; a malformed name is classified by the name check like an unresolvable one (a declared one already by the form check, D63) | Claude (after the reviews) |
 | D55 | Declared names are evaluated before used ones; an effect adds its keys before it may abort, and the builder keeps them | Claude (after the reviews) |
-| D56 | The driver declares the auto-item field in `buildTableCatalog()` (not offered to the catalog event); one function lists the auto-item candidates (`main`'s DCA fields, with or without `sql`, plus `main`'s added keys) for the picker, the save default, the framework default (`main.alias` if a candidate, else `main.id`) and the check after the catalog event, without a database read; a declared field that does not pass fails the list build closed | user (2026-12-09; driver hook, then the catalog: user; check without database read, one candidate function without `sql` requirement: Claude after the third review) |
+| D56 | The driver declares the auto-item field in `buildTableCatalog()` (not offered to the catalog event); one function lists the auto-item candidates (`main`'s DCA fields, with or without `sql`, plus `main`'s added keys) for the picker, the save default, the framework default (`main.alias` if a candidate, else `main.id`) and the check after the catalog event, without a database read; a declared field that does not pass fails the list build closed; News and Events never read `fieldAutoItem`, assuming it was always `alias` there | user (2026-12-09; driver hook, then the catalog: user; check without database read, one candidate function without `sql` requirement: Claude after the third review) |
 | D61 | Stored column fields widen to `varchar(130)`; the column listing catches `\Error` outside debug mode (its third part, the schema reader as a port, moved into D57 of the query design) | Claude (after the reviews of 2026-12-08) |
 | D62 | One helper (`ColumnName`) and the shared `DcaHelper` functions convert names to fields and back; they take qualified names only and throw an `\Error` for a bare one; `getFieldOptions()` and `tryGetColumnName()` always qualify, `getField()` is the one way to a DCA field; the pickers reading the DCA themselves and the predicates' option defaults are converted too | user (2026-12-09, as proposed by Claude; pickers and defaults: third review) |
 | D63 | Declared names are checked for form before anything consumes them (`buildEffect()`, choices, `buildDca()`, the backend callbacks): a malformed stored name makes the filter broken and counts as unset in the backend, never reaching a throwing helper; resolution stays after the effects; one validator for both parts of a name | Claude (after the third review, 2026-12-09; user: "write this in") |

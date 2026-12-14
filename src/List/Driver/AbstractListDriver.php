@@ -17,6 +17,8 @@ use HeimrichHannot\FlareBundle\List\ListCompoundBuilder;
 use HeimrichHannot\FlareBundle\Model\ListModel;
 use HeimrichHannot\FlareBundle\Query\Catalog\TableCatalogBuilderInterface;
 use HeimrichHannot\FlareBundle\Query\Catalog\TableCatalogContext;
+use HeimrichHannot\FlareBundle\Query\ListQueryBuilderInterface;
+use HeimrichHannot\FlareBundle\Query\ListQueryContext;
 use HeimrichHannot\FlareBundle\Query\SqlQueryStruct;
 use HeimrichHannot\FlareBundle\Query\TableAliasRegistry;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -55,6 +57,8 @@ abstract class AbstractListDriver implements
     public function buildBaseQuery(SqlQueryStruct $struct): void {}
 
     public function buildTableCatalog(TableCatalogBuilderInterface $builder, TableCatalogContext $context): void {}
+
+    public function buildQuery(ListQueryBuilderInterface $builder, ListQueryContext $context): void {}
 
     public function buildList(ListCompoundBuilder $builder): void {}
 }

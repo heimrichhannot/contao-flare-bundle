@@ -16,6 +16,7 @@ use HeimrichHannot\FlareBundle\Paginator\PaginatorConfig;
 use HeimrichHannot\FlareBundle\Sort\SortOrder;
 use HeimrichHannot\FlareBundle\Sort\SortOrderSequence;
 use HeimrichHannot\FlareBundle\Tests\Filter\Element\StubsContaoDcaTrait;
+use HeimrichHannot\FlareBundle\Tests\Fixture\Query\TagsTablesFixture;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -144,6 +145,19 @@ final class BundledListsReferenceTest extends TestCase
 
         self::assertSame([5, 2], $this->idsOf($list, $intent));
         self::assertSame(4, $this->totalOf($list, $intent));
+    }
+
+    public function testOnlyTheNewsListHoldsTheTagsTablesInItsCatalog(): void
+    {
+        $news = $this->createBundledList(NewsListDriver::TYPE);
+        $events = $this->createBundledList(EventsListDriver::TYPE);
+
+        self::assertTrue($news->tables->has(TagsTablesFixture::TAGS_ALIAS));
+        self::assertSame(TagsTablesFixture::JOIN_TABLE, $news->tables->table(TagsTablesFixture::JOIN_ALIAS));
+        self::assertSame('tl_cfg_tag', $news->tables->table(TagsTablesFixture::TAGS_ALIAS));
+        self::assertNotContains(TagsTablesFixture::JOIN_ALIAS, $news->tables->visibleAliases());
+        self::assertFalse($events->tables->has(TagsTablesFixture::TAGS_ALIAS));
+        self::assertFalse($events->tables->has(TagsTablesFixture::JOIN_ALIAS));
     }
 
     public function testOneTagsFilter(): void

@@ -15,8 +15,7 @@ use HeimrichHannot\FlareBundle\Contao\PtableInference\PtableInferrer;
 use HeimrichHannot\FlareBundle\Contao\Factory\ListCompoundBuilderFactory;
 use HeimrichHannot\FlareBundle\Model\FilterModel;
 use HeimrichHannot\FlareBundle\Model\ListModel;
-use HeimrichHannot\FlareBundle\Query\Factory\ListExecutionContextFactory;
-use HeimrichHannot\FlareBundle\Query\TableAliasRegistry;
+use HeimrichHannot\FlareBundle\Query\Catalog\TableCatalog;
 use HeimrichHannot\FlareBundle\Registry\FilterControlRegistry;
 use HeimrichHannot\FlareBundle\Registry\FilterElementRegistry;
 use HeimrichHannot\FlareBundle\Util\DateTimeHelper;
@@ -33,13 +32,12 @@ readonly class FieldsOptionsCallbacks
     public const TABLE_NAME = FilterContainer::TABLE_NAME;
 
     public function __construct(
-        private ContaoFramework             $contaoFramework,
-        private FilterContainer             $filterContainer,
-        private FilterControlRegistry       $filterControlRegistry,
-        private FilterElementRegistry       $filterElementRegistry,
-        private TranslatorInterface         $translator,
-        private ListCompoundBuilderFactory  $listFactory,
-        private ListExecutionContextFactory $listExecutionContextFactory,
+        private ContaoFramework            $contaoFramework,
+        private FilterContainer            $filterContainer,
+        private FilterControlRegistry      $filterControlRegistry,
+        private FilterElementRegistry      $filterElementRegistry,
+        private TranslatorInterface        $translator,
+        private ListCompoundBuilderFactory $listFactory,
     ) {}
 
     #[AsCallback(self::TABLE_NAME, 'fields.type.options')]
@@ -144,13 +142,18 @@ readonly class FieldsOptionsCallbacks
             return [];
         }
 
-        $list = $this->listFactory->create($listModel)->build();
-        $listExecutionContext = $this->listExecutionContextFactory->create($list);
+        try
+        {
+            $tables = $this->listFactory->create($listModel)->build()->tables;
+        }
+        catch (\Exception)
+        {
+            return [];
+        }
 
-        $table = $listExecutionContext->tableAliasRegistry
-            ->getTable($filterModel->targetAlias ?: TableAliasRegistry::ALIAS_MAIN);
+        $table = $tables->table($filterModel->targetAlias ?: TableCatalog::ALIAS_MAIN);
 
-        return DcaHelper::getFieldOptions($table);
+        return $table === null ? [] : DcaHelper::getFieldOptions($table);
     }
 
     #[AsCallback(self::TABLE_NAME, 'fields.elm_tablePtable.options')]
@@ -245,7 +248,7 @@ readonly class FieldsOptionsCallbacks
     public function getOptions_targetAlias(?DataContainer $dc): array
     {
         if (!$dc?->id || !$filterModel = DcaHelper::modelOf($dc)) {
-            return [TableAliasRegistry::ALIAS_MAIN => TableAliasRegistry::ALIAS_MAIN];
+            return [TableCatalog::ALIAS_MAIN => TableCatalog::ALIAS_MAIN];
         }
 
         try
@@ -261,19 +264,19 @@ readonly class FieldsOptionsCallbacks
             return [];
         }
 
-        $list = $this->listFactory->create($listModel)->build();
+        try
+        {
+            $tables = $this->listFactory->create($listModel)->build()->tables;
+        }
+        catch (\Exception)
+        {
+            return [];
+        }
 
-        $context = $this->listExecutionContextFactory->create($list);
-        $tables = $context->tableAliasRegistry->getTables();
         $options = [];
 
-        foreach ($tables as $alias => $table)
-        {
-            if ($context->tableAliasRegistry->isTableAliasHidden($alias)) {
-                continue;
-            }
-
-            $options[$alias] = \sprintf('%s [%s]', $alias, $table);
+        foreach ($tables->visibleAliases() as $alias) {
+            $options[$alias] = \sprintf('%s [%s]', $alias, $tables->get($alias)->table);
         }
 
         return $options;

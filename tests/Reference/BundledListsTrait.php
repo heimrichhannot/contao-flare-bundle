@@ -15,6 +15,7 @@ use HeimrichHannot\FlareBundle\Engine\Intent\InteractiveIntent;
 use HeimrichHannot\FlareBundle\Engine\View\InteractiveView;
 use HeimrichHannot\FlareBundle\Enum\SqlEquationOperator;
 use HeimrichHannot\FlareBundle\Event\ModifyListQueryStructEvent;
+use HeimrichHannot\FlareBundle\Event\ListDriverBuildTableCatalogEvent;
 use HeimrichHannot\FlareBundle\Event\QueryBaseInitializedEvent;
 use HeimrichHannot\FlareBundle\Filter\Element\FilterElementInterface;
 use HeimrichHannot\FlareBundle\Filter\Element\PublishedFilterElement;
@@ -44,7 +45,6 @@ use HeimrichHannot\FlareBundle\List\Resolver\ListDriverResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListOptionsResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListTransformerResolver;
 use HeimrichHannot\FlareBundle\Query\Catalog\Factory\TableCatalogFactory;
-use HeimrichHannot\FlareBundle\Query\Factory\ListExecutionContextFactory;
 use HeimrichHannot\FlareBundle\Registry\FilterControlRegistry;
 use HeimrichHannot\FlareBundle\Registry\FilterElementRegistry;
 use HeimrichHannot\FlareBundle\Registry\ListDriverRegistry;
@@ -131,7 +131,9 @@ trait BundledListsTrait
             $dispatcher->addListener(ModifyListQueryStructEvent::class, $listener, $attribute->priority);
         }
 
-        $dispatcher->addListener(QueryBaseInitializedEvent::class, new TagsTablesFixture(), 250);
+        $tagsTables = new TagsTablesFixture();
+        $dispatcher->addListener(QueryBaseInitializedEvent::class, $tagsTables, 250);
+        $dispatcher->addListener(ListDriverBuildTableCatalogEvent::class, $tagsTables->declare(...), 250);
 
         $this->createListQueryDirector($connection, $dispatcher);
         $this->statementLog->reset();
@@ -387,7 +389,6 @@ trait BundledListsTrait
             new TimeWindowFilterElement(),
             new CodefogTagsChoiceFilterElement(
                 new CfgTagsJoinsRegistry(),
-                new ListExecutionContextFactory($dispatcher),
                 new NullLogger(),
             ),
         ] as $element) {

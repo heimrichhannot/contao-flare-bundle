@@ -411,7 +411,7 @@ final class ArchiveFilterElementTest extends TestCase
                 type: ArchiveFilterElement::TYPE,
                 listModel: $list,
                 filterModel: new FilterModelStub(['id' => 7, 'pid' => 1, 'control' => $control]),
-                executionContextFactory: static fn () => null,
+                tableCatalogFactory: static fn () => null,
             ));
 
             return $builder->getPalette();

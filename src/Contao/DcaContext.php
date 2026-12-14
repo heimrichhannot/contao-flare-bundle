@@ -8,19 +8,19 @@ use HeimrichHannot\FlareBundle\Filter\Element\FilterElementInterface;
 use HeimrichHannot\FlareBundle\Filter\ElementContext;
 use HeimrichHannot\FlareBundle\Model\FilterModel;
 use HeimrichHannot\FlareBundle\Model\ListModel;
-use HeimrichHannot\FlareBundle\Query\ListExecutionContext;
+use HeimrichHannot\FlareBundle\Query\Catalog\TableCatalog;
 
 /**
  * Backend configuration context: the record being edited plus lazy access to the
- * list's execution context (table aliases, target tables).
+ * list's table catalog (table aliases, target tables).
  */
 final class DcaContext
 {
-    private ListExecutionContext|false|null $executionContext = null;
+    private TableCatalog|false|null $tableCatalog = null;
     private ElementContext|false|null $elementContext = null;
 
     /**
-     * @param \Closure(): ?ListExecutionContext $executionContextFactory
+     * @param \Closure(): ?TableCatalog $tableCatalogFactory
      * @param \Closure(): ?ElementContext|null $elementContextFactory
      */
     public function __construct(
@@ -28,16 +28,19 @@ final class DcaContext
         public readonly string                  $type,
         public readonly ListModel               $listModel,
         public readonly ?FilterModel            $filterModel,
-        private readonly \Closure               $executionContextFactory,
+        private readonly \Closure               $tableCatalogFactory,
         public readonly ?FilterElementInterface $element = null,
         private readonly ?\Closure              $elementContextFactory = null,
     ) {}
 
-    public function getExecutionContext(): ?ListExecutionContext
+    /**
+     * The list's table catalog; null if the list cannot be built.
+     */
+    public function getTableCatalog(): ?TableCatalog
     {
-        $this->executionContext ??= ($this->executionContextFactory)() ?? false;
+        $this->tableCatalog ??= ($this->tableCatalogFactory)() ?? false;
 
-        return $this->executionContext ?: null;
+        return $this->tableCatalog ?: null;
     }
 
     /**
@@ -51,11 +54,18 @@ final class DcaContext
     }
 
     /**
-     * @return array<string, string> Table names by alias.
+     * @return array<string, string> Table names by alias, the hidden aliases included; empty without a catalog.
      */
     public function getTables(): array
     {
-        return $this->getExecutionContext()?->tableAliasRegistry->getTables() ?? [];
+        $catalog = $this->getTableCatalog();
+        $tables = [];
+
+        foreach ($catalog?->aliases() ?? [] as $alias) {
+            $tables[$alias] = $catalog->get($alias)->table;
+        }
+
+        return $tables;
     }
 
     /**
@@ -66,6 +76,6 @@ final class DcaContext
     {
         $targetAlias = (string) ($this->filterModel->targetAlias ?? '');
 
-        return $this->getExecutionContext()?->tableAliasRegistry->getTable($targetAlias) ?: $this->listModel->dc;
+        return $this->getTableCatalog()?->table($targetAlias) ?: $this->listModel->dc;
     }
 }

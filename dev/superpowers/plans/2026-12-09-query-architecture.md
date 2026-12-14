@@ -69,7 +69,7 @@ first (Task 1), and the old chain is deleted afterwards (Tasks 11–12).
 | Catalog builders | `TableDeclarationBuilderInterface` (what the event exposes), `TableCatalogBuilderInterface extends` it (the driver's; empty in this stage, stage 2 adds the auto-item field), `JoinDeclarationInterface`, `ColumnDeclarationInterface`; implementation `TableCatalogBuilder` | `src/Query/Catalog/` |
 | Catalog hook context | `TableCatalogContext` (`type`, `dc`, `config`) | `src/Query/Catalog/` |
 | Catalog build | `Catalog\Factory\TableCatalogFactory::create()` | called by `ListCompoundFactory` |
-| Catalog on the list | `ListCompound::$tables` | `src/List/ListCompound.php` |
+| Catalog on the list | `ListCompound::$catalog` | `src/List/ListCompound.php` |
 | Catalog event | `ListDriverBuildTableCatalogEvent`, named `flare.list_driver.{type}.table_catalog` | `src/Event/`, `EventListener/NamedDispatch/` |
 | Driver contract | `BuildQueryContract` keeps its name; hooks `buildTableCatalog()` and `buildQuery()` | `src/Contract/ListDriver/` |
 | Driver query builder | `ListQueryBuilderInterface extends QueryParameterBuilderInterface` (the latter is what the event exposes); implementation `ListQueryBuilder`; product `QueryBlocks`; context `ListQueryContext` | `src/Query/` |
@@ -489,10 +489,10 @@ Spec: §1 (who declares it, where it lives, bundled declarations), §9 (catalog 
           public readonly TableCatalogContext $context,
       ) {}
   }
-  // ListCompound: last constructor parameter `?TableCatalog $tables = null`, public property `TableCatalog $tables`
+  // ListCompound: last constructor parameter `?TableCatalog $catalog = null`, public property `TableCatalog $catalog`
   // (null ⇒ TableCatalog::ofMain($dc)); withFilter(), withoutFilter(), withFilters(), withFailure() carry it.
   // ListCompoundFactory: fifth constructor argument TableCatalogFactory; create() and createFromListModel() pass
-  // `tables:`.
+  // `catalog:`.
   ```
   `TableCatalogFactory::create()`: builder for `$dc` → the driver's hook if it implements `BuildQueryContract` →
   the event with `$builder->forEvent()` → `build()`. Bundled declarations: `news_archive` (`tl_news_archive`) and
@@ -510,9 +510,9 @@ Spec: §1 (who declares it, where it lives, bundled declarations), §9 (catalog 
     `main`, not multiplying, not mandatory, not hidden; the same for `events_archive` / `tl_calendar`.
   - `ListCompoundTest::testAListWithoutACatalogKnowsMain`, `testFilterAndFailureCopiesCarryTheCatalog` (`withFilter`,
     `withoutFilter`, `withFilters`, `withFailure`, `whole()`, `forOutput()` return lists with the identical
-    `$tables` instance).
+    `$catalog` instance).
   - `ListCompoundFactoryTest::testBothCreationPathsBuildTheCatalog` — a driver declaring an alias: `create()` and
-    `createFromListModel()` return a list whose `$tables` has it.
+    `createFromListModel()` return a list whose `$catalog` has it.
 - [ ] **Step 2: Run** `make test tests/Query/Catalog/TableCatalogFactoryTest.php` — fails.
 - [ ] **Step 3: Implement.** `AbstractListDriver::buildTableCatalog()` is a no-op.
 - [ ] **Step 4: Run** the end-of-task commands (the reference tests stay green: the old chain still reads
@@ -539,7 +539,7 @@ Spec: §1 (backend consumers, bundled declarations), §9 (try/catch in backend o
   `tests/Integration/CodefogTags/FilterElement/CodefogTagsChoiceFilterElementTest.php`
 
 **Interfaces:**
-- Consumes: `ListCompound::$tables`, `ListDriverBuildTableCatalogEvent` (Task 4).
+- Consumes: `ListCompound::$catalog`, `ListDriverBuildTableCatalogEvent` (Task 4).
 - Produces:
   ```php
   // DcaContext: getExecutionContext() is replaced
@@ -553,7 +553,7 @@ Spec: §1 (backend consumers, bundled declarations), §9 (try/catch in backend o
       public static function declare(TableDeclarationBuilderInterface $builder, string $table): array;
   }
   // CodefogTagsChoiceFilterElement: the constructor loses ListExecutionContextFactory;
-  // getOptions(TableCatalog $tables, ?string $targetAlias, …) — the remaining parameters unchanged
+  // getOptions(TableCatalog $catalog, ?string $targetAlias, …) — the remaining parameters unchanged
   ```
   `TagsTables::declare()` for `tl_news`: `codefog_tags_news_join` (`tl_cfg_tag_news`, LEFT, from `main`,
   **multiplying**, **hidden**, on demand, `join.news_id = main.id`) and `codefog_tags_news` (`tl_cfg_tag`, LEFT, from
@@ -621,7 +621,7 @@ Spec: §2 (the hook, its defaults), §4 (parameters, ownership), §9, D3, D4, D1
       public function physical(string $alias, string $column): string;
   }
   final class ListQueryBuilder implements ListQueryBuilderInterface {
-      public function __construct(TableCatalog $tables, Declarer $declarer = Declarer::Driver);
+      public function __construct(TableCatalog $catalog, Declarer $declarer = Declarer::Driver);
       public function forEvent(): QueryParameterBuilderInterface;
       public function build(): QueryBlocks;
   }
@@ -694,7 +694,7 @@ Spec: §5 (all of it), §7 (invocation result), §9, D24, D65, D66; Review Focus
   inspector's test under `tests/Contao/Inspection/`
 
 **Interfaces:**
-- Consumes: `ColumnToken`, `ListCompound::$tables`.
+- Consumes: `ColumnToken`, `ListCompound::$catalog`.
 - Produces:
   ```php
   // FilterConditionsBuilder — signatures unchanged
@@ -724,7 +724,7 @@ Spec: §5 (all of it), §7 (invocation result), §9, D24, D65, D66; Review Focus
   ```
   `FilterInvoker::invoke()` first resolves the filter's effective target (after the stopgap) and throws a
   `FilterException` — message `The target alias "<alias>" is not a table of this list.`, wrapped with the filter's
-  source like every filter failure — if `$context->list->tables` does not have it, **before** `buildEffect()`. A
+  source like every filter failure — if `$context->list->catalog` does not have it, **before** `buildEffect()`. A
   proposition whose own target alias is not in the catalog throws the same exception before its predicate runs.
   **Temporary:** `ListQueryDirector::createQueryBuilder()` flattens the invocations and prefixes them
   `"{$f}_{$p}"` (rewritten in Task 10); `ConditionsModifierListener` replaces every token with the quoted
@@ -822,7 +822,7 @@ is resolved, case-insensitive lookups), §4, §9, D21, D25, D29, D59, D60.
 
 `build()`, in this order — the algorithm the signature and the tests do not determine:
 
-1. `columns` = `ColumnList::of('main', $schema->columns($list->dc), $tables->definitions('main'))`.
+1. `columns` = `ColumnList::of('main', $schema->columns($list->dc), $catalog->definitions('main'))`.
 2. Each filter `f`, each of its conditions `p`: `prefixed("{$f}_{$p}")`. Its to-many roots are the distinct
    `toManyRoot()` of its `getReferences()`: none → an *outer* proposition; one → it belongs to the group
    `(f, root)`; two or more → `QueryCompileError`.
@@ -1319,14 +1319,14 @@ Spec: §10 (Documentation).
 
 - [ ] **Step 1: Rewrite the affected passages**
   - Vocabulary, *Intent*: it decides the order and the section shown, never what the list's entries are.
-  - The execution flow: `ListCompoundBuilder` builds `ListCompound::$tables`; the projector's loaders go through
+  - The execution flow: `ListCompoundBuilder` builds `ListCompound::$catalog`; the projector's loaders go through
     `ListQueryDirector` (blocks → invocations → build → Entries/Count); `RowExpander` for expanding drivers.
   - The filter execution paragraph: `FilterInvoker` returns a `FilterInvocation`; `column()` records a name and
     returns a token; a target alias missing from the catalog fails the filter whatever its value.
   - Lifecycle taxonomy: `buildTableRegistry`/`buildBaseQuery` → `buildTableCatalog`/`buildQuery`.
   - Notable subsystems: a new `src/Query/` entry (catalog, effective cardinality, column list and definitions,
     physical vs. defined columns, parameter scoping, the build memo and its key, the schema port, `QueryPurpose`,
-    the error classes); `src/List/` (`$tables`); `src/List/Entry/` (`EntryMeta::$modelRef` is the physical record;
+    the error classes); `src/List/` (`$catalog`); `src/List/Entry/` (`EntryMeta::$modelRef` is the physical record;
     `forTable()`'s record key); `src/Engine/ListEntry/` (`EntryLookup` restricts in the query and indexes by the
     record id); `src/Contao/Reader/` (`ValidationLoader`: no paging, order by the tie-breaker alone); the Calendar
     integration (`ExpandsRowsContract`).

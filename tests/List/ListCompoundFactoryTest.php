@@ -120,10 +120,10 @@ final class ListCompoundFactoryTest extends TestCase
 
         $factory = $this->createFactory();
 
-        self::assertSame(['main', 'extra'], $factory->create(driver: $driver)->tables->aliases());
+        self::assertSame(['main', 'extra'], $factory->create(driver: $driver)->catalog->aliases());
         self::assertSame(
             ['main', 'extra'],
-            $factory->createFromListModel($model, $driver)->tables->aliases(),
+            $factory->createFromListModel($model, $driver)->catalog->aliases(),
         );
     }
 

@@ -259,7 +259,7 @@ ListCompoundBuilder::build()                              — once per list (fro
   driver buildList() → ListDriverBuildListEvent → config → schema       (unchanged)
   driver buildTableCatalog(TableCatalogBuilder, …)          — value-free: aliases, joins, column definitions
   → ListDriverBuildTableCatalogEvent                        — integrations add aliases, joins, column definitions
-  ⇒ ListCompound::$tables (immutable TableCatalog)
+  ⇒ ListCompound::$catalog (immutable TableCatalog)
 
 ListQueryDirector — per list × filter values (the intent adds only order and section)
   1. fail if the list recorded failures                     (unchanged)

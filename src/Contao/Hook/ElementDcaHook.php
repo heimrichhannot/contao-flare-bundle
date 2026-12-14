@@ -203,7 +203,7 @@ final readonly class ElementDcaHook
     {
         try
         {
-            return $getList()->tables;
+            return $getList()->catalog;
         }
         catch (\Exception) {}
 

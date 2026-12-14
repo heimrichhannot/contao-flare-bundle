@@ -170,7 +170,7 @@ final class CodefogTagsChoiceFilterElementTest extends TestCase
         $list = $context->list;
 
         return new ElementContext(
-            new ListCompound(driver: $list->driver, type: $list->type, dc: $list->dc, tables: $catalog),
+            new ListCompound(driver: $list->driver, type: $list->type, dc: $list->dc, catalog: $catalog),
             $context->filter,
         );
     }

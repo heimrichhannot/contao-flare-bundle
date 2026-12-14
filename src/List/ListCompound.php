@@ -30,7 +30,7 @@ final readonly class ListCompound
     /**
      * The list's table catalog: `main`, the declared joins and the column definitions.
      */
-    public TableCatalog $tables;
+    public TableCatalog $catalog;
 
     /**
      * @param ListDriverInterface $driver List driver service (registered or inline).
@@ -40,7 +40,7 @@ final readonly class ListCompound
      * @param string|null $source Provenance for error messages, e.g. "tl_flare_list.5".
      * @param list<FilterFailure> $failures Failures of filters whose element could not be built, or whose fixed
      *   value or alias is broken; a list with failures has failed as a whole.
-     * @param TableCatalog|null $tables The list's table catalog; without one the list knows only `main`.
+     * @param TableCatalog|null $catalog The list's table catalog; without one the list knows only `main`.
      *
      * @internal Use {@see Factory\ListCompoundFactory} to create instances.
      */
@@ -52,9 +52,9 @@ final readonly class ListCompound
         public array               $config = [],
         public ?string             $source = null,
         public array               $failures = [],
-        ?TableCatalog              $tables = null,
+        ?TableCatalog              $catalog = null,
     ) {
-        $this->tables = $tables ?? TableCatalog::ofMain($dc);
+        $this->catalog = $catalog ?? TableCatalog::ofMain($dc);
     }
 
     /**
@@ -115,7 +115,7 @@ final readonly class ListCompound
             config: $this->config,
             source: $this->source,
             failures: $this->failures,
-            tables: $this->tables,
+            catalog: $this->catalog,
         );
     }
 
@@ -129,7 +129,7 @@ final readonly class ListCompound
             config: $this->config,
             source: $this->source,
             failures: [...$this->failures, $failure],
-            tables: $this->tables,
+            catalog: $this->catalog,
         );
     }
 

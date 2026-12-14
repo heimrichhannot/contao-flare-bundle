@@ -144,14 +144,14 @@ readonly class FieldsOptionsCallbacks
 
         try
         {
-            $tables = $this->listFactory->create($listModel)->build()->tables;
+            $catalog = $this->listFactory->create($listModel)->build()->catalog;
         }
         catch (\Exception)
         {
             return [];
         }
 
-        $table = $tables->table($filterModel->targetAlias ?: TableCatalog::ALIAS_MAIN);
+        $table = $catalog->table($filterModel->targetAlias ?: TableCatalog::ALIAS_MAIN);
 
         return $table === null ? [] : DcaHelper::getFieldOptions($table);
     }
@@ -266,7 +266,7 @@ readonly class FieldsOptionsCallbacks
 
         try
         {
-            $tables = $this->listFactory->create($listModel)->build()->tables;
+            $catalog = $this->listFactory->create($listModel)->build()->catalog;
         }
         catch (\Exception)
         {
@@ -275,8 +275,8 @@ readonly class FieldsOptionsCallbacks
 
         $options = [];
 
-        foreach ($tables->visibleAliases() as $alias) {
-            $options[$alias] = \sprintf('%s [%s]', $alias, $tables->get($alias)->table);
+        foreach ($catalog->visibleAliases() as $alias) {
+            $options[$alias] = \sprintf('%s [%s]', $alias, $catalog->get($alias)->table);
         }
 
         return $options;

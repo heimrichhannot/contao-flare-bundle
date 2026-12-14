@@ -152,12 +152,12 @@ final class BundledListsReferenceTest extends TestCase
         $news = $this->createBundledList(NewsListDriver::TYPE);
         $events = $this->createBundledList(EventsListDriver::TYPE);
 
-        self::assertTrue($news->tables->has(TagsTablesFixture::TAGS_ALIAS));
-        self::assertSame(TagsTablesFixture::JOIN_TABLE, $news->tables->table(TagsTablesFixture::JOIN_ALIAS));
-        self::assertSame('tl_cfg_tag', $news->tables->table(TagsTablesFixture::TAGS_ALIAS));
-        self::assertNotContains(TagsTablesFixture::JOIN_ALIAS, $news->tables->visibleAliases());
-        self::assertFalse($events->tables->has(TagsTablesFixture::TAGS_ALIAS));
-        self::assertFalse($events->tables->has(TagsTablesFixture::JOIN_ALIAS));
+        self::assertTrue($news->catalog->has(TagsTablesFixture::TAGS_ALIAS));
+        self::assertSame(TagsTablesFixture::JOIN_TABLE, $news->catalog->table(TagsTablesFixture::JOIN_ALIAS));
+        self::assertSame('tl_cfg_tag', $news->catalog->table(TagsTablesFixture::TAGS_ALIAS));
+        self::assertNotContains(TagsTablesFixture::JOIN_ALIAS, $news->catalog->visibleAliases());
+        self::assertFalse($events->catalog->has(TagsTablesFixture::TAGS_ALIAS));
+        self::assertFalse($events->catalog->has(TagsTablesFixture::JOIN_ALIAS));
     }
 
     public function testOneTagsFilter(): void

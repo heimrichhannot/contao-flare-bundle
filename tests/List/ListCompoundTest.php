@@ -238,15 +238,15 @@ final class ListCompoundTest extends TestCase
     {
         $list = self::list();
 
-        self::assertSame(['main'], $list->tables->aliases());
-        self::assertSame('tl_test', $list->tables->table('main'));
+        self::assertSame(['main'], $list->catalog->aliases());
+        self::assertSame('tl_test', $list->catalog->table('main'));
     }
 
     public function testFilterAndFailureCopiesCarryTheCatalog(): void
     {
         $builder = new TableCatalogBuilder('tl_test');
         $builder->join('archive', 'tl_archive')->on($builder->physical('archive', 'id') . ' = 1');
-        $tables = $builder->build();
+        $catalog = $builder->build();
 
         $list = new ListCompound(
             driver: self::driver(),
@@ -256,24 +256,24 @@ final class ListCompoundTest extends TestCase
                 'e' => self::filter('a', 'e', []),
                 'n' => self::filter('c', 'n'),
             ],
-            tables: $tables,
+            catalog: $catalog,
         );
 
-        self::assertSame($tables, $list->tables);
-        self::assertSame($tables, $list->withFilter(self::filter('b', 'x'))->tables);
-        self::assertSame($tables, $list->withoutFilter('e')->tables);
-        self::assertSame($tables, $list->withFilters([])->tables);
-        self::assertSame($tables, $list->withFailure(new FilterFailure('tl_flare_filter.1', 'broken'))->tables);
-        self::assertSame($tables, $list->whole()->tables);
+        self::assertSame($catalog, $list->catalog);
+        self::assertSame($catalog, $list->withFilter(self::filter('b', 'x'))->catalog);
+        self::assertSame($catalog, $list->withoutFilter('e')->catalog);
+        self::assertSame($catalog, $list->withFilters([])->catalog);
+        self::assertSame($catalog, $list->withFailure(new FilterFailure('tl_flare_filter.1', 'broken'))->catalog);
+        self::assertSame($catalog, $list->whole()->catalog);
 
         $whole = $list->whole();
         self::assertNotSame($list, $whole);
         self::assertSame(['n'], \array_keys($whole->filters));
-        self::assertSame($tables, $whole->tables);
+        self::assertSame($catalog, $whole->catalog);
 
         $forOutput = $list->forOutput(Output::ListView);
         self::assertNotSame($list, $forOutput);
         self::assertSame(['n'], \array_keys($forOutput->filters));
-        self::assertSame($tables, $forOutput->tables);
+        self::assertSame($catalog, $forOutput->catalog);
     }
 }

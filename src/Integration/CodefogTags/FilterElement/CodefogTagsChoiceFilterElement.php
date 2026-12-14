@@ -73,7 +73,7 @@ class CodefogTagsChoiceFilterElement extends AbstractFilterElement implements Ch
     public function buildChoices(ChoicesBuilder $choices, ElementContext $context): void
     {
         $options = $this->getOptions(
-            tables: $context->list->tables,
+            catalog: $context->list->catalog,
             targetAlias: $context->filter->targetAlias,
             listInfo: \sprintf('%s (%s)', $context->list->driver::class, $context->list->source ?? 'N/A'),
             filterInfo: \sprintf('%s (%s)', self::TYPE, $context->filter->source ?? 'inlined'),
@@ -103,14 +103,14 @@ class CodefogTagsChoiceFilterElement extends AbstractFilterElement implements Ch
      * Builds the tag options of the single active Codefog tags relation.
      */
     public function getOptions(
-        TableCatalog $tables,
+        TableCatalog $catalog,
         ?string      $targetAlias,
         string       $listInfo = 'N/A',
         string       $filterInfo = 'N/A',
     ): ?array {
         $activeTagsAliases = \array_intersect_key(
             $this->joinsRegistry->all(),
-            \array_flip($tables->aliases()),
+            \array_flip($catalog->aliases()),
         );
 
         if (\count($activeTagsAliases) !== 1) {

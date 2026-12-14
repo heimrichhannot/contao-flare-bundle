@@ -24,16 +24,16 @@ readonly class TargetAliasCallback
 
     public function __invoke(FilterElementBuildDcaEvent $event): void
     {
-        if (!$tables = $event->context->getTableCatalog()) {
+        if (!$catalog = $event->context->getTableCatalog()) {
             return;
         }
 
         $event->builder
             ->field('targetAlias')
-            ->options(function () use ($tables): array {
+            ->options(function () use ($catalog): array {
                 $activeTagsAliases = \array_intersect_key(
                     $this->joinsRegistry->all(),
-                    \array_flip($tables->aliases()),
+                    \array_flip($catalog->aliases()),
                 );
 
                 $options = [];

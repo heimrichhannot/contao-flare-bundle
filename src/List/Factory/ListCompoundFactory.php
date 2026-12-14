@@ -50,7 +50,7 @@ final readonly class ListCompoundFactory
         $resolved = $this->listDriverResolver->resolve($driver);
         $config = $this->listOptionsResolver->resolve($resolved->driver, $config, $source);
         $dc = $this->resolveDataContainer($config, $resolved->driver, $resolved->type, $source);
-        $tables = $this->tableCatalogFactory->create($resolved->driver, $resolved->type, $dc, $config);
+        $catalog = $this->tableCatalogFactory->create($resolved->driver, $resolved->type, $dc, $config);
 
         return new ListCompound(
             driver: $resolved->driver,
@@ -59,7 +59,7 @@ final readonly class ListCompoundFactory
             filters: $filters,
             config: $config,
             source: $source,
-            tables: $tables,
+            catalog: $catalog,
         );
     }
 
@@ -94,7 +94,7 @@ final readonly class ListCompoundFactory
         $finalConfig = $this->listOptionsResolver->resolve($resolved->driver, $configBuilder->all(), $source);
 
         $dc = $this->resolveDataContainer($finalConfig, $resolved->driver, $resolved->type, $source);
-        $tables = $this->tableCatalogFactory->create($resolved->driver, $resolved->type, $dc, $finalConfig);
+        $catalog = $this->tableCatalogFactory->create($resolved->driver, $resolved->type, $dc, $finalConfig);
 
         return new ListCompound(
             driver: $resolved->driver,
@@ -103,7 +103,7 @@ final readonly class ListCompoundFactory
             filters: $filters,
             config: $finalConfig,
             source: $source,
-            tables: $tables,
+            catalog: $catalog,
         );
     }
 

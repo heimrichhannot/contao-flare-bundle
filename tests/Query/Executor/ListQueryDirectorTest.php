@@ -7,9 +7,12 @@ namespace HeimrichHannot\FlareBundle\Tests\Query\Executor;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\Expression\ExpressionBuilder;
 use HeimrichHannot\FlareBundle\Config\ComponentConfig;
+use HeimrichHannot\FlareBundle\DependencyInjection\Attribute\AsFilterElement;
 use HeimrichHannot\FlareBundle\Engine\Intent\AggregationIntent;
 use HeimrichHannot\FlareBundle\Engine\Intent\IntentInterface;
 use HeimrichHannot\FlareBundle\Engine\Intent\ValidationIntent;
+use HeimrichHannot\FlareBundle\Event\ModifyListQueryStructEvent;
+use HeimrichHannot\FlareBundle\Exception\AbortFilteringException;
 use HeimrichHannot\FlareBundle\Exception\FilterException;
 use HeimrichHannot\FlareBundle\Exception\UndefinedConfigKeyError;
 use HeimrichHannot\FlareBundle\Filter\ControlBinding;
@@ -32,8 +35,9 @@ use HeimrichHannot\FlareBundle\Query\Executor\ListQueryDirector;
 use HeimrichHannot\FlareBundle\Query\Factory\FilterQueryBuilderFactory;
 use HeimrichHannot\FlareBundle\Query\Factory\ListExecutionContextFactory;
 use HeimrichHannot\FlareBundle\Query\Factory\QueryBuilderFactory;
-use HeimrichHannot\FlareBundle\Query\FilterConditionsBuilder;
+use HeimrichHannot\FlareBundle\Query\FilterInvocation;
 use HeimrichHannot\FlareBundle\Query\ListQueryConfig;
+use HeimrichHannot\FlareBundle\Registry\FilterElementRegistry;
 use HeimrichHannot\FlareBundle\Tests\Filter\BuildsFilterEffectsTrait;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
@@ -95,10 +99,11 @@ final class ListQueryDirectorTest extends TestCase
             $this->filter($next, alias: 'next', value: new BoolValue(true)),
         ];
 
-        $builders = $this->invoke($filters, new ValidationIntent(), ['broken' => new BoolValue(true)]);
+        $invocations = $this->invoke($filters, new ValidationIntent(), ['broken' => new BoolValue(true)]);
 
         self::assertSame([true, false], $element->calledWithValue, 'Retried once without the value.');
-        self::assertCount(1, $builders, 'The config-bound predicate of the retry applies.');
+        self::assertCount(2, $invocations, 'One invocation per filter.');
+        self::assertCount(1, $invocations[0]->conditions, 'The config-bound predicate of the retry applies.');
         self::assertSame(1, $next->calls, 'The filters after it still run.');
         self::assertCount(1, $this->logs);
         self::assertSame('warning', $this->logs[0][0]);
@@ -208,6 +213,66 @@ final class ListQueryDirectorTest extends TestCase
         }
     }
 
+    public function testAStaleTargetFailsAControlledFilterAlsoOnTheRetry(): void
+    {
+        $element = new DirectorSpyElement();
+        $filter = $this->filter($element, control: new DirectorStubControl(), targetAlias: 'gone');
+
+        try
+        {
+            $this->invoke([$filter], new AggregationIntent(), ['f' => new BoolValue(true)], targeted: true);
+            self::fail('A stale target must fail the list.');
+        }
+        catch (FilterException $e)
+        {
+            self::assertSame('The target alias "gone" is not a table of this list.', $e->getPrevious()?->getMessage());
+        }
+
+        self::assertSame(0, $element->calls);
+        self::assertSame([], $this->logs, 'No warning: the value was not the cause.');
+    }
+
+    public function testAnAbortingFilterStillStopsTheInvocation(): void
+    {
+        $filters = [
+            $this->filter(new DirectorAbortingElement(), alias: 'aborting'),
+            $this->filter(new DirectorSpyElement(), alias: 'after'),
+        ];
+
+        $this->expectException(AbortFilteringException::class);
+
+        $this->invoke($filters, new AggregationIntent());
+    }
+
+    public function testTheQueryTakesTheConditionsPrefixedByFilterAndProposition(): void
+    {
+        $element = new DirectorTwoPredicatesElement();
+        $filters = [$this->filter(new DirectorSpyElement(), alias: 'first'), $this->filter($element, alias: 'second')];
+        $dispatcher = new EventDispatcher();
+        $queries = [];
+        $dispatcher->addListener(
+            ModifyListQueryStructEvent::class,
+            static function (ModifyListQueryStructEvent $event) use (&$queries): void {
+                $queries = $event->filterQueries;
+
+                // The query itself is not under test here: stop before it is built.
+                throw new AbortFilteringException();
+            },
+        );
+
+        $this->createDirector($dispatcher)->createQueryBuilder(new ListQueryConfig(
+            list: $this->list($filters),
+            intent: new AggregationIntent(),
+            filterValues: [],
+        ));
+
+        self::assertCount(2, $queries);
+        self::assertSame(['_2_1_val', '_2_2_val'], [
+            \array_key_first($queries[0]->getParams()),
+            \array_key_first($queries[1]->getParams()),
+        ]);
+    }
+
     public function testAbortedFilterStillYieldsNoQuery(): void
     {
         $filter = $this->filter(new DirectorAbortingElement(), control: new DirectorStubControl());
@@ -224,12 +289,17 @@ final class ListQueryDirectorTest extends TestCase
     /**
      * @param list<FilterCompound> $filters
      * @param array<string, ?ValueInterface> $filterValues
+     * @param bool $targeted Whether the test element type honours the filter's target alias.
      *
-     * @return FilterConditionsBuilder[]
+     * @return list<FilterInvocation>
      */
-    private function invoke(array $filters, IntentInterface $intent, array $filterValues = []): array
-    {
-        return $this->createDirector()->invokeFilters(new ListQueryConfig(
+    private function invoke(
+        array           $filters,
+        IntentInterface $intent,
+        array           $filterValues = [],
+        bool            $targeted = false,
+    ): array {
+        return $this->createDirector(targeted: $targeted)->invokeFilters(new ListQueryConfig(
             list: $this->list($filters),
             intent: $intent,
             filterValues: $filterValues,
@@ -242,12 +312,14 @@ final class ListQueryDirectorTest extends TestCase
         ?FilterControlInterface $control = null,
         ?ValueInterface         $value = null,
         ?string                 $source = null,
+        ?string                 $targetAlias = null,
     ): FilterCompound {
         return new FilterCompound(
             element: new ElementBinding($element, 'test_element', new ComponentConfig([]), BoolValue::class),
             alias: $alias,
             control: $control !== null ? new ControlBinding($control, $control::class, new ComponentConfig([])) : null,
             value: $value,
+            targetAlias: $targetAlias,
             source: $source,
         );
     }
@@ -272,12 +344,21 @@ final class ListQueryDirectorTest extends TestCase
         return new ListCompound(driver: $driver, type: 'test_list', dc: 'tl_test', filters: $keyed);
     }
 
-    private function createDirector(): ListQueryDirector
+    private function targetedRegistry(): FilterElementRegistry
+    {
+        $registry = new FilterElementRegistry();
+        $attribute = new AsFilterElement(type: 'test_element', isTargeted: true);
+
+        return $registry->add(new DirectorSpyElement(), $attribute, 'test_element');
+    }
+
+    private function createDirector(?EventDispatcher $dispatcher = null, bool $targeted = false): ListQueryDirector
     {
         $connection = $this->createMock(Connection::class);
         $connection->method('quoteIdentifier')->willReturnArgument(0);
         $connection->method('createExpressionBuilder')->willReturn(new ExpressionBuilder($connection));
-        $dispatcher = new EventDispatcher();
+        $dispatcher ??= new EventDispatcher();
+        $registry = $targeted ? $this->targetedRegistry() : null;
 
         $logs = &$this->logs;
         $logger = new class ($logs) extends AbstractLogger {
@@ -292,7 +373,7 @@ final class ListQueryDirectorTest extends TestCase
         return new ListQueryDirector(
             eventDispatcher: $dispatcher,
             filterInvoker: new FilterInvoker(
-                $this->createFilterEffectFactory(),
+                $this->createFilterEffectFactory($registry),
                 new FilterQueryBuilderFactory($connection),
             ),
             listExecutionContextFactory: new ListExecutionContextFactory($dispatcher),
@@ -351,6 +432,21 @@ class DirectorValueRejectingElement implements FilterElementInterface
         }
 
         $builder->addPredicate(BooleanPredicate::class, ['field' => 'published', 'value' => true]);
+    }
+}
+
+/**
+ * Contributes two predicate calls.
+ */
+class DirectorTwoPredicatesElement implements FilterElementInterface
+{
+    public function buildEffect(
+        FilterEffectBuilderInterface $builder,
+        ElementContext               $context,
+        ?ValueInterface              $value,
+    ): void {
+        $builder->addPredicate(BooleanPredicate::class, ['field' => 'published', 'value' => true]);
+        $builder->addPredicate(BooleanPredicate::class, ['field' => 'featured', 'value' => true]);
     }
 }
 

@@ -368,7 +368,9 @@ final class FilterInspector implements ResetInterface
 
     /**
      * Builds the filter's conditions with its default value: the fixed value without a control, none with one (with
-     * a control, the list retries without the value). An abort ("matches nothing") is no issue.
+     * a control, the list retries without the value). An abort ("matches nothing") is no issue. A filter that cannot
+     * be built, whose conditions cannot be built, or that targets a table the list does not have (a stale target
+     * alias) is broken.
      *
      * @return array{FilterIssueKind, string}|null
      */

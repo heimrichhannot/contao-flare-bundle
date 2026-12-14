@@ -6,6 +6,7 @@ namespace HeimrichHannot\FlareBundle\EventListener\QueryStructModifier;
 
 use Doctrine\DBAL\Connection;
 use HeimrichHannot\FlareBundle\Event\ModifyListQueryStructEvent;
+use HeimrichHannot\FlareBundle\Query\ColumnToken;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 #[AsEventListener(priority: 470)]
@@ -34,7 +35,13 @@ readonly class ConditionsModifierListener
                 continue;
             }
 
-            $conditions[] = $sql;
+            // Glue until the compile step takes over: the quoted identifier the column() calls returned before.
+            $conditions[] = ColumnToken::replace(
+                $sql,
+                fn (string $alias, string $column): string => $this->connection->quoteIdentifier(
+                    $alias . '.' . $column,
+                ),
+            );
 
             foreach ($query->getParams() as $k => $v) {
                 $parameters[$k] = $v;

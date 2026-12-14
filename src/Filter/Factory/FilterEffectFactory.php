@@ -40,4 +40,15 @@ final readonly class FilterEffectFactory
 
         return $effectBuilder->build();
     }
+
+    /**
+     * The alias of the table the filter's predicates target unless a predicate names its own: the v0.1 targeting
+     * stopgap, to be redesigned before the v0.2 release: do not extend.
+     *
+     * @internal The invoker checks a filter's effective target against the list's catalog.
+     */
+    public function resolveTargetAlias(ElementContext $context): string
+    {
+        return $this->filterEffectBuilderFactory->resolveTargetAlias($context);
+    }
 }

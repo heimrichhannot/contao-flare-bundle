@@ -1,0 +1,4 @@
+tl_page:
+  old: {title: Old}
+tl_layout:
+  main: {name: Main}

@@ -1,0 +1,2 @@
+tl_page:
+  contact: {title: Contact, pid: '@page:home'}

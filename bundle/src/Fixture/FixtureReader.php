@@ -10,6 +10,13 @@ use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 
 /**
+ * @phpstan-type MergedRecord array{
+ *     id: ?int,
+ *     values: array<string, mixed>,
+ *     versions: array<string, array<string, mixed>>,
+ *     source: string
+ * }
+ *
  * Reads the YAML fixtures into a Dataset of neutral records; references stay unresolved strings.
  */
 final class FixtureReader
@@ -48,7 +55,7 @@ final class FixtureReader
             $this->notices[] = 'fixtures/custom/export is in use';
         }
 
-        /** @var array<string, array<string, array{id: ?int, values: array<string, mixed>, versions: array<string, array<string, mixed>>, source: string}>> $merged */
+        /** @var array<string, array<string, MergedRecord>> $merged */
         $merged = [];
 
         foreach ($this->yamlFiles($defaultDir) as $file) {
@@ -86,7 +93,7 @@ final class FixtureReader
     }
 
     /**
-     * @param array<string, array<string, array{id: ?int, values: array<string, mixed>, versions: array<string, array<string, mixed>>, source: string}>> $merged
+     * @param array<string, array<string, MergedRecord>> $merged
      * @param list<string> $skipTables Tables whose records of this file are dropped
      */
     private function load(string $file, string $root, array &$merged, array $skipTables): void
@@ -143,10 +150,17 @@ final class FixtureReader
     }
 
     /**
-     * @param array<string, array<string, array{id: ?int, values: array<string, mixed>, versions: array<string, array<string, mixed>>, source: string}>> $merged
+     * @param array<string, array<string, MergedRecord>> $merged
      * @param array<string|int, mixed> $columns
      */
-    private function merge(array &$merged, string $table, string $name, array $columns, string $source, string $file): void
+    private function merge(
+        array &$merged,
+        string $table,
+        string $name,
+        array $columns,
+        string $source,
+        string $file,
+    ): void
     {
         $id = null;
         $versions = [];

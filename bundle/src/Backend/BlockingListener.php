@@ -16,7 +16,6 @@ use Symfony\Component\HttpFoundation\RequestStack;
 final class BlockingListener
 {
     private ?Instance $instance = null;
-    private bool $bannerAdded = false;
 
     /** @param list<string> $syncedTables */
     public function __construct(
@@ -39,10 +38,7 @@ final class BlockingListener
             $GLOBALS['BE_MOD'] = BlockingRules::leadModules($GLOBALS['BE_MOD'] ?? []);
         }
 
-        if (!$this->bannerAdded) {
-            $this->bannerAdded = true;
-            Banner::add($instance, (string) \getenv('SANDBOX_LEAD'));
-        }
+        Banner::add($instance);
     }
 
     // Late, so DCA extensions of other bundles (e.g. Flare's palettes) are in place already.
@@ -60,13 +56,14 @@ final class BlockingListener
             $this->removeContentTypes(BlockingRules::typesWithFileFields($dca));
         }
 
-        $GLOBALS['TL_DCA'][$table] = BlockingRules::forDca($dca, $instance->isLead, \in_array($table, $this->syncedTables, true));
+        $isSynced = \in_array($table, $this->syncedTables, true);
+        $GLOBALS['TL_DCA'][$table] = BlockingRules::forDca($dca, $instance->isLead, $isSynced);
     }
 
     /** @param list<string> $types */
     private function removeContentTypes(array $types): void
     {
-        foreach ($GLOBALS['TL_CTE'] ?? [] as $group => $elements) {
+        foreach (\array_keys($GLOBALS['TL_CTE'] ?? []) as $group) {
             foreach ($types as $type) {
                 unset($GLOBALS['TL_CTE'][$group][$type]);
             }

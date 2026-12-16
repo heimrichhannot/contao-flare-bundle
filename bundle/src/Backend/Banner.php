@@ -9,16 +9,16 @@ use HeimrichHannot\FlareSandbox\Instance;
 
 final class Banner
 {
-    public static function text(Instance $instance, string $leadName): string
+    public static function text(Instance $instance): string
     {
         return $instance->isLead
             ? \sprintf('Lead sandbox (Contao %s): changes reach the other instances on save.', $instance->versionKey())
-            : \sprintf('Mirror of %s — edit in the lead\'s backend.', $leadName);
+            : \sprintf('Mirror of %s — edit in the lead\'s backend.', $instance->lead);
     }
 
     /** Message::generate() collapses identical messages, so a repeated call never shows the banner twice. */
-    public static function add(Instance $instance, string $leadName): void
+    public static function add(Instance $instance): void
     {
-        Message::addInfo(self::text($instance, $leadName));
+        Message::addInfo(self::text($instance));
     }
 }

@@ -15,7 +15,8 @@ final class BlockingRulesTest extends TestCase
             'config' => ['dataContainer' => 'Table'],
             'palettes' => [
                 '__selector__' => ['addImage', 'addEnclosure', 'source'],
-                'default' => '{title_legend},headline,alias;{image_legend},addImage;{enclosure_legend},addEnclosure;{source_legend},source',
+                'default' => '{title_legend},headline,alias;{image_legend},addImage;'
+                    . '{enclosure_legend},addEnclosure;{source_legend},source',
                 'image' => '{title_legend},name;{source_legend},singleSRC,size',
             ],
             'subpalettes' => [
@@ -85,7 +86,11 @@ final class BlockingRulesTest extends TestCase
     {
         $this->assertSame(['image'], BlockingRules::typesWithFileFields($this->newsDca()));
 
-        $beMod = ['content' => ['article' => [], 'form' => []], 'accounts' => ['user' => []], 'design' => ['themes' => [], 'flare' => []]];
+        $beMod = [
+            'content' => ['article' => [], 'form' => []],
+            'accounts' => ['user' => []],
+            'design' => ['themes' => [], 'flare' => []],
+        ];
         $this->assertSame(
             ['content' => ['article' => []], 'design' => ['flare' => []]],
             BlockingRules::leadModules($beMod),

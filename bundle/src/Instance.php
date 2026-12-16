@@ -12,6 +12,8 @@ final readonly class Instance
         public string $name,
         public string $contaoVersion,
         public bool $isLead,
+        /** the lead's instance name (SANDBOX_LEAD) */
+        public string $lead = '',
     ) {}
 
     /**
@@ -27,7 +29,9 @@ final readonly class Instance
         $contaoVersion ??= InstalledVersions::getVersion('contao/core-bundle')
             ?? throw new \RuntimeException('contao/core-bundle is not installed.');
 
-        return new self($name, $contaoVersion, \getenv('SANDBOX_LEAD') === $name);
+        $lead = (string) \getenv('SANDBOX_LEAD');
+
+        return new self($name, $contaoVersion, $lead === $name, $lead);
     }
 
     /** `major.minor` of the Contao version, e.g. `5.7`. */

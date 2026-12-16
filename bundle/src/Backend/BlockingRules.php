@@ -12,7 +12,11 @@ namespace HeimrichHannot\FlareSandbox\Backend;
 final class BlockingRules
 {
     /** Backend modules the lead keeps, by key and independent of their group (5.x moved modules between groups). */
-    public const LEAD_MODULES = ['page', 'article', 'news', 'calendar', 'flare', 'maintenance', 'log', 'undo'];
+    public const LEAD_MODULES = [
+        'page', 'article', 'news', 'calendar', 'flare', 'maintenance', 'log', 'undo',
+        // the user's own account, linked from the header (no content, nothing to sync)
+        'login', 'security', 'favorites', 'jobs',
+    ];
 
     /** Palette selectors that only switch file fields on. */
     public const FILE_SELECTORS = ['addImage', 'addEnclosure', 'useImage', 'overwriteMeta'];
@@ -149,7 +153,10 @@ final class BlockingRules
 
         foreach (\explode(';', $palette) as $group) {
             $tokens = \explode(',', $group);
-            $kept = \array_values(\array_filter($tokens, static fn (string $t): bool => !\in_array(\trim($t), $names, true)));
+            $kept = \array_values(\array_filter(
+                $tokens,
+                static fn (string $t): bool => !\in_array(\trim($t), $names, true),
+            ));
             $hadFields = self::fieldNames($group) !== [];
 
             if ($hadFields && self::fieldNames(\implode(',', $kept)) === []) {
@@ -187,7 +194,8 @@ final class BlockingRules
 
             $dca['list'][$kind] = \array_filter(
                 $dca['list'][$kind],
-                static fn (mixed $operation, int|string $name): bool => $name === 'show' || self::isNavigation($operation),
+                static fn (mixed $operation, int|string $name): bool
+                    => $name === 'show' || self::isNavigation($operation),
                 ARRAY_FILTER_USE_BOTH,
             );
         }

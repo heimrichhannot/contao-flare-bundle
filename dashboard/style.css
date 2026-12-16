@@ -29,3 +29,5 @@ main > section[hidden] { display: none; }
 .badge.stale { background: #6a4fc4; }
 .badge.error { background: #c62828; }
 .badge.none { background: #d8d8dc; color: #555; }
+.code { padding: .1rem .4rem; border-radius: 3px; font: 12px ui-monospace, monospace; color: #fff; background: #c62828; }
+.code[hidden] { display: none; }

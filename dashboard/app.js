@@ -10,7 +10,23 @@ const BADGES = {
     none: 'no report',
 };
 
-const config = await (await fetch('config.json', { cache: 'no-store' })).json();
+let config;
+try {
+    const response = await fetch('config.json', { cache: 'no-store' });
+    if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+    }
+    config = await response.json();
+    if (!Array.isArray(config.instances) || typeof config.lead !== 'string') {
+        throw new Error('instances or lead missing');
+    }
+} catch (error) {
+    const message = document.createElement('p');
+    message.style.cssText = 'margin:2rem;padding:1rem;border:2px solid #c62828;color:#c62828;background:#fff';
+    message.textContent = `The dashboard's config.json could not be loaded (${error.message}). Run make up or make reset to write it.`;
+    document.body.prepend(message);
+    throw error;
+}
 const ids = config.instances.map((instance) => instance.id);
 const relay = createRelay(ids);
 const originOf = (id) => `${location.protocol}//${id}.${location.host}`;
@@ -53,10 +69,12 @@ for (const { id, label } of config.instances) {
     const preview = element('div', 'preview');
     const head = element('div', 'preview-head');
     const badge = element('span', 'badge none', BADGES.none);
+    const code = element('span', 'code');
+    code.hidden = true;
     const reload = element('button', '', 'reload');
     reload.type = 'button';
     reload.addEventListener('click', () => reloadFrame(id, { manual: true }));
-    head.append(element('strong', '', `${label}${id === config.lead ? ' (lead)' : ''}`), badge, reload);
+    head.append(element('strong', '', `${label}${id === config.lead ? ' (lead)' : ''}`), badge, code, reload);
 
     const wrapper = element('div', 'preview-frame');
     const iframe = element('iframe');
@@ -65,7 +83,7 @@ for (const { id, label } of config.instances) {
     preview.append(head, wrapper);
     els.previews.append(preview);
 
-    frames[id] = { preview, iframe, wrapper, badge };
+    frames[id] = { preview, iframe, wrapper, badge, code };
     lastPath[id] = null;
     staleReloads[id] = 0;
     staleTimers[id] = null;
@@ -85,7 +103,8 @@ function reloadFrame(id, { manual = false, path = null } = {}) {
         staleReloads[id] = 0;
     }
 
-    const target = path ?? lastPath[id] ?? relay.current() ?? '/';
+    // The frame's current target: an explicit path, the navigation in flight, the shared path, its last report.
+    const target = path ?? relay.pending(id) ?? relay.current() ?? lastPath[id] ?? '/';
     relay.reset(id);
     relay.expect(id, target);
     frames[id].wrapper.classList.remove('pending');
@@ -108,11 +127,14 @@ function renderStatus() {
     const status = relay.status(typeof info?.generation === 'number' ? info.generation : null);
 
     for (const id of ids) {
-        const { badge, wrapper } = frames[id];
+        const { badge, wrapper, code } = frames[id];
         const state = status[id] ?? 'none';
         const detail = relay.info(id);
         badge.className = `badge ${state}`;
         badge.textContent = BADGES[state] + (state === 'warnings' ? ` (${detail.warnings})` : '');
+        // Display only: an HTTP error page is not a fifth status.
+        code.hidden = !(detail && detail.status >= 400);
+        code.textContent = detail ? String(detail.status) : '';
         badge.title = state === 'error' ? detail.error : detail ? `generation ${detail.generation}` : '';
 
         // A frame that reported and is behind is reloaded (up to 3 times, 1 s apart) before it is shown.
@@ -163,6 +185,7 @@ window.addEventListener('message', (event) => {
             generation: message.generation,
             error: message.error,
             warnings: message.warnings,
+            status: message.status,
         });
         for (const navigation of navigations) {
             goTo(navigation.instance, navigation.path);

@@ -42,7 +42,7 @@ final class FrameScriptListenerTest extends TestCase
 
         $this->assertStringContainsString(
             '<script src="/bundles/flaresandbox/frame.js" data-instance="contao53" data-generation="7"'
-            . ' data-error="tl_news: broken &quot;value&quot;" data-warnings="2"'
+            . ' data-error="tl_news: broken &quot;value&quot;" data-warnings="2" data-status="200"'
             . ' data-dashboard-origin="http://flare-sandbox.localhost:8090" defer></script>' . "\n</body>",
             $html,
         );
@@ -104,6 +104,20 @@ final class FrameScriptListenerTest extends TestCase
         });
         $this->assertSame($streamed, $this->dispatch($request, $streamed));
         $this->assertFalse($streamed->getContent());
+    }
+
+    public function testARedirectStaysUntouched(): void
+    {
+        $response = new Response(self::PAGE, 302, ['Location' => '/elsewhere']);
+
+        $this->assertSame(self::PAGE, $this->dispatch($this->request('/news'), $response)->getContent());
+    }
+
+    public function testTheStatusCodeIsReported(): void
+    {
+        $html = (string) $this->dispatch($this->request('/news'), new Response(self::PAGE, 500))->getContent();
+
+        $this->assertStringContainsString('data-status="500"', $html);
     }
 
     public function testASubRequestStaysUntouched(): void

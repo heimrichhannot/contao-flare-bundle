@@ -7,16 +7,20 @@
 // other report is the user navigating in a frame: it becomes `current` and the frames that differ are told.
 
 const SCROLL_TOLERANCE = 0.005;
+// A navigation that got no answer for this long (the page never reported) no longer swallows the frame's next report.
+const PENDING_TTL_MS = 5000;
 
 /**
  * @param {string[]} instances the instance ids, e.g. ['contao413', 'contao53', 'contao57']
+ * @param {{now?: () => number, pendingTtl?: number}} [options]
  */
-export function createRelay(instances) {
+export function createRelay(instances, { now = Date.now, pendingTtl = PENDING_TTL_MS } = {}) {
     let current = null;
     // Per instance: the last reported path, the navigation sent and not yet answered, the path this frame's redirect
     // of `current` ended at, the scroll ratio sent and not yet answered, the last page report's details.
     const reported = {};
     const sent = {};
+    const sentAt = {};
     const redirected = {};
     const scrollSent = {};
     const details = {};
@@ -24,9 +28,24 @@ export function createRelay(instances) {
     for (const id of instances) {
         reported[id] = null;
         sent[id] = null;
+        sentAt[id] = 0;
         redirected[id] = null;
         scrollSent[id] = null;
         details[id] = null;
+    }
+
+    /** The navigation sent to a frame and not answered yet; null when none or when it went unanswered too long. */
+    function pending(id) {
+        if (sent[id] !== null && now() - sentAt[id] > pendingTtl) {
+            sent[id] = null;
+        }
+
+        return sent[id];
+    }
+
+    function expect(id, path) {
+        sent[id] = path;
+        sentAt[id] = now();
     }
 
     function drive(path, except) {
@@ -38,8 +57,8 @@ export function createRelay(instances) {
         const navigations = [];
         for (const id of instances) {
             // Where the frame is or is going: an unanswered navigation counts as already there.
-            if (id !== except && (sent[id] ?? reported[id]) !== path) {
-                sent[id] = path;
+            if (id !== except && (pending(id) ?? reported[id]) !== path) {
+                expect(id, path);
                 navigations.push({ instance: id, path });
             }
         }
@@ -53,16 +72,16 @@ export function createRelay(instances) {
 
         /**
          * A frame reported its page.
-         * @param {{generation?: number|null, error?: string, warnings?: number}} [info]
+         * @param {{generation?: number|null, error?: string, warnings?: number, status?: number}} [info]
          * @returns {{instance: string, path: string}[]} the navigations to send
          */
         onPage(instance, path, info = {}) {
-            const previous = reported[instance];
             reported[instance] = path;
             details[instance] = {
                 generation: info.generation ?? null,
                 error: info.error ?? '',
                 warnings: info.warnings ?? 0,
+                status: info.status ?? 0,
             };
 
             if (current === null) {
@@ -77,7 +96,7 @@ export function createRelay(instances) {
                 return [];
             }
 
-            if (sent[instance] !== null) {
+            if (pending(instance) !== null) {
                 // The answer to a navigation we sent: the path we asked for, or where the instance redirected it.
                 if (path !== sent[instance]) {
                     redirected[instance] = path;
@@ -99,9 +118,10 @@ export function createRelay(instances) {
         },
 
         /** The dashboard loads a frame at this path itself (not by a message): its next report answers that. */
-        expect(instance, path) {
-            sent[instance] = path;
-        },
+        expect,
+
+        /** The navigation sent to a frame and not answered yet, null when none. */
+        pending,
 
         /** A frame was (re)loaded: it has not reported yet. Its redirect knowledge stays valid. */
         reset(instance) {

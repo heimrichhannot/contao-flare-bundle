@@ -98,10 +98,10 @@ test('testAnErrorIsFlagged', () => {
 
 test('testWarningsAreShown', () => {
     const relay = createRelay(IDS);
-    relay.onPage('contao413', '/', { generation: 4, warnings: 2 });
+    relay.onPage('contao413', '/', { generation: 4, warnings: 2, status: 200 });
 
     assert.deepEqual(relay.status(4), { contao413: 'warnings' });
-    assert.deepEqual(relay.info('contao413'), { generation: 4, error: '', warnings: 2 });
+    assert.deepEqual(relay.info('contao413'), { generation: 4, error: '', warnings: 2, status: 200 });
 });
 
 test('testAFrameWithoutAReportHasNoStatus', () => {
@@ -148,4 +148,30 @@ test('testTheFirstReportAfterAnExpectationSetsCurrent', () => {
     }
 
     assert.equal(relay.onPage('contao413', '/news').length, 2);
+});
+
+test('testAnUnansweredNavigationDoesNotSwallowTheNextOwnReport', () => {
+    let time = 0;
+    const relay = createRelay(IDS, { now: () => time, pendingTtl: 5000 });
+    for (const id of IDS) {
+        relay.onPage(id, '/');
+    }
+    relay.onPage('contao413', '/news/a');
+    // contao53 never answers (a page without the script, or a lost message).
+    relay.onPage('contao57', '/news/a');
+
+    time = 6000;
+    assert.equal(relay.pending('contao53'), null);
+    assert.deepEqual(relay.onPage('contao53', '/events'), [
+        { instance: 'contao413', path: '/events' },
+        { instance: 'contao57', path: '/events' },
+    ]);
+});
+
+test('testTheStatusCodeIsKeptInTheInfo', () => {
+    const relay = createRelay(IDS);
+    relay.onPage('contao413', '/news', { generation: 1, status: 500 });
+
+    assert.equal(relay.info('contao413').status, 500);
+    assert.deepEqual(relay.status(1), { contao413: 'ok' });
 });

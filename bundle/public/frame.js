@@ -18,13 +18,23 @@
         return range > 0 ? window.scrollY / range : 0;
     };
 
-    send({
+    const reportPage = () => send({
         type: 'flare-sandbox:page',
         path: location.pathname + location.search + location.hash,
         generation: Number(script.dataset.generation),
         error: script.dataset.error,
         warnings: Number(script.dataset.warnings),
+        status: Number(script.dataset.status),
         title: document.title,
+    });
+
+    reportPage();
+    // A same-document hash navigation and a back/forward restore (bfcache) are navigations, too.
+    window.addEventListener('hashchange', reportPage);
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
+            reportPage();
+        }
     });
 
     // A scroll the dashboard asked for is not reported back (the dashboard guards against the echo, too).
@@ -69,7 +79,8 @@
         } else if (message.type === 'flare-sandbox:scroll' && typeof message.ratio === 'number') {
             const range = document.documentElement.scrollHeight - window.innerHeight;
             applied = message.ratio;
-            window.scrollTo(window.scrollX, message.ratio * Math.max(0, range));
+            // Instant: a smooth-scrolling page would report (and relay) every intermediate position.
+            window.scrollTo({ left: window.scrollX, top: message.ratio * Math.max(0, range), behavior: 'instant' });
         }
     });
 })();

@@ -16,7 +16,7 @@ use Symfony\Component\HttpKernel\Event\ResponseEvent;
  * path, scroll position and sync state. Error pages count as well (the dev exception page is a response of the main
  * request): the previews must follow navigation there, too.
  *
- * Untouched: sub-requests, everything outside the frontend scope (the backend, `/_sandbox/*`, profiler), responses that
+ * Untouched: sub-requests, redirects, everything outside the frontend scope (the backend, `/_sandbox/*`, profiler), responses that
  * are not HTML or have no `</body>`.
  */
 final class FrameScriptListener
@@ -32,7 +32,7 @@ final class FrameScriptListener
         $request = $event->getRequest();
         $response = $event->getResponse();
 
-        if (!$event->isMainRequest() || !$this->isFrontendPage($request) || !$this->isHtml($response)) {
+        if (!$event->isMainRequest() || !$this->isFrontendPage($request) || $response->isRedirection() || !$this->isHtml($response)) {
             return;
         }
 
@@ -43,7 +43,7 @@ final class FrameScriptListener
             return;
         }
 
-        $response->setContent(substr($content, 0, $position) . $this->tag($request) . substr($content, $position));
+        $response->setContent(substr($content, 0, $position) . $this->tag($request, $response) . substr($content, $position));
 
         if ($response->headers->has('Content-Length')) {
             $response->headers->set('Content-Length', (string) strlen((string) $response->getContent()));
@@ -68,7 +68,7 @@ final class FrameScriptListener
         return '' === $type || str_starts_with($type, 'text/html');
     }
 
-    private function tag(Request $request): string
+    private function tag(Request $request, Response $response): string
     {
         try {
             $generation = $this->state->get('generation') ?? '0';
@@ -88,6 +88,7 @@ final class FrameScriptListener
             'data-generation' => $generation,
             'data-error' => $error,
             'data-warnings' => (string) $warnings,
+            'data-status' => (string) $response->getStatusCode(),
             'data-dashboard-origin' => $this->dashboardOrigin($request),
         ];
 

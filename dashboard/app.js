@@ -112,9 +112,12 @@ function reloadFrame(id, { manual = false, path = null } = {}) {
     renderStatus();
 }
 
-/** A navigation or reload command: a frame that reported has the script and follows, any other is reloaded. */
+/**
+ * A navigation or reload command: a frame that reported has the script and follows; any other is reloaded, and so is
+ * one with a navigation in flight (its new document has no script yet, so a message to it would be lost).
+ */
 function goTo(id, path) {
-    if (relay.info(id) === null) {
+    if (relay.info(id) === null || relay.pending(id) !== null) {
         reloadFrame(id, { path });
         return;
     }

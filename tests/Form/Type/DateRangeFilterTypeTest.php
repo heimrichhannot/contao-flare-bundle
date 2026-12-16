@@ -49,7 +49,9 @@ final class DateRangeFilterTypeTest extends TestCase
             \date_default_timezone_set('America/Nuuk');
             $to = $this->submit('', '2026-03-28')->get('to');
             static::assertSame('2026-03-28', $to->getViewData());
-            static::assertSame('2026-03-28 22:59:59-02:00', $to->getData()->format('Y-m-d H:i:sP'));
+            // The final hour is skipped under current Nuuk rules, but exists in older timezone databases.
+            $nextDay = new \DateTimeImmutable('2026-03-29 00:00:00');
+            static::assertSame($nextDay->getTimestamp() - 1, $to->getData()->getTimestamp());
         }
         finally
         {

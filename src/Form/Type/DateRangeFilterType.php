@@ -7,6 +7,8 @@ namespace HeimrichHannot\FlareBundle\Form\Type;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Callback;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
@@ -53,6 +55,20 @@ class DateRangeFilterType extends AbstractType
                 'max' => $toMax,
             ]),
         ]);
+
+        $builder->get('to')->addEventListener(FormEvents::SUBMIT, static function (FormEvent $event): void {
+            $date = $event->getData();
+            if (!$date instanceof \DateTimeInterface) {
+                return;
+            }
+
+            // The final hour can repeat or be skipped. Use the second before the next local day.
+            $endOfDay = \DateTime::createFromInterface($date);
+            $endOfDay->modify('tomorrow');
+            $endOfDay->setTimestamp($endOfDay->getTimestamp() - 1);
+
+            $event->setData($endOfDay);
+        });
     }
 
     public function configureOptions(OptionsResolver $resolver): void

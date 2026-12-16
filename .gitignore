@@ -1,0 +1,5 @@
+/.env
+/fixtures/custom/
+/build/
+/bundle/vendor/
+/node_modules/

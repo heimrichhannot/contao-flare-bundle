@@ -46,6 +46,23 @@ services:
       timeout: 5s
       retries: 30
 
+  # PHP 8.2 CLI for the bundle's tests (make test): `docker compose run --rm tools ...`; not started by `up`.
+  tools:
+    profiles: ["tools"]
+    build:
+      context: ./docker/frankenphp
+      args:
+        PHP_VERSION: ${PHP_VERSION_CONTAO413}
+        HOST_UID: ${HOST_UID:-1000}
+        HOST_GID: ${HOST_GID:-1000}
+    image: flare-sandbox-php:${PHP_VERSION_CONTAO413}
+    entrypoint: []
+    working_dir: /sandbox-bundle
+    volumes:
+      - ./bundle:/sandbox-bundle
+      - tools-vendor:/sandbox-bundle/vendor
+      - composer-cache:/composer
+
   contao413:
     <<: *instance
     build:
@@ -126,6 +143,7 @@ services:
 
 volumes:
   db-data:
+  tools-vendor:
   composer-cache:
   contao413-vendor:
   contao413-var:

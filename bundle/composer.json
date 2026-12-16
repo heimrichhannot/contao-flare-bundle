@@ -3,9 +3,24 @@
     "description": "Dev-only sync and fixture bundle for the Flare sandboxes",
     "type": "contao-bundle",
     "license": "proprietary",
+    "require": {
+        "php": "^8.2",
+        "symfony/yaml": "^5.4 || ^6.0 || ^7.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9.6"
+    },
     "autoload": {
         "psr-4": {
             "HeimrichHannot\\FlareSandbox\\": "src/"
         }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "HeimrichHannot\\FlareSandbox\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "contao-manager-plugin": "HeimrichHannot\\FlareSandbox\\ContaoManager\\Plugin"
     }
 }

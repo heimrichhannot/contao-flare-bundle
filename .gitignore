@@ -9,3 +9,5 @@
 !/instances/*/composer.json
 !/instances/*/config/
 !/instances/*/.env.local.dist
+/bundle/composer.lock
+/bundle/.phpunit.result.cache

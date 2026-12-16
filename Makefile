@@ -8,8 +8,13 @@ up: ## Build the images and start the stack
 down: ## Stop the stack (databases and volumes are kept)
 	$(COMPOSE) down
 
+test: ## Run the sandbox bundle's PHPUnit tests (PHP 8.2, in the tools container)
+	$(COMPOSE) run --rm --build tools composer install --no-interaction --no-progress --prefer-dist
+	$(COMPOSE) run --rm tools vendor/bin/phpunit
+# JS tests (node --test in a node container) are added with the dashboard script, Task 10.
+
 reset: ## Rebuild every instance to an empty Contao
 	@bin/reset
 
-migrate export test:
+migrate export:
 	@echo "make $@: not yet implemented"

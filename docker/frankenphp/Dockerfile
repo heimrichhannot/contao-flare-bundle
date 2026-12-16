@@ -20,8 +20,8 @@ RUN (getent group ${HOST_GID} >/dev/null || groupadd -g ${HOST_GID} sandbox) \
 
 ENV COMPOSER_HOME=/composer
 # Named volumes copy the ownership of these image paths, so create them owned by the host user.
-RUN mkdir -p /composer /app/vendor /app/var \
-    && chown -R ${HOST_UID}:${HOST_GID} /composer /app
+RUN mkdir -p /composer /app/vendor /app/var /sandbox-bundle/vendor \
+    && chown -R ${HOST_UID}:${HOST_GID} /composer /app /sandbox-bundle
 ENV COMPOSER_MEMORY_LIMIT=-1
 ENV GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0=*
 

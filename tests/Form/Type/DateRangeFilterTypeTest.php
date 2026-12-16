@@ -23,10 +23,10 @@ final class DateRangeFilterTypeTest extends TestCase
             foreach (['2026-03-29' => '+02:00', '2026-10-25' => '+01:00'] as $day => $offset)
             {
                 $form = $this->submit($day, $day);
-                $this->assertTrue($form->isValid());
-                $this->assertSame($day . ' 00:00:00', $form->get('from')->getData()->format('Y-m-d H:i:s'));
-                $this->assertSame($day . ' 23:59:59' . $offset, $form->get('to')->getData()->format('Y-m-d H:i:sP'));
-                $this->assertSame($day, $form->get('to')->getViewData());
+                static::assertTrue($form->isValid());
+                static::assertSame($day . ' 00:00:00', $form->get('from')->getData()->format('Y-m-d H:i:s'));
+                static::assertSame($day . ' 23:59:59' . $offset, $form->get('to')->getData()->format('Y-m-d H:i:sP'));
+                static::assertSame($day, $form->get('to')->getViewData());
             }
         }
         finally
@@ -42,12 +42,14 @@ final class DateRangeFilterTypeTest extends TestCase
         try
         {
             \date_default_timezone_set('America/Santiago');
-            $to = $this->submit('', '2026-04-04')->get('to')->getData();
-            $this->assertSame('2026-04-04 23:59:59-04:00', $to->format('Y-m-d H:i:sP'));
+            $to = $this->submit('', '2026-04-04')->get('to');
+            static::assertSame('2026-04-04', $to->getViewData());
+            static::assertSame('2026-04-04 23:59:59-04:00', $to->getData()->format('Y-m-d H:i:sP'));
 
             \date_default_timezone_set('America/Nuuk');
-            $to = $this->submit('', '2026-03-28')->get('to')->getData();
-            $this->assertSame('2026-03-28 22:59:59-02:00', $to->format('Y-m-d H:i:sP'));
+            $to = $this->submit('', '2026-03-28')->get('to');
+            static::assertSame('2026-03-28', $to->getViewData());
+            static::assertSame('2026-03-28 22:59:59-02:00', $to->getData()->format('Y-m-d H:i:sP'));
         }
         finally
         {
@@ -57,9 +59,9 @@ final class DateRangeFilterTypeTest extends TestCase
 
     public function testOpenAndInvalidRanges(): void
     {
-        $this->assertNull($this->submit('2026-12-19', '')->get('to')->getData());
-        $this->assertFalse($this->submit('2026-12-20', '2026-12-19')->isValid());
-        $this->assertFalse($this->submit('', 'invalid')->isValid());
+        static::assertNull($this->submit('2026-12-19', '')->get('to')->getData());
+        static::assertFalse($this->submit('2026-12-20', '2026-12-19')->isValid());
+        static::assertFalse($this->submit('', 'invalid')->isValid());
     }
 
     private function submit(string $from, string $to): FormInterface

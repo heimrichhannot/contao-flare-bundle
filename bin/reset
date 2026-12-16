@@ -1,12 +1,30 @@
 #!/usr/bin/env bash
 # Rebuild every instance from the YAML fixtures: fresh database, composer install/update, migrate, admin user,
-# sandbox:load, smoke checks. Needs the stack running (make up). Stops on the first failing command.
+# sandbox:load, checks. Needs the stack running (make up).
+# Hard checks stop the reset (any failing command, the fixture load, the backend login and asset, a pending migration).
+# Flare page checks (frontend pages, news titles, reader) never stop it: they run on every instance and end in a
+# summary, so a Flare bug on one version shows instead of being hidden; they do not change the exit code.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
 
 compose() { docker compose "$@"; }
+
+flare_failures=()
+
+# flare_check <instance> <path> [<text>...]: a Flare page check; a failure is recorded for the summary, not fatal.
+flare_check() {
+    local instance=$1 path=$2 output code missing text args=()
+    shift 2
+    for text in "$@"; do args+=(--contains "$text"); done
+    if ! output=$(bin/smoke "${args[@]}" "$instance" "$path" 2>&1); then
+        code=$(head -n1 <<<"$output" | cut -d" " -f1)
+        missing=$(grep -E '^    missing: ' <<<"$output" | sed 's/^    missing: //' | paste -sd, - | sed 's/,/, /g' || true)
+        flare_failures+=("$instance $path → $code${missing:+ (missing: $missing)}")
+    fi
+    echo "$output"
+}
 
 for instance in $SANDBOX_INSTANCES; do
     echo "==> $instance: database"
@@ -32,7 +50,11 @@ for instance in $SANDBOX_INSTANCES; do
 
     echo "==> $instance: cache, migrate, admin user"
     compose exec -T "$instance" bash -euo pipefail -c '
-        rm -rf var/cache/*
+        # The running server writes the cache concurrently, so a plain rm can hit "Directory not empty": move the
+        # cache aside atomically (same volume), then delete it; a leftover is deleted by the next reset.
+        if [ -d var/cache ]; then mv var/cache "var/cache-old-$(date +%s%N)"; fi
+        mkdir -p var/cache
+        rm -rf var/cache-old-* 2>/dev/null || echo "note: an old cache dir is left in var/ (deleted next reset)"
         # Contao 4.13 sends every backend request to the install tool until the license is accepted.
         if [ -d vendor/contao/installation-bundle ]; then
             mkdir -p system/config
@@ -73,10 +95,23 @@ foreach ($pending as $item) {
 exit([] === $pending ? 0 : 1);
 PHP
 
-    echo "==> $instance: smoke (login page, backend asset, frontend pages, the four visible news, a reader)"
-    bin/smoke "$instance" /contao/login /assets/mootools/js/mootools.min.js / /events
-    bin/smoke --contains "Sandbox news one" --contains "Sandbox news two" --contains "Sandbox news three" \
-        --contains "Sandbox news four" "$instance" /news
-    bin/smoke --contains "Sandbox news one" "$instance" /news-reader/news-1
+    echo "==> $instance: backend smoke (login page and the backend's mootools asset)"
+    bin/smoke "$instance" /contao/login /assets/mootools/js/mootools.min.js
+
+    echo "==> $instance: Flare page checks (not fatal, summary at the end)"
+    flare_check "$instance" /
+    flare_check "$instance" /news "Sandbox news one" "Sandbox news two" "Sandbox news three" "Sandbox news four"
+    flare_check "$instance" /events
+    flare_check "$instance" /news-reader/news-1 "Sandbox news one"
 done
+
+echo
+if [ ${#flare_failures[@]} -eq 0 ]; then
+    echo "FLARE PAGE CHECKS: all passed"
+else
+    for failure in "${flare_failures[@]}"; do
+        instance=${failure%% *}
+        echo "FLARE PAGE CHECKS: $failure (see: docker compose exec $instance sh -c 'tail -n 50 var/logs/*.log')"
+    done
+fi
 echo "reset complete"

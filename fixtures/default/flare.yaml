@@ -66,10 +66,6 @@ tl_content:
     flare_listId: '@list:news'
     flare_itemsPerPage: 10
     sorting: 128
-    # Contao 4.13: Flare's paginator template uses Contao 5's `add` Twig tag, a syntax error on 4.13 even behind its
-    # contao5 check; list_only leaves out the pagination (and the filter form) so the list renders.
-    _versions:
-      '4.13': {customTpl: content_element/flare_listview/list_only}
   news-reader:
     pid: '@article:news-reader'
     type: flare_reader
@@ -82,7 +78,3 @@ tl_content:
     flare_listId: '@list:events'
     flare_itemsPerPage: 10
     sorting: 128
-    # Contao 4.13: Flare's paginator template uses Contao 5's `add` Twig tag, a syntax error on 4.13 even behind its
-    # contao5 check; list_only leaves out the pagination (and the filter form) so the list renders.
-    _versions:
-      '4.13': {customTpl: content_element/flare_listview/list_only}

@@ -24,6 +24,9 @@
     function stripOwnParams(searchParams, form) {
         const fieldNames = Array.from(form.querySelectorAll(QUERY_FIELD_SELECTOR)).map((field) => field.name);
 
+        // Submitting or resetting a filter starts its own list on page one.
+        searchParams.delete(form.dataset.flarePageParam || `${form.name}_page`);
+
         // Collect first, then delete -- searchParams must not be mutated while iterating its keys
         const keysToDelete = [];
         for (const key of searchParams.keys()) {

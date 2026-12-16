@@ -19,6 +19,13 @@ readonly class PaginatorFactory
         private UrlGeneratorInterface $urlGenerator,
     ) {}
 
+    public function resolvePageParam(string $formName, ?string $pageParam): string
+    {
+        $param = $this->sanitizePageParam($pageParam ?: $formName);
+
+        return $param === $formName ? $param . '_page' : $param;
+    }
+
     public function create(PaginatorConfig $config, ?string $pageParam = null, ?Request $request = null): Paginator
     {
         $request ??= $this->requestStack->getCurrentRequest();

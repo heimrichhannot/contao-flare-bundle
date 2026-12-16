@@ -7,10 +7,12 @@ namespace HeimrichHannot\FlareBundle\Form\Factory;
 use Contao\PageModel;
 use HeimrichHannot\FlareBundle\Contract\FilterElement\FormTypeOptionsContract;
 use HeimrichHannot\FlareBundle\Engine\Context\Interface\FormContextInterface;
+use HeimrichHannot\FlareBundle\Engine\Context\Interface\PaginatedContextInterface;
 use HeimrichHannot\FlareBundle\Event\FilterElementFormTypeOptionsEvent;
 use HeimrichHannot\FlareBundle\Event\FilterFormBuildEvent;
 use HeimrichHannot\FlareBundle\Event\FilterFormChildOptionsEvent;
 use HeimrichHannot\FlareBundle\Exception\FlareException;
+use HeimrichHannot\FlareBundle\Paginator\Factory\PaginatorFactory;
 use HeimrichHannot\FlareBundle\Registry\FilterElementRegistry;
 use HeimrichHannot\FlareBundle\Specification\FilterDefinition;
 use HeimrichHannot\FlareBundle\Specification\ListSpecification;
@@ -26,6 +28,7 @@ readonly class FilterFormFactory
         private EventDispatcherInterface $eventDispatcher,
         private FilterElementRegistry    $filterElementRegistry,
         private FormFactoryInterface     $formFactory,
+        private ?PaginatorFactory        $paginatorFactory = null,
     ) {}
 
     /**
@@ -44,6 +47,13 @@ readonly class FilterFormFactory
                 'data-flare-form' => 'keep-query',
             ],
         ];
+
+        if ($context instanceof PaginatedContextInterface && $this->paginatorFactory) {
+            $formOptions['attr']['data-flare-page-param'] = $this->paginatorFactory->resolvePageParam(
+                $name,
+                $context->getPaginatorQueryParameter(),
+            );
+        }
 
         if ($action = $this->resolveFormAction($context)) {
             $formOptions['action'] = $action;

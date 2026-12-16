@@ -2,6 +2,11 @@
 
 COMPOSE = docker compose
 
+# The container user matches the host user (file ownership of the bind mounts); compose reads these from the
+# environment, so they are not committed in .env. Set HOST_UID/HOST_GID to override.
+export HOST_UID ?= $(shell id -u)
+export HOST_GID ?= $(shell id -g)
+
 up: ## Build the images and start the stack
 	@'$(CURDIR)/bin/dashboard-config'
 	$(COMPOSE) up -d --build
@@ -14,7 +19,7 @@ test: ## Run the bundle's PHPUnit tests (PHP 8.2, in the tools container) and th
 	$(COMPOSE) run --rm tools vendor/bin/phpunit
 	docker run --rm -v '$(CURDIR)/dashboard:/d' -w /d node:22-alpine node --test
 
-reset: ## Rebuild every instance to an empty Contao
+reset: ## Rebuild every instance from the YAML fixtures (database, Composer, migrate, load, checks, sync)
 	@bin/reset
 
 export: ## Export the lead's synced tables to fixtures/custom/export (it then replaces fixtures/default for them)

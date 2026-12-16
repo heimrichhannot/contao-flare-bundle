@@ -4,6 +4,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# The container user is the host user (compose reads these from the environment, not from .env).
+export HOST_UID=${HOST_UID:-$(id -u)} HOST_GID=${HOST_GID:-$(id -g)}
 set -a; . ./.env; set +a
 
 instances=

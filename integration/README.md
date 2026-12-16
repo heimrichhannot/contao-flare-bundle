@@ -37,6 +37,8 @@ sandbox: ## Flare sandbox: make sandbox {setup,remove,up,down,migrate,reset,expo
 				echo "Directory $(SANDBOX_DIR) does not exist. Nothing to remove."; \
 				exit 0; \
 			fi; \
+			echo "Stopping the stack..."; \
+			$(MAKE) -C $(SANDBOX_DIR) down || echo "Could not stop the stack; continuing."; \
 			echo "Safely removing the git worktree..."; \
 			git worktree remove $(SANDBOX_DIR) && echo "Worktree removed successfully."; \
 			;; \

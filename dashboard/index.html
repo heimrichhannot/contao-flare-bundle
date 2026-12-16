@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flare sandbox</title>
+<style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style>
+</head>
+<body>
+<iframe id="lead"></iframe>
+<script>
+// Spike (Task 3): the lead's backend inside a frame of the dashboard host; Task 10 rewrites this page.
+document.getElementById('lead').src = 'http://contao57.' + location.host + '/contao';
+</script>
+</body>
+</html>

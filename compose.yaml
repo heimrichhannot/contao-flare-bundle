@@ -25,6 +25,13 @@ services:
       - ./proxy/traefik.yaml:/etc/traefik/traefik.yaml:ro
       - ./proxy/dynamic.yaml:/etc/traefik/dynamic.yaml:ro
 
+  dashboard:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy file-server --root /srv --listen :80
+    volumes:
+      - ./dashboard:/srv:ro
+
   db:
     image: mariadb:10.11
     restart: unless-stopped

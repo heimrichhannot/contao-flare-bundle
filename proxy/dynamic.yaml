@@ -6,6 +6,10 @@ http:
           X-Frame-Options: ""
           Content-Security-Policy: ""
   routers:
+    dashboard:
+      rule: Host(`flare-sandbox.localhost`)
+      entryPoints: [web]
+      service: dashboard
     contao413:
       rule: Host(`contao413.flare-sandbox.localhost`)
       entryPoints: [web]
@@ -22,6 +26,9 @@ http:
       middlewares: [frameable]
       service: contao57
   services:
+    dashboard:
+      loadBalancer:
+        servers: [{url: http://dashboard:80}]
     contao413:
       loadBalancer:
         servers: [{url: http://contao413:80}]

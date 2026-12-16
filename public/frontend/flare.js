@@ -47,6 +47,9 @@
             }
         }
 
+        // Also remove stale page values supplied by hidden fields in custom templates.
+        url.searchParams.delete(form.dataset.flarePageParam || `${form.name}_page`);
+
         return url;
     }
 

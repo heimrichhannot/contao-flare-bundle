@@ -4,7 +4,7 @@
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Three local Contao instances (4.13, 5.3, 5.7) with the developer's Flare working copy, rebuilt from YAML by
-`make sandbox reset`, mirrored from one lead backend on every save, and compared side by side in a dashboard.
+`make sandbox reset` (for now through `integration/sandbox.mk`), mirrored from one lead backend on every save, and compared side by side in a dashboard.
 
 **Architecture:** A Compose stack (Traefik, MariaDB, one FrankenPHP container per Contao version, a static
 dashboard) on the orphan branch `sandbox/main`, checked out at `dev/sandbox/`. A dev-only Symfony bundle installed in
@@ -39,13 +39,14 @@ Contao managed edition 4.13/5.3/5.7, Symfony 5.4–7, Doctrine DBAL 3/4, Symfony
   column exists, never exported; a second `contao:migrate` after reset has nothing to do.
 - Export target `fixtures/custom/export/`, overwritten whole; while it exists it replaces `fixtures/default/` for the
   synced tables only, and reset prints that it is in use.
-- Make: on the bundle's branch `make sandbox {setup,remove,up,down,migrate,reset,export}`; on `sandbox/main` the
+- Make: `integration/sandbox.mk` offers `make sandbox {setup,remove,up,down,migrate,reset,export}` (run for now as
+  `make -f dev/sandbox/integration/sandbox.mk sandbox <cmd>` from the bundle's root); `dev/sandbox/Makefile` has the
   same subcommands as targets plus `test`. Unknown subcommand or missing worktree → usage.
 - Dashboard preview widths: 390 (default), 360, 414, 768 px.
-- Nothing in the bundle's `src/` changes for the sandbox. Bundle-branch changes: `Makefile`, `.gitignore`,
-  `AGENTS.md` only; the spec and this plan live on `sandbox/main` under `superpowers/`.
-- Branches: bundle-side work on a branch from `v0.2` (name chosen at execution); sandbox work on the orphan
-  `sandbox/main` (created, holding the spec and this plan). Commit
+- **No change to the bundle's branches**: do not modify `v0.2`, create no branch from it, open no PR. The
+  bundle-side additions (make target, `.gitignore` line, `AGENTS.md` note) live in `integration/` on `sandbox/main`
+  until the user moves them. The spec and this plan live on `sandbox/main` under `superpowers/`.
+- Branch: all work on the orphan `sandbox/main` (exists, pushed, checked out at `dev/sandbox/`). Commit
   messages follow the repo (no `Co-Authored-By` trailer); never push without being asked.
 - PHP in `bundle/`: `declare(strict_types=1);`, PER style, 120 chars, namespace `HeimrichHannot\FlareSandbox\`, must
   run on PHP 8.2 with Symfony 5.4 and on PHP 8.4 with Symfony 7.
@@ -67,32 +68,41 @@ Contao managed edition 4.13/5.3/5.7, Symfony 5.4–7, Doctrine DBAL 3/4, Symfony
 
 ---
 
-### Task 1: Bundle-side make entry point and the orphan branch
+### Task 1: The make entry point, kept in `integration/`
 
-**Files:**
-- Modify: `Makefile`, `.gitignore`, `AGENTS.md` (on the bundle branch)
-- Create on the orphan branch: `dev/sandbox/README.md` (stub: one line pointing at the spec), `dev/sandbox/Makefile`
-  (stub targets that print "not yet implemented"), `dev/sandbox/.gitignore`
+**Files (all on `sandbox/main`, in `dev/sandbox/`):**
+- Create: `integration/sandbox.mk`, `integration/README.md`, `README.md` (stub: what this is, link to the spec, the
+  manual setup), `Makefile` (stub targets that print "not yet implemented"), `.gitignore`
+- The bundle's `Makefile`, `.gitignore` and `AGENTS.md` stay untouched.
 
 **Interfaces:**
-- Produces: `make sandbox <cmd>`; for every `<cmd>` except `setup`/`remove`: `$(MAKE) -C dev/sandbox <cmd>`.
+- Produces: `make -f dev/sandbox/integration/sandbox.mk sandbox <cmd>` from the bundle's root (later `make sandbox
+  <cmd>` once included); for every `<cmd>` except `setup`/`remove`: `$(MAKE) -C dev/sandbox <cmd>`.
 
-- [ ] **Step 1: Branch** — create the bundle branch from `v0.2`.
-- [ ] **Step 2: Worktree** — `sandbox/main` already exists (with `superpowers/`); check it out at `dev/sandbox` if it
-  is not there yet; add the stubs; commit in `dev/sandbox`.
-- [ ] **Step 3: Makefile** — add `sandbox` to `.PHONY` and a `sandbox:` target: `SANDBOX_CMD = $(word 2,$(MAKECMDGOALS))`;
+- [ ] **Step 1: Worktree** — `sandbox/main` exists and is checked out at `dev/sandbox` with `/dev/sandbox/` in the
+  bundle's local `.git/info/exclude`; if not (fresh clone), `git worktree add dev/sandbox sandbox/main` and add the
+  exclude line.
+- [ ] **Step 2: `integration/sandbox.mk`** — paths relative to the bundle's root (the including Makefile's
+  directory); defines `.PHONY: sandbox` and a `sandbox:` target, `SANDBOX_CMD = $(word 2,$(MAKECMDGOALS))`, and a
+  `%:` catch-all (so the second goal does not run as its own target) only when used standalone —
+  `ifeq ($(words $(MAKEFILE_LIST)),1)` — since the bundle's `Makefile` already has one;
   - `setup`: fail if `dev/sandbox` exists; `git fetch origin` (ignore failure); `git worktree add dev/sandbox
     sandbox/main` (falls back to `origin/sandbox/main` when only the remote branch exists); print next steps.
   - `remove`: like `docs-remove` for `dev/sandbox`.
   - one of `up down migrate reset export`: `$(MAKE) -C dev/sandbox $(SANDBOX_CMD)`; missing `dev/sandbox` → print
     "run `make sandbox setup` first" and exit 1.
   - anything else or nothing → usage listing the seven subcommands, exit 1.
-  The existing `%:` catch-all keeps the second goal from running as its own target.
-- [ ] **Step 4: `.gitignore`** — add `/dev/sandbox/`. **`AGENTS.md`** — under Tooling, three lines: what the
-  sandbox is, `make sandbox setup`, link to `dev/sandbox/README.md`.
-- [ ] **Step 5: Verify** — `make sandbox` → usage, exit 1; `make sandbox foo` → usage; `make sandbox up` → stub
-  message from `dev/sandbox/Makefile`; `git status` in the bundle shows no `dev/sandbox` entries.
-- [ ] **Step 6: Commit** (bundle: `Makefile .gitignore AGENTS.md`; sandbox: stubs).
+- [ ] **Step 3: `integration/README.md`** — the later move into the bundle, ready to paste: the `sandbox` target
+  copied into the bundle's `Makefile` (recommended: then `make sandbox setup` works on a fresh clone, where the
+  worktree and so the `.mk` do not exist yet; an `-include` of the `.mk` would leave `setup` manual), the
+  `.gitignore` line `/dev/sandbox/`, and three lines for `AGENTS.md` (what the sandbox is, `make sandbox setup`, link
+  to `dev/sandbox/README.md`).
+- [ ] **Step 4: Verify** from the bundle's root — `make -f dev/sandbox/integration/sandbox.mk sandbox` → usage, exit
+  1; `… sandbox foo` → usage; `… sandbox up` → stub message from `dev/sandbox/Makefile`; additionally, in a scratch
+  copy of the bundle's `Makefile` (outside the repo) with the `sandbox` target pasted as the README says,
+  `make -f <copy> sandbox up` →
+  stub message and `make -f <copy> help` still works; `git -C <bundle root> status` is clean.
+- [ ] **Step 5: Commit** in `dev/sandbox`.
 
 ### Task 2: Stack — Traefik, MariaDB, three Contao instances, reset to an empty Contao
 
@@ -449,13 +459,13 @@ Throwaway check that decides one setting; keep only the outcome.
 **Files:**
 - Modify: `dev/sandbox/README.md`
 
-- [ ] **Step 1: README** — what it is; requirements; `make sandbox setup|up|reset|export|migrate|down|remove`; the
+- [ ] **Step 1: README** — what it is; requirements; the manual setup and the interim invocation
+  (`make -f dev/sandbox/integration/sandbox.mk sandbox up|reset|export|migrate|down|remove`); the
   URLs and login; the YAML syntax with one example per synced table plus theme/layout, references, `_id`,
   `_versions`, `_delete`, the merge rules, the export-replaces-defaults rule; adding a version (instance folder,
   `.env`, Traefik router, `VersionRules` class) and dropping one; known limits (no files, no integrations,
   references inside serialized layout modules not resolved, the spike's finding from Task 3).
-- [ ] **Step 2: End to end** on a clean clone under WSL2: `make sandbox setup && make sandbox up && make sandbox
-  reset` → dashboard works; Task 8 Step 4 and Task 10 Step 5 checks pass; `make sandbox down && make sandbox
-  remove` leaves `git status` clean.
-- [ ] **Step 3: Commit** (sandbox branch), then hand back: the bundle branch and the orphan
-  `sandbox/main`, neither pushed.
+- [ ] **Step 2: End to end** on a clean clone under WSL2: the manual setup, then `up` and `reset` through
+  `integration/sandbox.mk` → dashboard works; Task 8 Step 4 and Task 10 Step 5 checks pass; `down` and `remove`
+  leave the bundle's `git status` clean.
+- [ ] **Step 3: Commit** on `sandbox/main`, then hand back; not pushed unless asked, the bundle's branches untouched.

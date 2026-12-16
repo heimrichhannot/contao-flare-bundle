@@ -32,7 +32,8 @@ gets the same starting state and can add their own.
   - Syncing files (`tl_files`, images), users, themes, layouts, frontend modules or forms between instances.
   - Two-way sync, or editing in the non-lead backends.
   - Production-like setup (HTTPS, caching, mail).
-  - Anything in the bundle's `src/` written for the sandbox.
+  - Anything in the bundle's `src/` written for the sandbox; for now, any change to the bundle's branches at all
+    (user).
   - Flare's optional integrations (Codefog Tags, Terminal42 ChangeLanguage) in the first version (user); adding them
     later means a Composer dependency per instance, their tables in the synced set, and fixtures.
 - **Anti-goals** (a failure even if it technically works)
@@ -84,17 +85,29 @@ Decided by the user, in this order:
 ### Layout and branch
 
 - Orphan branch `sandbox/main`, checked out as a git worktree at `dev/sandbox/` *(path my call; the user confirmed
-  `dev/sandbox/` for the YAML)*. The bundle's repo gitignores `dev/sandbox/`.
-- On the bundle's branch only: one Makefile target `sandbox` with subcommands (user), using the Makefile's existing
-  `$(filter-out $@,$(MAKECMDGOALS))` + `%:` pattern: `make sandbox setup` / `remove` (worktree, modelled on
-  `docs-setup` / `docs-remove`), `make sandbox up` / `down` / `migrate`, and `reset` / `export` for what the
-  conversation called `reset-sandboxes` / `export-sandboxes` *(folding those two in my call, for one scheme)*.
-  Everything but `setup` delegates to `make -C dev/sandbox <subcommand>`; an unknown subcommand or a missing
-  worktree prints the usage. A short note in `AGENTS.md`.
+  `dev/sandbox/` for the YAML)*.
+- **Nothing on the bundle's branches changes for now** (user): no change to `v0.2`, no branch from it, no PR. The
+  bundle-side additions are first kept and tried on `sandbox/main`, to be moved into the bundle later in a separate
+  step the user starts:
+  - `integration/sandbox.mk`: one target `sandbox` with subcommands (user), using the bundle Makefile's
+    `$(filter-out $@,$(MAKECMDGOALS))` + `%:` pattern: `make sandbox setup` / `remove` (worktree, modelled on
+    `docs-setup` / `docs-remove`), `make sandbox up` / `down` / `migrate`, and `reset` / `export` for what the
+    conversation called `reset-sandboxes` / `export-sandboxes` *(folding those two in my call, for one scheme)*.
+    Everything but `setup`/`remove` delegates to `make -C dev/sandbox <subcommand>`; an unknown subcommand or a
+    missing worktree prints the usage. Written so that it can later be pasted into the bundle's `Makefile` unchanged
+    (pasted rather than included, so `make sandbox setup` works on a fresh clone without the worktree).
+  - `integration/README.md`: what moves into the bundle later — the `sandbox` target, `/dev/sandbox/` for the bundle's
+    `.gitignore`, and the short `AGENTS.md` note (text ready to paste).
+  - Until then *(my call)*: the worktree is set up by hand (`git worktree add dev/sandbox sandbox/main`, and
+    `/dev/sandbox/` in the local `.git/info/exclude`, as the README says), and the commands run from the bundle's root
+    as `make -f dev/sandbox/integration/sandbox.mk sandbox <subcommand>` — the same targets the bundle will offer as
+    `make sandbox <subcommand>`.
 - On `sandbox/main` *(structure my call)*:
 
   ```
   compose.yaml, .env (port, lead, PHP versions), Makefile
+  integration/            sandbox.mk + README.md: the bundle-side additions, kept here until moved into the bundle
+  superpowers/            this design and its plan
   proxy/                  Traefik static + dynamic config (file provider)
   dashboard/              index.html + plain JS, no build step
   instances/contao413/    composer.json (contao/managed-edition 4.13.*), config/

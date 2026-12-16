@@ -51,11 +51,3 @@ final class FilterFormPaginationTest extends TestCase
         }
     }
 }
-
-final readonly class CustomPaginatorFactory extends PaginatorFactory
-{
-    public function isPageParamValid(string $param): bool
-    {
-        return $param === 'p-2' || parent::isPageParamValid($param);
-    }
-}

@@ -121,7 +121,8 @@ final class YamlExporter
 
         if (is_string($value) && str_starts_with($value, '@')) {
             throw new \RuntimeException(sprintf(
-                'Cannot export %s "%s" column "%s": the value %s starts with "@", which the fixtures read as a reference.',
+                'Cannot export %s "%s" column "%s": the value %s starts with "@", '
+                    . 'which the fixtures read as a reference.',
                 $table,
                 $name,
                 $column,

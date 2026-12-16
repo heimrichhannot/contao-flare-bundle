@@ -91,7 +91,8 @@ final class Reader
                 continue;
             }
 
-            if (is_string($value) && in_array($schema->type($column), self::INTEGER_TYPES, true) && is_numeric($value)) {
+            $isInteger = in_array($schema->type($column), self::INTEGER_TYPES, true);
+            if (is_string($value) && $isInteger && is_numeric($value)) {
                 $value = (int) $value;
             }
 

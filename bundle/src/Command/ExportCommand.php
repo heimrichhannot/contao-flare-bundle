@@ -21,7 +21,10 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * Writes the lead's synced tables to `fixtures/custom/export/` as YAML, replacing that directory.
  */
-#[AsCommand(name: 'sandbox:export', description: 'Export the lead\'s synced tables to fixtures/custom/export (lead only)')]
+#[AsCommand(
+    name: 'sandbox:export',
+    description: 'Export the lead\'s synced tables to fixtures/custom/export (lead only)',
+)]
 final class ExportCommand extends Command
 {
     private const DEFAULT_DIR = '/fixtures/default';

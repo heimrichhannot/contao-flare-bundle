@@ -16,8 +16,8 @@ use Symfony\Component\HttpKernel\Event\ResponseEvent;
  * path, scroll position and sync state. Error pages count as well (the dev exception page is a response of the main
  * request): the previews must follow navigation there, too.
  *
- * Untouched: sub-requests, redirects, everything outside the frontend scope (the backend, `/_sandbox/*`, profiler), responses that
- * are not HTML or have no `</body>`.
+ * Untouched: sub-requests, redirects, everything outside the frontend scope (the backend, `/_sandbox/*`, profiler),
+ * responses that are not HTML or have no `</body>`.
  */
 final class FrameScriptListener
 {
@@ -32,7 +32,12 @@ final class FrameScriptListener
         $request = $event->getRequest();
         $response = $event->getResponse();
 
-        if (!$event->isMainRequest() || !$this->isFrontendPage($request) || $response->isRedirection() || !$this->isHtml($response)) {
+        if (
+            !$event->isMainRequest()
+            || !$this->isFrontendPage($request)
+            || $response->isRedirection()
+            || !$this->isHtml($response)
+        ) {
             return;
         }
 
@@ -43,7 +48,8 @@ final class FrameScriptListener
             return;
         }
 
-        $response->setContent(substr($content, 0, $position) . $this->tag($request, $response) . substr($content, $position));
+        $tag = $this->tag($request, $response);
+        $response->setContent(substr($content, 0, $position) . $tag . substr($content, $position));
 
         if ($response->headers->has('Content-Length')) {
             $response->headers->set('Content-Length', (string) strlen((string) $response->getContent()));
@@ -100,7 +106,10 @@ final class FrameScriptListener
         return sprintf("<script%s defer></script>\n", $html);
     }
 
-    /** The request's scheme, host without its first label (the instance id) and port: `http://flare-sandbox.localhost:8090`. */
+    /**
+     * The request's scheme, host without its first label (the instance id) and port:
+     * `http://flare-sandbox.localhost:8090`.
+     */
     private function dashboardOrigin(Request $request): string
     {
         $host = $request->getHttpHost();

@@ -52,7 +52,8 @@ final class FrameScriptListenerTest extends TestCase
 
     public function testAnErrorPageIsInjectedToo(): void
     {
-        $response = $this->dispatch($this->request('/news'), new Response(self::PAGE, 500, ['Content-Type' => 'text/html']));
+        $page = new Response(self::PAGE, 500, ['Content-Type' => 'text/html']);
+        $response = $this->dispatch($this->request('/news'), $page);
 
         $this->assertStringContainsString('frame.js', (string) $response->getContent());
     }
@@ -95,7 +96,8 @@ final class FrameScriptListenerTest extends TestCase
 
         $plain = new Response(self::PAGE, 200, ['Content-Type' => 'text/plain']);
         $this->assertSame(self::PAGE, $this->dispatch($request, $plain)->getContent());
-        $this->assertSame('<p>no body end</p>', $this->dispatch($request, new Response('<p>no body end</p>'))->getContent());
+        $response = $this->dispatch($request, new Response('<p>no body end</p>'));
+        $this->assertSame('<p>no body end</p>', $response->getContent());
         $json = new Response('{"a":"</body>"}', 200, ['Content-Type' => 'application/json']);
         $this->assertSame('{"a":"</body>"}', $this->dispatch($request, $json)->getContent());
 
@@ -122,7 +124,8 @@ final class FrameScriptListenerTest extends TestCase
 
     public function testASubRequestStaysUntouched(): void
     {
-        $response = $this->dispatch($this->request('/news'), new Response(self::PAGE), HttpKernelInterface::SUB_REQUEST);
+        $request = $this->request('/news');
+        $response = $this->dispatch($request, new Response(self::PAGE), HttpKernelInterface::SUB_REQUEST);
 
         $this->assertSame(self::PAGE, $response->getContent());
     }

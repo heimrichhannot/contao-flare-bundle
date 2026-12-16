@@ -152,7 +152,13 @@ final class YamlExporterTest extends TestCase
         $dca = new class implements DcaReferences {
             public function parentTable(string $table): ?string
             {
-                return ['tl_article' => 'tl_page', 'tl_news' => 'tl_news_archive', 'tl_flare_filter' => 'tl_flare_list'][$table] ?? null;
+                $parents = [
+                    'tl_article' => 'tl_page',
+                    'tl_news' => 'tl_news_archive',
+                    'tl_flare_filter' => 'tl_flare_list',
+                ];
+
+                return $parents[$table] ?? null;
             }
 
             public function columnTargets(string $table): array

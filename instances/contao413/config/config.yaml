@@ -1,2 +1,6 @@
 framework:
     secret: '%env(APP_SECRET)%'
+
+# Route by the root page's URL suffix and language settings like Contao 5, so every instance serves the same paths.
+contao:
+    legacy_routing: false

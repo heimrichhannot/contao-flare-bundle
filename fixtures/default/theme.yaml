@@ -1,0 +1,15 @@
+# One theme with one layout: a single main column that shows the articles.
+tl_theme:
+  sandbox:
+    name: Flare sandbox
+    author: Flare sandbox
+
+tl_layout:
+  main:
+    pid: '@theme:sandbox'
+    name: Main column
+    rows: 1rw
+    cols: 1cl
+    template: fe_page
+    modules:
+      - {mod: '0', col: main, enable: '1'}

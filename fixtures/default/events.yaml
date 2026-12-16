@@ -1,0 +1,45 @@
+# Four events: past, current (2020 to 2099), recurring (weekly since 2025, no end) and future.
+tl_calendar:
+  default:
+    title: Events
+
+tl_calendar_events:
+  past:
+    pid: '@calendar:default'
+    title: Sandbox event in the past
+    alias: event-past
+    startDate: 1583798400
+    endDate: 1583798400
+    startTime: 1583798400
+    endTime: 1583884799
+    published: true
+  current:
+    pid: '@calendar:default'
+    title: Sandbox event running now
+    alias: event-current
+    startDate: 1577836800
+    endDate: 4102358400
+    startTime: 1577836800
+    endTime: 4102444799
+    published: true
+  recurring:
+    pid: '@calendar:default'
+    title: Sandbox event every week
+    alias: event-recurring
+    startDate: 1736121600
+    startTime: 1736121600
+    endTime: 1736207999
+    recurring: true
+    repeatEach: {unit: weeks, value: 1}
+    recurrences: 0
+    repeatEnd: 4294967295
+    published: true
+  future:
+    pid: '@calendar:default'
+    title: Sandbox event in the future
+    alias: event-future
+    startDate: 4083955200
+    endDate: 4083955200
+    startTime: 4083955200
+    endTime: 4084041599
+    published: true

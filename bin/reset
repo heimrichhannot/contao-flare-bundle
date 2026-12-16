@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Rebuild every instance to an empty Contao: fresh database, composer install/update, migrate, admin user.
-# Needs the stack running (make up). Stops on the first failing command.
+# Rebuild every instance from the YAML fixtures: fresh database, composer install/update, migrate, admin user,
+# sandbox:load, smoke checks. Needs the stack running (make up). Stops on the first failing command.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -48,7 +48,35 @@ for instance in $SANDBOX_INSTANCES; do
         fi
     '
 
-    echo "==> $instance: smoke (login page and the backend's mootools asset)"
-    bin/smoke "$instance" /contao/login /assets/mootools/js/mootools.min.js
+    echo "==> $instance: load the fixtures"
+    compose exec -T "$instance" php vendor/bin/contao-console sandbox:load --no-interaction
+
+    echo "==> $instance: nothing left to migrate (deletes ignored)"
+    pending=$(compose exec -T "$instance" php vendor/bin/contao-console contao:migrate --dry-run --no-interaction \
+        --format=ndjson)
+    compose exec -T -e PENDING="$pending" "$instance" php <<'PHP'
+<?php
+// The dry run's ndjson: pending migrations, schema commands (DROPs aside) and errors fail the reset.
+$pending = [];
+foreach (preg_split('/\R/', getenv('PENDING'), -1, PREG_SPLIT_NO_EMPTY) as $line) {
+    $item = json_decode($line, true, 512, JSON_THROW_ON_ERROR);
+    $pending = [...$pending, ...match ($item['type']) {
+        'migration-pending' => $item['names'],
+        'schema-pending' => array_filter($item['commands'], fn ($c) => !preg_match('/\bDROP\b/i', $c)),
+        'error' => [$item['message']],
+        default => [],
+    }];
+}
+foreach ($pending as $item) {
+    fwrite(STDERR, "pending: $item\n");
+}
+exit([] === $pending ? 0 : 1);
+PHP
+
+    echo "==> $instance: smoke (login page, backend asset, frontend pages, the four visible news, a reader)"
+    bin/smoke "$instance" /contao/login /assets/mootools/js/mootools.min.js / /events
+    bin/smoke --contains "Sandbox news one" --contains "Sandbox news two" --contains "Sandbox news three" \
+        --contains "Sandbox news four" "$instance" /news
+    bin/smoke --contains "Sandbox news one" "$instance" /news-reader/news-1
 done
 echo "reset complete"

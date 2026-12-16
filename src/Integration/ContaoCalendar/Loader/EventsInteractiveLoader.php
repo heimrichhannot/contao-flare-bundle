@@ -7,6 +7,7 @@ namespace HeimrichHannot\FlareBundle\Integration\ContaoCalendar\Loader;
 use HeimrichHannot\FlareBundle\Engine\Context\Interface\PaginatedContextInterface;
 use HeimrichHannot\FlareBundle\Engine\Loader\InteractiveLoaderConfig;
 use HeimrichHannot\FlareBundle\Engine\Loader\InteractiveLoaderInterface;
+use HeimrichHannot\FlareBundle\Integration\ContaoCalendar\EventOccurrenceWindow;
 use HeimrichHannot\FlareBundle\Integration\ContaoCalendar\GroupsEntriesTrait;
 use HeimrichHannot\FlareBundle\Query\Executor\ListQueryDirector;
 use HeimrichHannot\FlareBundle\Query\ListQueryConfig;
@@ -22,6 +23,7 @@ readonly class EventsInteractiveLoader implements InteractiveLoaderInterface
 
     public function fetchEntries(): array
     {
+        $window = $this->config->list->noSpan ? new EventOccurrenceWindow() : null;
         $queryConfig = new ListQueryConfig(
             list: $this->config->list,
             context: $this->config->context,
@@ -31,6 +33,7 @@ readonly class EventsInteractiveLoader implements InteractiveLoaderInterface
         $allEntriesConfig = $queryConfig->with(
             attributes: [
                 ...$queryConfig->attributes,
+                EventOccurrenceWindow::class => $window,
                 'ContaoCalendar_doNotPaginate' => true,
             ],
         );
@@ -45,7 +48,7 @@ readonly class EventsInteractiveLoader implements InteractiveLoaderInterface
         $entries = $result->fetchAllAssociative();
         $result->free();
 
-        $byDate = $this->groupListEntries($entries, $queryConfig);
+        $byDate = $this->groupListEntries($entries, $window);
 
         $paginatorConfig = $queryConfig->context instanceof PaginatedContextInterface
             ? $queryConfig->context->getPaginatorConfig()

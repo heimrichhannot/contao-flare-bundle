@@ -54,6 +54,7 @@ readonly class FilterExecutor
                 list: $list,
                 context: $context,
                 value: $options->filterValues[$key] ?? null,
+                attributes: $options->attributes,
             );
 
             if (!$filterQueryBuilder = $this->invokeFilter($invocation)) {

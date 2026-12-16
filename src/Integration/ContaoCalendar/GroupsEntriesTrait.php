@@ -6,34 +6,15 @@ namespace HeimrichHannot\FlareBundle\Integration\ContaoCalendar;
 
 use Contao\StringUtil;
 use HeimrichHannot\FlareBundle\Exception\FlareException;
-use HeimrichHannot\FlareBundle\FilterElement\CalendarCurrentElement;
-use HeimrichHannot\FlareBundle\Query\ListQueryConfig;
 use HeimrichHannot\FlareBundle\Util\DateTimeHelper;
 
 trait GroupsEntriesTrait
 {
     /** @throws FlareException */
-    private function groupListEntries(array $entries, ListQueryConfig $config): array
+    private function groupListEntries(array $entries, ?EventOccurrenceWindow $window): array
     {
-        if (!$config->list->noSpan) {
+        if (!$window) {
             return $this->groupEntriesByDate($entries);
-        }
-
-        // SQL matches the entire series. Check each start and end against the same calendar bounds.
-        $earliestStart = 0;
-        $earliestEnd = 0;
-        $latestStart = DateTimeHelper::maxTimestamp();
-        foreach ($config->list->getFilters()->all() as $key => $filter) {
-            if ($filter->getType() !== CalendarCurrentElement::TYPE) {
-                continue;
-            }
-
-            [$from, $to] = CalendarCurrentElement::resolveRange($filter, $config->filterValues[$key] ?? null);
-            $latestStart = \min($latestStart, $to);
-            $earliestEnd = \max($earliestEnd, $from);
-            if (!$filter->hasExtendedEvents) {
-                $earliestStart = \max($earliestStart, $from);
-            }
         }
 
         $byDate = [];
@@ -45,22 +26,25 @@ trait GroupsEntriesTrait
             }
 
             // The query already matched the only occurrence of a non-recurring event.
-            if (empty($entry['recurring'])) {
+            if (!($entry['recurring'] ?? false)) {
                 $byDate[$start->format('Y-m-d')][] = $entry;
                 continue;
             }
 
-            $interval = $this->getRepeatInterval($entry);
             $repeats = (int) ($entry['recurrences'] ?? 0);
-            $repeatEnd = (int) ($entry['repeatEnd'] ?? 0);
-            $last = \min($latestStart, \max($start->getTimestamp(), $repeatEnd));
+            $interval = ($entry['repeatEnd'] ?? 0) ? $this->getRepeatInterval($entry) : null;
 
-            for ($i = 0; $start->getTimestamp() <= $last; ++$i) {
-                if ($start->getTimestamp() >= $earliestStart && $end->getTimestamp() >= $earliestEnd) {
+            // Contao applies each interval in turn. On short months this can go past repeatEnd.
+            for ($i = 0; $start->getTimestamp() <= $window->latestStart(); ++$i) {
+                if ($window->includes($start->getTimestamp(), $end->getTimestamp())) {
                     $byDate[$start->format('Y-m-d')][] = $entry;
+
+                    // Like Contao, show only the next matching occurrence for an unbounded series and range.
+                    if ($repeats === 0 && $window->latestStart() === DateTimeHelper::maxTimestamp()) {
+                        break;
+                    }
                 }
 
-                // Contao's repeatEnd is the end of the last occurrence, not its start.
                 if (!$interval || ($repeats > 0 && $i >= $repeats)) {
                     break;
                 }

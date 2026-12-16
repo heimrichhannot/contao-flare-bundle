@@ -10,6 +10,7 @@ use HeimrichHannot\FlareBundle\Engine\Context\AggregationContext;
 use HeimrichHannot\FlareBundle\Engine\Context\InteractiveContext;
 use HeimrichHannot\FlareBundle\Engine\Loader\AggregationLoaderConfig;
 use HeimrichHannot\FlareBundle\Engine\Loader\InteractiveLoaderConfig;
+use HeimrichHannot\FlareBundle\Event\FilterElementInvokingEvent;
 use HeimrichHannot\FlareBundle\Event\ModifyListQueryStructEvent;
 use HeimrichHannot\FlareBundle\EventListener\QueryStructModifier\ConditionsModifierListener;
 use HeimrichHannot\FlareBundle\EventListener\QueryStructModifier\PageModifierListener;
@@ -44,6 +45,7 @@ use Symfony\Component\Validator\Validation;
 final class EventsNoSpanTest extends TestCase
 {
     private Connection $db;
+    private EventDispatcher $dispatcher;
     private ListQueryDirector $director;
     private ListSpecification $list;
 
@@ -56,6 +58,7 @@ final class EventsNoSpanTest extends TestCase
         )');
 
         $dispatcher = new EventDispatcher();
+        $this->dispatcher = $dispatcher;
         foreach ([
             new SelectModifierListener($this->db),
             new ConditionsModifierListener($this->db),
@@ -221,6 +224,68 @@ final class EventsNoSpanTest extends TestCase
         static::assertSame(1, $this->total($values));
         static::assertSame(['2026-12-27'], $this->pageDates(1, $values));
         static::assertSame([], $this->pageDates(2, $values));
+    }
+
+    public function testMonthlyOccurrencesUseTheCountAcrossShorterMonths(): void
+    {
+        $this->list->noSpan = true;
+        $this->db->update('tl_calendar_events', [
+            'startTime' => $this->timestamp('2026-01-31'),
+            'endTime' => $this->timestamp('2026-01-31'),
+            'recurring' => 1,
+            'recurrences' => 2,
+            'repeatEach' => \serialize(['value' => 1, 'unit' => 'months']),
+            'repeatEnd' => $this->timestamp('2026-03-31'),
+        ], ['id' => 1]);
+
+        static::assertSame(3, $this->total());
+        static::assertSame(['2026-03-03'], $this->pageDates(2));
+        static::assertSame(['2026-04-03'], $this->pageDates(3));
+
+        $filter = new FilterDefinition(CalendarCurrentElement::TYPE, true);
+        $filter->startAt = '2026-04-03 ' . DateTimeHelper::getTimeZone()->getName();
+        $filter->stopAt = $filter->startAt;
+        $this->list->getFilters()->add($filter);
+        static::assertSame(1, $this->total());
+        static::assertSame(['2026-04-03'], $this->pageDates(1));
+    }
+
+    public function testSkippedCalendarFilterDoesNotRestrictOccurrences(): void
+    {
+        $this->list->noSpan = true;
+        $this->db->update('tl_calendar_events', [
+            'recurring' => 1,
+            'recurrences' => 1,
+            'repeatEach' => \serialize(['value' => 1, 'unit' => 'weeks']),
+            'repeatEnd' => $this->timestamp('2026-12-29'),
+        ], ['id' => 1]);
+        $filter = new FilterDefinition(CalendarCurrentElement::TYPE, true);
+        $filter->startAt = '2027-01-01';
+        $this->list->getFilters()->add($filter);
+        $this->dispatcher->addListener(FilterElementInvokingEvent::class, static function (FilterElementInvokingEvent $event): void {
+            $event->setShouldInvoke(false);
+        });
+
+        static::assertSame(2, $this->total());
+        static::assertSame(['2026-12-27'], $this->pageDates(2));
+    }
+
+    public function testOpenEndedWindowShowsTheFirstMatchingInfiniteOccurrence(): void
+    {
+        $this->list->noSpan = true;
+        $this->db->update('tl_calendar_events', [
+            'recurring' => 1,
+            'recurrences' => 0,
+            'repeatEach' => \serialize(['value' => 1, 'unit' => 'weeks']),
+            'repeatEnd' => DateTimeHelper::maxTimestamp(),
+        ], ['id' => 1]);
+        $filter = new FilterDefinition(CalendarCurrentElement::TYPE, true);
+        $filter->startAt = '2026-12-28 ' . DateTimeHelper::getTimeZone()->getName();
+        $filter->hasExtendedEvents = true;
+        $this->list->getFilters()->add($filter);
+
+        static::assertSame(1, $this->total());
+        static::assertSame(['2026-12-27'], $this->pageDates(1));
     }
 
     private function timestamp(string $day): int

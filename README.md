@@ -66,7 +66,7 @@ Each filter element type specifies its own configuration options. The following 
 
 ### Multi-day events
 
-Event lists normally show and count each day of a multi-day event separately. Enable **Show multi-day events only once** (`noSpan`) on the list to show each occurrence once, grouped by its original start date. Each recurrence still counts separately.
+Event lists normally show and count each day of a multi-day event separately. Enable **Show multi-day events only once** (`noSpan`) on the list to show each occurrence once, grouped by its original start date. Each recurrence in the selected window counts separately. For an unlimited series without an upper date bound, the list shows the first matching occurrence, as in Contao.
 
 To include events that started before the selected period and are still running, enable **Extend events** on the calendar filter (`flare_calendar_current`). A date range filter on the start date alone will exclude those events.
 

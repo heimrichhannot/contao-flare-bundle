@@ -51,10 +51,6 @@ Requires **Contao ^4.13 or ^5.0** and **PHP ^8.2**.
 6. Profit!
 
 
-### Pagination in custom filter templates
-
-Submitting or resetting a GET filter with `data-flare-form="keep-query"` returns its list to page one. When overriding the form tag, preserve the Symfony form attributes, including `data-flare-page-param` for custom page parameter names. Without that attribute the script uses the form name followed by `_page`.
-
 ### Filter Configuration
 
 Each filter element type specifies its own configuration options. The following options are available for all filter types:

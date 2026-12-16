@@ -26,12 +26,23 @@ final class FilterFormPaginationTest extends TestCase
 {
     public function testCustomPageParameterValidationIsPreserved(): void
     {
-        $factory = new CustomPaginatorFactory(new RequestStack(), new UrlGenerator(new RouteCollection(), new RequestContext()));
-        static::assertSame('p-2', $factory->sanitizePageParam('p-2'));
-        static::assertSame('p-2', PaginatorFactory::resolvePageParam('fl4', 'p-2', $factory));
+        $urls = new UrlGenerator(new RouteCollection(), new RequestContext());
+        $paginator = new CustomPaginatorFactory(new RequestStack(), $urls);
+
+        $this->assertPageParameter($paginator, 'p-2', 'p-2');
     }
 
     public function testFormIdentifiesStandardAndCustomPageParameters(): void
+    {
+        $urls = new UrlGenerator(new RouteCollection(), new RequestContext());
+        $paginator = new PaginatorFactory(new RequestStack(), $urls);
+
+        $this->assertPageParameter($paginator, null, 'fl4_page');
+        $this->assertPageParameter($paginator, 'fl4', 'fl4_page');
+        $this->assertPageParameter($paginator, 'p-2', 'p_2');
+    }
+
+    private function assertPageParameter(PaginatorFactory $paginator, ?string $parameter, string $expected): void
     {
         $forms = new FilterFormFactory(
             new ChoicesBuilderFactory(new Translator('en'), new ParameterBag()),
@@ -40,14 +51,13 @@ final class FilterFormPaginationTest extends TestCase
             Forms::createFormFactoryBuilder()
                 ->addExtension(new CsrfExtension(new CsrfTokenManager()))
                 ->getFormFactory(),
+            $paginator,
         );
         $list = new ListSpecification('flare_generic_dc', 'tl_example');
+        $context = new InteractiveContext(formName: 'fl4', pageParam: $parameter);
+        $form = $forms->create($list, $context);
 
-        foreach (['' => 'fl4_page', 'fl4' => 'fl4_page', 'p-2' => 'p_2'] as $param => $expected) {
-            $context = new InteractiveContext(formName: 'fl4', pageParam: $param ?: null);
-            $view = $forms->create($list, $context)->createView();
-
-            static::assertSame($expected, $view->vars['attr']['data-flare-page-param'] ?? null);
-        }
+        static::assertSame($expected, $paginator->resolvePageParam($form->getName(), $parameter));
+        static::assertSame($expected, $form->createView()->vars['attr']['data-flare-page-param'] ?? null);
     }
 }

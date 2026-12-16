@@ -33,7 +33,9 @@ readonly class EventsAggregationLoader implements AggregationLoaderInterface
                 filterValues: $this->config->filterValues,
                 isCounting: true,
                 attributes: [
-                    'ContaoCalendar_overrideSelect' => ['id', 'startTime', 'endTime', 'repeatEach', 'repeatEnd'],
+                    'ContaoCalendar_overrideSelect' => [
+                        'id', 'startTime', 'endTime', 'repeatEach', 'repeatEnd', 'recurring', 'recurrences',
+                    ],
                 ],
             );
 
@@ -49,7 +51,7 @@ readonly class EventsAggregationLoader implements AggregationLoaderInterface
 
             $result->free();
 
-            $byDate = $this->groupEntriesByDate($entries, (bool) $this->config->list->noSpan);
+            $byDate = $this->groupListEntries($entries, $queryConfig);
 
             return \array_reduce(
                 $byDate,

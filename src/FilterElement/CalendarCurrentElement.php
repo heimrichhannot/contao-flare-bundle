@@ -26,23 +26,20 @@ class CalendarCurrentElement extends AbstractFilterElement
 {
     public const TYPE = 'flare_calendar_current';
 
-    /**
-     * @throws FilterException
-     */
-    public function __invoke(FilterInvocation $inv, FilterQueryBuilder $qb): void
+    /** @return array{int, int} */
+    public static function resolveRange(FilterDefinition $filter, mixed $value): array
     {
-        $value = $inv->getValue();
         $from = $value['from'] ?? null;
         $to = $value['to'] ?? null;
 
-        $start = \strtotime($inv->filter->startAt) ?: 0;
-        $stop = \strtotime($inv->filter->stopAt) ?: DateTimeHelper::maxTimestamp();
+        $start = \strtotime((string) $filter->startAt) ?: 0;
+        $stop = \strtotime((string) $filter->stopAt) ?: DateTimeHelper::maxTimestamp();
 
         if ($from instanceof \DateTimeInterface)
         {
             $from = $from->getTimestamp();
 
-            if (!$inv->filter->isLimited || $from >= $start) {
+            if (!$filter->isLimited || $from >= $start) {
                 $start = $from;
             }
         }
@@ -51,10 +48,20 @@ class CalendarCurrentElement extends AbstractFilterElement
         {
             $to = $to->getTimestamp();
 
-            if (!$inv->filter->isLimited || $to <= $stop) {
+            if (!$filter->isLimited || $to <= $stop) {
                 $stop = $to;
             }
         }
+
+        return [$start, $stop];
+    }
+
+    /**
+     * @throws FilterException
+     */
+    public function __invoke(FilterInvocation $inv, FilterQueryBuilder $qb): void
+    {
+        [$start, $stop] = self::resolveRange($inv->filter, $inv->getValue());
 
         $colStartTime = $qb->column('startTime');
         $colRepeatEnd = $qb->column('repeatEnd');

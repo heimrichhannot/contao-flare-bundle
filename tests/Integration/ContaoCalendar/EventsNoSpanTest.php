@@ -99,14 +99,14 @@ final class EventsNoSpanTest extends TestCase
             'endTime' => $this->timestamp('2026-12-23'),
         ]);
 
-        self::assertSame(4, $this->total());
-        self::assertSame(['2026-12-21'], $this->pageDates(2));
+        static::assertSame(4, $this->total());
+        static::assertSame(['2026-12-21'], $this->pageDates(2));
 
         $this->list->noSpan = true;
-        self::assertSame(2, $this->total());
-        self::assertSame(['2026-12-20'], $this->pageDates(1));
-        self::assertSame(['2026-12-23'], $this->pageDates(2));
-        self::assertSame([], $this->pageDates(3));
+        static::assertSame(2, $this->total());
+        static::assertSame(['2026-12-20'], $this->pageDates(1));
+        static::assertSame(['2026-12-23'], $this->pageDates(2));
+        static::assertSame([], $this->pageDates(3));
     }
 
     public function testRunningEventRemainsVisibleThroughItsLastDay(): void
@@ -119,13 +119,13 @@ final class EventsNoSpanTest extends TestCase
 
         foreach (['2026-12-20', '2026-12-21', '2026-12-22'] as $day) {
             $filter->startAt = $day . ' ' . DateTimeHelper::getTimeZone()->getName();
-            self::assertSame(1, $this->total());
-            self::assertSame(['2026-12-20'], $this->pageDates(1));
+            static::assertSame(1, $this->total());
+            static::assertSame(['2026-12-20'], $this->pageDates(1));
         }
 
         $filter->startAt = '2026-12-23 ' . DateTimeHelper::getTimeZone()->getName();
-        self::assertSame(0, $this->total());
-        self::assertSame([], $this->pageDates(1));
+        static::assertSame(0, $this->total());
+        static::assertSame([], $this->pageDates(1));
     }
 
     public function testNoSpanRetainsSeparateWeeklyOccurrences(): void
@@ -138,8 +138,89 @@ final class EventsNoSpanTest extends TestCase
             'repeatEnd' => $this->timestamp('2026-12-29'),
         ], ['id' => 1]);
 
-        self::assertSame(2, $this->total());
-        self::assertSame(['2026-12-27'], $this->pageDates(2));
+        static::assertSame(2, $this->total());
+        static::assertSame(['2026-12-27'], $this->pageDates(2));
+    }
+
+    public function testOverlappingDailyOccurrencesStopAtTheConfiguredCount(): void
+    {
+        $this->list->noSpan = true;
+        $this->db->update('tl_calendar_events', [
+            'recurring' => 1,
+            'recurrences' => 1,
+            'repeatEach' => \serialize(['value' => 1, 'unit' => 'days']),
+            'repeatEnd' => $this->timestamp('2026-12-23'),
+        ], ['id' => 1]);
+
+        static::assertSame(2, $this->total());
+        static::assertSame(['2026-12-21'], $this->pageDates(2));
+        static::assertSame([], $this->pageDates(3));
+    }
+
+    public function testWindowFiltersIndividualOccurrencesBeforePaging(): void
+    {
+        $this->list->noSpan = true;
+        $this->db->update('tl_calendar_events', [
+            'recurring' => 1,
+            'recurrences' => 1,
+            'repeatEach' => \serialize(['value' => 1, 'unit' => 'weeks']),
+            'repeatEnd' => $this->timestamp('2026-12-29'),
+        ], ['id' => 1]);
+
+        $filter = new FilterDefinition(CalendarCurrentElement::TYPE, true);
+        $filter->hasExtendedEvents = true;
+        $filter->startAt = '2026-12-23 ' . DateTimeHelper::getTimeZone()->getName();
+        $filter->stopAt = '2026-12-26 ' . DateTimeHelper::getTimeZone()->getName();
+        $this->list->getFilters()->add($filter);
+        static::assertSame(0, $this->total());
+        static::assertSame([], $this->pageDates(1));
+
+        $filter->startAt = '2026-12-29 ' . DateTimeHelper::getTimeZone()->getName();
+        $filter->stopAt = $filter->startAt;
+        static::assertSame(1, $this->total());
+        static::assertSame(['2026-12-27'], $this->pageDates(1));
+    }
+
+    public function testMissingRepeatEndKeepsTheOriginalEvent(): void
+    {
+        $this->list->noSpan = true;
+        $this->db->update('tl_calendar_events', [
+            'recurring' => 1,
+            'recurrences' => 1,
+            'repeatEach' => \serialize(['value' => 1, 'unit' => 'weeks']),
+            'repeatEnd' => 0,
+        ], ['id' => 1]);
+
+        static::assertSame(1, $this->total());
+        static::assertSame(['2026-12-20'], $this->pageDates(1));
+    }
+
+    public function testIntrinsicAndSubmittedWindowsMatchTheSameOccurrence(): void
+    {
+        $this->list->noSpan = true;
+        $this->db->update('tl_calendar_events', [
+            'recurring' => 1,
+            'recurrences' => 0,
+            'repeatEach' => \serialize(['value' => 1, 'unit' => 'weeks']),
+            'repeatEnd' => DateTimeHelper::maxTimestamp(),
+        ], ['id' => 1]);
+
+        $floor = new FilterDefinition(CalendarCurrentElement::TYPE, true);
+        $floor->hasExtendedEvents = true;
+        $floor->startAt = '2026-12-23 ' . DateTimeHelper::getTimeZone()->getName();
+        $this->list->getFilters()->add($floor);
+
+        $range = new FilterDefinition(CalendarCurrentElement::TYPE, false);
+        $range->hasExtendedEvents = true;
+        $this->list->getFilters()->set('range', $range);
+        $values = ['range' => [
+            'from' => new \DateTimeImmutable('2026-12-21', DateTimeHelper::getTimeZone()),
+            'to' => new \DateTimeImmutable('2026-12-28', DateTimeHelper::getTimeZone()),
+        ]];
+
+        static::assertSame(1, $this->total($values));
+        static::assertSame(['2026-12-27'], $this->pageDates(1, $values));
+        static::assertSame([], $this->pageDates(2, $values));
     }
 
     private function timestamp(string $day): int
@@ -147,17 +228,17 @@ final class EventsNoSpanTest extends TestCase
         return (new \DateTimeImmutable($day, DateTimeHelper::getTimeZone()))->getTimestamp();
     }
 
-    private function total(): int
+    private function total(array $values = []): int
     {
-        $config = new AggregationLoaderConfig($this->list, new AggregationContext(), []);
+        $config = new AggregationLoaderConfig($this->list, new AggregationContext(), $values);
 
         return (new EventsAggregationLoader($config, $this->director))->fetchCount();
     }
 
-    private function pageDates(int $page): array
+    private function pageDates(int $page, array $values = []): array
     {
         $context = new InteractiveContext(new PaginatorConfig(itemsPerPage: 1, currentPage: $page));
-        $config = new InteractiveLoaderConfig($this->list, $context, []);
+        $config = new InteractiveLoaderConfig($this->list, $context, $values);
 
         $entries = (new EventsInteractiveLoader($config, $this->director))->fetchEntries();
 

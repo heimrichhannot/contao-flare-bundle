@@ -12,11 +12,27 @@ use HeimrichHannot\FlareSandbox\Translation\VersionRules;
 final class RulesCatalog
 {
     /**
+     * @return list<string> The version keys with rules, e.g. `4.13`
+     */
+    public static function versionKeys(): array
+    {
+        return array_map(static fn (VersionRules $rules): string => $rules->versionKey(), self::all());
+    }
+
+    /**
+     * @return list<VersionRules>
+     */
+    private static function all(): array
+    {
+        return [new Contao413(), new Contao53(), new Contao57()];
+    }
+
+    /**
      * @param string $versionKey `major.minor`, as {@see \HeimrichHannot\FlareSandbox\Instance::versionKey()} gives it
      */
     public static function forVersionKey(string $versionKey): VersionRules
     {
-        foreach ([new Contao413(), new Contao53(), new Contao57()] as $rules) {
+        foreach (self::all() as $rules) {
             if ($rules->versionKey() === $versionKey) {
                 return $rules;
             }

@@ -2,12 +2,15 @@
 # Rebuild every instance from the YAML fixtures: fresh database, composer install/update, migrate, admin user,
 # sandbox:load, checks, then a forced sync from the lead. Needs the stack running (make up).
 # Hard checks stop the reset (any failing command, the fixture load, the backend login and asset, a pending migration,
-# the final sync from the lead that leaves every instance at the same generation).
+# the final sync from the lead that leaves every instance at the same generation and every follower with the same
+# synced content as its fixture load left it).
 # Flare page checks (frontend pages, news titles, reader) never stop it: they run on every instance and end in a
 # summary, so a Flare bug on one version shows instead of being hidden; they do not change the exit code.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# The container user is the host user (compose reads these from the environment, not from .env).
+export HOST_UID=${HOST_UID:-$(id -u)} HOST_GID=${HOST_GID:-$(id -g)}
 set -a; . ./.env; set +a
 
 compose() { docker compose "$@"; }
@@ -15,6 +18,10 @@ compose() { docker compose "$@"; }
 bin/dashboard-config
 
 flare_failures=()
+declare -A loaded_hash
+
+# content_hash <instance>: one line per synced table with an MD5 of its rows without tstamp.
+content_hash() { compose exec -T "$1" php vendor/bin/contao-console sandbox:content-hash --no-interaction; }
 
 # flare_check <instance> <path> [<text>...]: a Flare page check; a failure is recorded for the summary, not fatal.
 flare_check() {
@@ -76,6 +83,8 @@ for instance in $SANDBOX_INSTANCES; do
     echo "==> $instance: load the fixtures"
     compose exec -T "$instance" php vendor/bin/contao-console sandbox:load --no-interaction
 
+    loaded_hash[$instance]=$(content_hash "$instance")
+
     echo "==> $instance: nothing left to migrate (deletes ignored)"
     pending=$(compose exec -T "$instance" php vendor/bin/contao-console contao:migrate --dry-run --no-interaction \
         --format=ndjson)
@@ -120,6 +129,18 @@ for instance in $SANDBOX_INSTANCES; do
         echo "sync: $instance is at generation '$generation', expected '$lead_generation'" >&2
         exit 1
     fi
+done
+
+echo "==> synced tables: the fixture load and the lead's sync leave every follower with the same content (no tstamp)"
+for instance in $SANDBOX_INSTANCES; do
+    [ "$instance" != "$SANDBOX_LEAD" ] || continue
+    synced_hash=$(content_hash "$instance")
+    if [ "$synced_hash" != "${loaded_hash[$instance]}" ]; then
+        echo "content: $instance differs after the sync from what sandbox:load wrote (before | after):" >&2
+        diff <(echo "${loaded_hash[$instance]}") <(echo "$synced_hash") >&2 || true
+        exit 1
+    fi
+    echo "$instance: same content"
 done
 
 echo

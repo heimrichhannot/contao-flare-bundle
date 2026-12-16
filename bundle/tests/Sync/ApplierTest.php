@@ -88,6 +88,23 @@ final class ApplierTest extends TestCase
         $this->assertStringContainsString('tl_news#news-4', (string) $this->state->get('last_error'));
     }
 
+    public function testAFollowerGetsTheLeadsDefaultsNotItsOwnAndKeepsTstamp(): void
+    {
+        $dataset = new Dataset();
+        $dataset->add(new NeutralRecord('tl_page', 'draft', 1, ['title' => 'Draft', 'tstamp' => 0], [], 'x'));
+        $snapshot = Snapshot::fromJson((new Snapshot(
+            1,
+            'contao57',
+            $dataset,
+            ['tl_page' => ['alias' => 'lead-default', 'title' => '']],
+        ))->toJson());
+
+        $this->applier()->apply($snapshot);
+
+        $row = $this->connection->fetchAssociative('SELECT tstamp, title, alias FROM tl_page WHERE id = 1');
+        $this->assertSame(['tstamp' => '0', 'title' => 'Draft', 'alias' => 'lead-default'], array_map('strval', $row));
+    }
+
     public function testIdsOfTheLeadAreKept(): void
     {
         $this->applier()->apply($this->snapshot(1, [

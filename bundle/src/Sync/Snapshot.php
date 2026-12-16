@@ -10,6 +10,9 @@ use HeimrichHannot\FlareSandbox\Record\NeutralRecord;
 /**
  * The lead's synced tables in the neutral form, ids kept, under one generation; travels as JSON.
  *
+ * A record leaves out the columns that equal the lead's schema default (and `$defaults` holds those, per table, in the
+ * neutral form): a follower fills them in instead of falling back on its own, possibly different, default.
+ *
  * Strings that are no UTF-8 (binary UUIDs) travel as `{"$binary": "<base64>"}`.
  */
 final readonly class Snapshot
@@ -20,6 +23,8 @@ final readonly class Snapshot
         public int $generation,
         public string $source,
         public Dataset $records,
+        /** @var array<string, array<string, mixed>> Table => column => the lead's neutral schema default */
+        public array $defaults = [],
     ) {
     }
 
@@ -38,7 +43,15 @@ final readonly class Snapshot
         }
 
         return json_encode(
-            ['generation' => $this->generation, 'source' => $this->source, 'tables' => $tables],
+            [
+                'generation' => $this->generation,
+                'source' => $this->source,
+                'tables' => $tables,
+                'defaults' => array_map(
+                    static fn (array $columns): array => array_map(self::encode(...), $columns),
+                    $this->defaults,
+                ),
+            ],
             \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE | \JSON_PRESERVE_ZERO_FRACTION,
         );
     }
@@ -61,6 +74,7 @@ final readonly class Snapshot
             || !\is_int($data['generation'] ?? null)
             || !\is_string($data['source'] ?? null)
             || !\is_array($data['tables'] ?? null)
+            || !\is_array($data['defaults'] ?? [])
         ) {
             throw new \InvalidArgumentException('The snapshot needs an int generation, a source and tables.');
         }
@@ -92,7 +106,17 @@ final readonly class Snapshot
             }
         }
 
-        return new self($data['generation'], $data['source'], $dataset);
+        $defaults = [];
+
+        foreach ($data['defaults'] ?? [] as $table => $columns) {
+            if (!\is_array($columns)) {
+                throw new \InvalidArgumentException(sprintf('The defaults of %s need a map of columns.', $table));
+            }
+
+            $defaults[(string) $table] = array_map(self::decode(...), $columns);
+        }
+
+        return new self($data['generation'], $data['source'], $dataset, $defaults);
     }
 
     private static function encode(mixed $value): mixed

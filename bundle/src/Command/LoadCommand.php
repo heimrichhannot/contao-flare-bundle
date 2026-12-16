@@ -62,7 +62,12 @@ final class LoadCommand extends Command
                 }
             }
 
-            $warnings = $this->writer->replace($resolved, $this->schemaReader->read($resolved->tables()), $rules);
+            $warnings = $this->writer->replace(
+                $resolved,
+                $this->schemaReader->read($resolved->tables()),
+                $rules,
+                fillTstamp: true,
+            );
         } catch (\Throwable $e) {
             // Fixture and translation errors name source, record and column themselves; others get their class.
             $known = $e instanceof FixtureException || $e instanceof TranslationException;

@@ -47,6 +47,20 @@ final class SnapshotTest extends TestCase
         $this->assertSame('contao57 generation 3: tl_news#news-1', $record->source);
     }
 
+    public function testTheLeadsDefaultsTravelWithTheSnapshot(): void
+    {
+        $defaults = ['tl_page' => ['useSSL' => false, 'alias' => '', 'note' => null], 'tl_news' => ['pid' => 0]];
+
+        $copy = Snapshot::fromJson((new Snapshot(2, 'contao57', new Dataset(), $defaults))->toJson());
+
+        $this->assertSame($defaults, $copy->defaults);
+    }
+
+    public function testASnapshotWithoutDefaultsHasNone(): void
+    {
+        $this->assertSame([], Snapshot::fromJson('{"generation": 1, "source": "s", "tables": {}}')->defaults);
+    }
+
     public function testMalformedJsonIsRejected(): void
     {
         $this->expectException(\InvalidArgumentException::class);

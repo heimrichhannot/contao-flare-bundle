@@ -62,13 +62,16 @@ final class ExportCommand extends Command
 
         try {
             $rules = RulesCatalog::forVersionKey($instance->versionKey());
+            $fixtureNames = $this->fixtureNames();
             $dataset = $this->reader->read(
                 $this->syncedTables,
                 $this->schemaReader->read($this->syncedTables),
                 $rules,
+                $fixtureNames,
             );
 
-            (new YamlExporter($this->dca))->write($dataset, self::EXPORT_DIR, $this->externalNames());
+            $external = array_intersect_key($fixtureNames, array_flip(self::EXTERNAL_TABLES));
+            (new YamlExporter($this->dca))->write($dataset, self::EXPORT_DIR, $external);
         } catch (\Throwable $e) {
             $output->writeln(sprintf(
                 '<error>sandbox:export failed: %s: %s</error>',
@@ -96,14 +99,16 @@ final class ExportCommand extends Command
     }
 
     /**
-     * The names the fixtures give layouts, themes and modules, under the ids the loader assigned them.
+     * The names the fixtures themselves (default and custom, without an earlier export) give their records, under the
+     * ids the loader assigned: the export names a record by it when its id matches, so a custom file that extends a
+     * fixture record by name still merges into it. Layouts, themes and modules are named this way only.
      *
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, string>> Table => id => record name
      */
-    private function externalNames(): array
+    private function fixtureNames(): array
     {
-        $dataset = (new FixtureReader())->read(self::DEFAULT_DIR, self::CUSTOM_DIR, $this->syncedTables);
-        $assigned = (new ReferenceResolver())->assignIds($dataset->only(self::EXTERNAL_TABLES));
+        $dataset = (new FixtureReader())->read(self::DEFAULT_DIR, self::CUSTOM_DIR, $this->syncedTables, false);
+        $assigned = (new ReferenceResolver())->assignIds($dataset);
         $names = [];
 
         foreach ($assigned->tables() as $table) {

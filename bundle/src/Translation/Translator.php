@@ -27,8 +27,17 @@ final class Translator
     /** DBAL types that take a boolean as 1/0; every other type takes '1'/''. */
     private const INTEGER_TYPES = ['integer', 'smallint', 'bigint', 'boolean'];
 
-    public function toTarget(NeutralRecord $record, TableSchema $schema, VersionRules $rules): TranslatedRow
-    {
+    /**
+     * @param array<string, mixed> $defaults Neutral values for columns the record leaves out (the lead's schema
+     *        defaults of a snapshot): translated like the record's own, but skipped quietly when this schema has no
+     *        such column, or no nullable one for a null
+     */
+    public function toTarget(
+        NeutralRecord $record,
+        TableSchema $schema,
+        VersionRules $rules,
+        array $defaults = [],
+    ): TranslatedRow {
         $byColumn = $this->rulesByColumn($rules, $record->table);
         $values = [];
         $warnings = [];
@@ -81,6 +90,39 @@ final class Translator
                     $record->table,
                     $rules->versionKey(),
                 ));
+            }
+
+            $values[$target] = $this->normalize($value, $schema->type($target));
+        }
+
+        foreach ($defaults as $column => $value) {
+            $column = (string) $column;
+
+            if ('id' === $column || array_key_exists($column, $record->values)) {
+                continue;
+            }
+
+            $target = $column;
+            $ignored = [];
+
+            foreach ($byColumn[$column] ?? [] as $rule) {
+                if ($rule instanceof AbsentColumn) {
+                    continue 2;
+                }
+
+                if ($rule instanceof RenameColumn) {
+                    $target = $rule->to;
+                } elseif ($rule instanceof ConvertValue) {
+                    $value = $this->convert($rule->toTarget, $value, $record, $column, $ignored);
+                }
+            }
+
+            if (
+                !$schema->has($target)
+                || array_key_exists($target, $values)
+                || (null === $value && !$schema->columns[$target]['nullable'])
+            ) {
+                continue;
             }
 
             $values[$target] = $this->normalize($value, $schema->type($target));

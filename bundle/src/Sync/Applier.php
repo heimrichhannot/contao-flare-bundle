@@ -45,7 +45,13 @@ final class Applier
                     return false;
                 }
 
-                $warnings = $this->writer->replace($snapshot->records, $schemas, $rules, $this->syncedTables);
+                $warnings = $this->writer->replace(
+                    $snapshot->records,
+                    $schemas,
+                    $rules,
+                    $this->syncedTables,
+                    $snapshot->defaults,
+                );
 
                 $this->state->set('generation', (string) $snapshot->generation);
                 $this->state->set('last_error', '');

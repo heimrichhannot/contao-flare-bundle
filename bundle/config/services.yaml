@@ -63,6 +63,10 @@ services:
 
     HeimrichHannot\FlareSandbox\Command\SyncCommand: ~
 
+    HeimrichHannot\FlareSandbox\Command\ContentHashCommand:
+        arguments:
+            $syncedTables: '%flare_sandbox.synced_tables%'
+
     HeimrichHannot\FlareSandbox\Backend\BlockingListener:
         arguments:
             $syncedTables: '%flare_sandbox.synced_tables%'

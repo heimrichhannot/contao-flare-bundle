@@ -213,6 +213,33 @@ final class TranslatorTest extends TestCase
         $this->assertSame(0, $row->values['addImage']);
     }
 
+    public function testDefaultsFillOmittedColumnsThroughTheRulesAndSkipWhatTheTargetLacks(): void
+    {
+        $schema = new TableSchema('tl_news', [
+            'id' => ['type' => 'integer', 'default' => null, 'nullable' => false],
+            'title' => ['type' => 'string', 'default' => null, 'nullable' => true],
+            'oldName' => ['type' => 'string', 'default' => null, 'nullable' => true],
+            'flag' => ['type' => 'string', 'default' => null, 'nullable' => false],
+            'notNull' => ['type' => 'string', 'default' => null, 'nullable' => false],
+        ]);
+        $record = $this->record('tl_news', 'n', ['title' => 'Own'], 1);
+
+        $row = $this->translator->toTarget($record, $schema, $this->rules(
+            new RenameColumn('tl_news', 'newName', 'oldName'),
+            new AbsentColumn('tl_news', 'gone'),
+        ), [
+            'title' => 'default title',
+            'newName' => 'renamed default',
+            'gone' => 'x',
+            'unknown' => 'y',
+            'flag' => true,
+            'notNull' => null,
+        ]);
+
+        $this->assertSame(['id' => 1, 'title' => 'Own', 'oldName' => 'renamed default', 'flag' => '1'], $row->values);
+        $this->assertSame([], $row->warnings);
+    }
+
     public function testTheRootPageDnsIsAlwaysEmpty(): void
     {
         $schema = $this->schema('tl_page', ['type', 'dns']);

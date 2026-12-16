@@ -47,6 +47,7 @@ final class Syncer
                 $this->state->increment('generation'),
                 $instance->name,
                 $this->reader->read($this->syncedTables, $schemas, $rules),
+                $this->reader->defaults($this->syncedTables, $schemas, $rules),
             ));
         } catch (\Throwable $e) {
             // Forget the fingerprint, so the next request tries again.

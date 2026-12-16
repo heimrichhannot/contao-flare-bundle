@@ -26,16 +26,25 @@ final class Writer
      * One transaction: every table to replace is emptied, then each record is inserted with its id. Any error
      * rolls everything back and is rethrown. Records must carry their id and resolved references.
      *
-     * A row without `tstamp` gets the load time: Contao skips rows with `tstamp = 0` as unsaved (e.g. content
-     * elements in the frontend).
+     * With $fillTstamp (the YAML load) a row without `tstamp`, or with 0, gets the load time: Contao skips rows with
+     * `tstamp = 0` as unsaved (e.g. content elements in the frontend). A sync keeps the lead's `tstamp` as it is:
+     * a draft stays a draft.
      *
      * @param array<string, TableSchema> $schemas Table => target schema, for every table of the dataset
      * @param list<string>|null $tables The tables to replace, also those the dataset has no records for (they end
      *        up empty); null: the dataset's tables. A dataset table outside them is an error.
+     * @param array<string, array<string, mixed>> $defaults Table => column => neutral value filled in where a record
+     *        omits the column (a snapshot's defaults of the lead)
      * @return list<string> Warnings of lossy translations
      */
-    public function replace(Dataset $dataset, array $schemas, VersionRules $rules, ?array $tables = null): array
-    {
+    public function replace(
+        Dataset $dataset,
+        array $schemas,
+        VersionRules $rules,
+        ?array $tables = null,
+        array $defaults = [],
+        bool $fillTstamp = false,
+    ): array {
         $tables ??= $dataset->tables();
 
         if ([] !== $outside = array_values(array_diff($dataset->tables(), $tables))) {
@@ -55,12 +64,16 @@ final class Writer
             $schema = $schemas[$table] ?? throw new \InvalidArgumentException(sprintf('No schema for %s.', $table));
 
             foreach ($dataset->records($table) as $record) {
-                $row = $this->translator->toTarget($record, $schema, $rules);
+                $row = $this->translator->toTarget($record, $schema, $rules, $defaults[$table] ?? []);
                 array_push($warnings, ...$row->warnings);
                 $values = $row->values;
                 $types = $row->types;
 
-                if (!array_key_exists('tstamp', $values) && $schema->has('tstamp')) {
+                if (
+                    $fillTstamp
+                    && $schema->has('tstamp')
+                    && in_array($values['tstamp'] ?? null, [null, 0, '0', ''], true)
+                ) {
                     $values['tstamp'] = $now;
                     $types['tstamp'] = $schema->type('tstamp');
                 }

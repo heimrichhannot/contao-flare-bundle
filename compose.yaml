@@ -7,6 +7,13 @@ x-instance: &instance
       condition: service_healthy
   extra_hosts:
     - "flare-sandbox.localhost:host-gateway"
+  # The image's own check needs Caddy's admin endpoint (switched off here): ask the site itself.
+  healthcheck:
+    test: ["CMD", "curl", "-sS", "-o", "/dev/null", "http://127.0.0.1:80/"]
+    interval: 5s
+    timeout: 5s
+    retries: 10
+    start_period: 10s
 
 services:
   proxy:
@@ -48,7 +55,7 @@ services:
       SANDBOX_TOKEN: ${SANDBOX_TOKEN}
       SANDBOX_DASHBOARD_ORIGIN: http://flare-sandbox.localhost:${SANDBOX_PORT:-8090}
       DATABASE_URL: mysql://root:${DB_ROOT_PASSWORD}@db:3306/contao413
-      APP_ENV: prod
+      APP_ENV: ${SANDBOX_APP_ENV:-dev}
     volumes:
       - ./instances/contao413:/app
       - contao413-vendor:/app/vendor
@@ -74,7 +81,7 @@ services:
       SANDBOX_TOKEN: ${SANDBOX_TOKEN}
       SANDBOX_DASHBOARD_ORIGIN: http://flare-sandbox.localhost:${SANDBOX_PORT:-8090}
       DATABASE_URL: mysql://root:${DB_ROOT_PASSWORD}@db:3306/contao53
-      APP_ENV: prod
+      APP_ENV: ${SANDBOX_APP_ENV:-dev}
     volumes:
       - ./instances/contao53:/app
       - contao53-vendor:/app/vendor
@@ -100,7 +107,7 @@ services:
       SANDBOX_TOKEN: ${SANDBOX_TOKEN}
       SANDBOX_DASHBOARD_ORIGIN: http://flare-sandbox.localhost:${SANDBOX_PORT:-8090}
       DATABASE_URL: mysql://root:${DB_ROOT_PASSWORD}@db:3306/contao57
-      APP_ENV: prod
+      APP_ENV: ${SANDBOX_APP_ENV:-dev}
     volumes:
       - ./instances/contao57:/app
       - contao57-vendor:/app/vendor

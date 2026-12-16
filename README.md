@@ -18,3 +18,11 @@ make -f dev/sandbox/integration/sandbox.mk sandbox up
 
 Subcommands: `setup`, `remove`, `up`, `down`, `migrate`, `reset`, `export`. See [integration/README.md](integration/README.md)
 for moving the entry point into the bundle's `Makefile`.
+
+## Backend login inside the dashboard frame
+
+Spike result: the dashboard (`flare-sandbox.localhost`) frames the lead's backend (`contao57.flare-sandbox.localhost`).
+The `frameable` middleware (drops `X-Frame-Options` and `Content-Security-Policy` on instance routes) lets the login
+page render in the frame, and logging in inside it works: the instances are same-site subdomains, so the default
+`SameSite=Lax` session cookies suffice. No fix needed, no `cookie_samesite` change in the instances' `config.yaml`.
+Tested in a Chromium-based browser (fresh profile); Firefox is untested.

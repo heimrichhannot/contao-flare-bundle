@@ -10,6 +10,53 @@ use HeimrichHannot\FlareBundle\Util\DateTimeHelper;
 
 trait GroupsEntriesTrait
 {
+    /** @throws FlareException */
+    private function groupListEntries(array $entries, ?EventOccurrenceWindow $window): array
+    {
+        if (!$window) {
+            return $this->groupEntriesByDate($entries);
+        }
+
+        $byDate = [];
+        foreach ($entries as $entry) {
+            $start = DateTimeHelper::timestampToDateTime($entry['startTime'] ?? null);
+            $end = DateTimeHelper::timestampToDateTime($entry['endTime'] ?? $entry['startTime'] ?? null);
+            if (!$start || !$end) {
+                continue;
+            }
+
+            // The query already matched the only occurrence of a non-recurring event.
+            if (!($entry['recurring'] ?? false)) {
+                $byDate[$start->format('Y-m-d')][] = $entry;
+                continue;
+            }
+
+            $repeats = (int) ($entry['recurrences'] ?? 0);
+            $interval = ($entry['repeatEnd'] ?? 0) ? $this->getRepeatInterval($entry) : null;
+
+            // Contao applies each interval in turn. On short months this can go past repeatEnd.
+            for ($i = 0; $start->getTimestamp() <= $window->latestStart(); ++$i) {
+                if ($window->includes($start->getTimestamp(), $end->getTimestamp())) {
+                    $byDate[$start->format('Y-m-d')][] = $entry;
+
+                    // Like Contao, show only the next matching occurrence for an unbounded series and range.
+                    if ($repeats === 0 && $window->latestStart() === DateTimeHelper::maxTimestamp()) {
+                        break;
+                    }
+                }
+
+                if (!$interval || ($repeats > 0 && $i >= $repeats)) {
+                    break;
+                }
+
+                $start->add($interval);
+                $end->add($interval);
+            }
+        }
+
+        return $this->sortEventGroups($byDate);
+    }
+
     /**
      * @throws FlareException
      */
@@ -37,6 +84,11 @@ trait GroupsEntriesTrait
             $this->fillRecurringEvents($byDate, $entry, $startDate, $endDate);
         }
 
+        return $this->sortEventGroups($byDate);
+    }
+
+    private function sortEventGroups(array $byDate): array
+    {
         // Sort the entries of each date by start time
         foreach ($byDate as $date => $group)
         {
@@ -76,18 +128,13 @@ trait GroupsEntriesTrait
         }
     }
 
-    /**
-     * @throws FlareException
-     */
-    protected function fillRecurringEvents(array &$out, array $entry, \DateTime $startDate, \DateTime $endDate): void
+    private function getRepeatInterval(array $entry): ?\DateInterval
     {
         $repeat = StringUtil::deserialize($entry['repeatEach'] ?? null, true);
 
-        if (!$repeat || !isset($repeat['unit'], $repeat['value']) || $repeat['value'] < 1) {
-            return;
+        if (!$repeat || !isset($repeat['unit'], $repeat['value']) || (int) $repeat['value'] < 1) {
+            return null;
         }
-
-        $timeStr = '+ ' . $repeat['value'] . ' ' . $repeat['unit'];
 
         $value = (int) $repeat['value'];
         $unit = \strtolower($repeat['unit']);
@@ -104,25 +151,34 @@ trait GroupsEntriesTrait
             default => null,
         };
 
-        if (\in_array($unit, ['week', 'weeks'], true))
-        {
+        if (\in_array($unit, ['week', 'weeks'], true)) {
             $repeatInterval->d = $value * 7;
+
+            return $repeatInterval;
         }
-        /** @mago-expect lint:no-else-clause This is the most straightforward way to handle the different units. */
-        elseif ($prop)
-        {
-            $repeatInterval->{$prop} = $value;
+
+        if (!$prop) {
+            return null;
         }
-        /** @mago-expect lint:no-else-clause This is fine. */
-        else
-        {
+
+        $repeatInterval->{$prop} = $value;
+
+        return $repeatInterval;
+    }
+
+    /**
+     * @throws FlareException
+     */
+    protected function fillRecurringEvents(array &$out, array $entry, \DateTime $startDate, \DateTime $endDate): void
+    {
+        if (!$repeatInterval = $this->getRepeatInterval($entry)) {
             return;
         }
 
         try
         {
             $repeatDate = clone $startDate;
-            $repeatDate->modify($timeStr);
+            $repeatDate->add($repeatInterval);
 
             $repeatEnd = (DateTimeHelper::timestampToDateTime($entry['repeatEnd'] ?? null)
                 ?->setTimezone(DateTimeHelper::getTimeZone())

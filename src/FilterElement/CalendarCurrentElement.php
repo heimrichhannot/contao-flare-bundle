@@ -12,6 +12,7 @@ use HeimrichHannot\FlareBundle\Event\FilterElementInvokingEvent;
 use HeimrichHannot\FlareBundle\Exception\FilterException;
 use HeimrichHannot\FlareBundle\Filter\FilterInvocation;
 use HeimrichHannot\FlareBundle\Form\Type\DateRangeFilterType;
+use HeimrichHannot\FlareBundle\Integration\ContaoCalendar\EventOccurrenceWindow;
 use HeimrichHannot\FlareBundle\Query\FilterQueryBuilder;
 use HeimrichHannot\FlareBundle\Specification\FilterDefinition;
 use HeimrichHannot\FlareBundle\Specification\ListSpecification;
@@ -35,8 +36,8 @@ class CalendarCurrentElement extends AbstractFilterElement
         $from = $value['from'] ?? null;
         $to = $value['to'] ?? null;
 
-        $start = \strtotime($inv->filter->startAt) ?: 0;
-        $stop = \strtotime($inv->filter->stopAt) ?: DateTimeHelper::maxTimestamp();
+        $start = \strtotime((string) $inv->filter->startAt) ?: 0;
+        $stop = \strtotime((string) $inv->filter->stopAt) ?: DateTimeHelper::maxTimestamp();
 
         if ($from instanceof \DateTimeInterface)
         {
@@ -56,6 +57,18 @@ class CalendarCurrentElement extends AbstractFilterElement
             }
         }
 
+        $repeatStart = ':start';
+        $window = $inv->attributes[EventOccurrenceWindow::class] ?? null;
+        if ($window instanceof EventOccurrenceWindow) {
+            $window->restrict($start, $stop, (bool) $inv->filter->hasExtendedEvents);
+
+            // Contao computes repeatEnd in one step. Repeated monthly additions can overflow
+            // February by up to three days (Jan 31 → Mar 3 → Apr 3 instead of Mar 31).
+            // Fetch those candidates too. The occurrence window checks the exact dates.
+            $repeatStart = ':repeatStart';
+            $qb->setParameter('repeatStart', \strtotime('-3 days', $start));
+        }
+
         $colStartTime = $qb->column('startTime');
         $colRepeatEnd = $qb->column('repeatEnd');
         $colRecurrences = $qb->column('recurrences');
@@ -68,7 +81,7 @@ class CalendarCurrentElement extends AbstractFilterElement
                 $qb->expr()->lte($colStartTime, ':end'),  // event starts before the end of the range
                 $qb->expr()->or(
                     $qb->expr()->eq($colRecurrences, '0'),  // 0 = infinite recurrences
-                    $qb->expr()->gte($colRepeatEnd, ':start'),
+                    $qb->expr()->gte($colRepeatEnd, $repeatStart),
                 ),
             ),
         ];

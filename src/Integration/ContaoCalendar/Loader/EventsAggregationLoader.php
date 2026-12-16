@@ -7,6 +7,7 @@ namespace HeimrichHannot\FlareBundle\Integration\ContaoCalendar\Loader;
 use HeimrichHannot\FlareBundle\Engine\Loader\AggregationLoaderConfig;
 use HeimrichHannot\FlareBundle\Engine\Loader\AggregationLoaderInterface;
 use HeimrichHannot\FlareBundle\Exception\FlareException;
+use HeimrichHannot\FlareBundle\Integration\ContaoCalendar\EventOccurrenceWindow;
 use HeimrichHannot\FlareBundle\Integration\ContaoCalendar\GroupsEntriesTrait;
 use HeimrichHannot\FlareBundle\Query\Executor\ListQueryDirector;
 use HeimrichHannot\FlareBundle\Query\ListQueryConfig;
@@ -27,13 +28,17 @@ readonly class EventsAggregationLoader implements AggregationLoaderInterface
     {
         try
         {
+            $window = $this->config->list->noSpan ? new EventOccurrenceWindow() : null;
             $queryConfig = new ListQueryConfig(
                 list: $this->config->list,
                 context: $this->config->context,
                 filterValues: $this->config->filterValues,
                 isCounting: true,
                 attributes: [
-                    'ContaoCalendar_overrideSelect' => ['id', 'startTime', 'endTime', 'repeatEach', 'repeatEnd'],
+                    EventOccurrenceWindow::class => $window,
+                    'ContaoCalendar_overrideSelect' => [
+                        'id', 'startTime', 'endTime', 'repeatEach', 'repeatEnd', 'recurring', 'recurrences',
+                    ],
                 ],
             );
 
@@ -49,7 +54,7 @@ readonly class EventsAggregationLoader implements AggregationLoaderInterface
 
             $result->free();
 
-            $byDate = $this->groupEntriesByDate($entries);
+            $byDate = $this->groupListEntries($entries, $window);
 
             return \array_reduce(
                 $byDate,

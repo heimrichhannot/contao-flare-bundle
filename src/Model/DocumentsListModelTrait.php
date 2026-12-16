@@ -15,6 +15,7 @@ namespace HeimrichHannot\FlareBundle\Model;
  * @property string $fieldAutoItem
  * @property ?int $jumpToReader
  * @property ?int $jumpToListView
+ * @property bool $noSpan
  * @property array $sortSettings
  * @property string $metaTitleFormat
  * @property string $metaDescriptionFormat

@@ -15,6 +15,7 @@ readonly class FilterInvocation
         public ListSpecification $list,
         public ContextInterface  $context,
         public mixed             $value = null,
+        public array             $attributes = [],
     ) {}
 
     public function getFilterDefinition(): FilterDefinition

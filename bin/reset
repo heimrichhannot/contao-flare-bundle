@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Rebuild every instance from the YAML fixtures: fresh database, composer install/update, migrate, admin user,
-# sandbox:load, checks. Needs the stack running (make up).
-# Hard checks stop the reset (any failing command, the fixture load, the backend login and asset, a pending migration).
+# sandbox:load, checks, then a forced sync from the lead. Needs the stack running (make up).
+# Hard checks stop the reset (any failing command, the fixture load, the backend login and asset, a pending migration,
+# the final sync from the lead that leaves every instance at the same generation).
 # Flare page checks (frontend pages, news titles, reader) never stop it: they run on every instance and end in a
 # summary, so a Flare bug on one version shows instead of being hidden; they do not change the exit code.
 set -euo pipefail
@@ -103,6 +104,20 @@ PHP
     flare_check "$instance" /news "Sandbox news one" "Sandbox news two" "Sandbox news three" "Sandbox news four"
     flare_check "$instance" /events
     flare_check "$instance" /news-reader/news-1 "Sandbox news one"
+done
+
+echo "==> $SANDBOX_LEAD: sync to the followers (hard check: every follower applies, one generation everywhere)"
+compose exec -T "$SANDBOX_LEAD" php vendor/bin/contao-console sandbox:sync --force --no-interaction
+lead_generation=
+for instance in $SANDBOX_INSTANCES; do
+    generation=$(compose exec -T "$instance" php vendor/bin/contao-console sandbox:sync --status --no-interaction \
+        | sed -n 's/^generation: //p')
+    echo "$instance: generation $generation"
+    lead_generation=${lead_generation:-$generation}
+    if [ -z "$generation" ] || [ "$generation" != "$lead_generation" ]; then
+        echo "sync: $instance is at generation '$generation', expected '$lead_generation'" >&2
+        exit 1
+    fi
 done
 
 echo

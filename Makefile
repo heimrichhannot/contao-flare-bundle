@@ -19,5 +19,10 @@ reset: ## Rebuild every instance to an empty Contao
 export: ## Export the lead's synced tables to fixtures/custom/export (it then replaces fixtures/default for them)
 	@. ./.env && docker compose exec -T $$SANDBOX_LEAD php vendor/bin/contao-console sandbox:export --no-interaction
 
-migrate:
-	@echo "make $@: not yet implemented"
+migrate: ## Run contao:migrate on every instance, then push the lead's synced tables to the followers
+	@. ./.env && for instance in $$SANDBOX_INSTANCES; do \
+		echo "==> $$instance: contao:migrate"; \
+		$(COMPOSE) exec -T $$instance php vendor/bin/contao-console contao:migrate --no-interaction || exit 1; \
+	done && \
+	echo "==> $$SANDBOX_LEAD: sandbox:sync --force" && \
+	$(COMPOSE) exec -T $$SANDBOX_LEAD php vendor/bin/contao-console sandbox:sync --force --no-interaction

@@ -30,3 +30,35 @@ services:
     HeimrichHannot\FlareSandbox\Command\ExportCommand:
         arguments:
             $syncedTables: '%flare_sandbox.synced_tables%'
+
+    HeimrichHannot\FlareSandbox\Sync\State: ~
+    HeimrichHannot\FlareSandbox\Sync\TableChecksums: '@HeimrichHannot\FlareSandbox\Sync\MariaDbTableChecksums'
+    HeimrichHannot\FlareSandbox\Sync\MariaDbTableChecksums: ~
+
+    HeimrichHannot\FlareSandbox\Sync\ChangeDetector:
+        arguments:
+            $syncedTables: '%flare_sandbox.synced_tables%'
+
+    HeimrichHannot\FlareSandbox\Sync\Pusher:
+        arguments:
+            $client: '@?http_client'
+
+    HeimrichHannot\FlareSandbox\Sync\Syncer:
+        arguments:
+            $syncedTables: '%flare_sandbox.synced_tables%'
+
+    HeimrichHannot\FlareSandbox\Sync\Applier:
+        arguments:
+            $syncedTables: '%flare_sandbox.synced_tables%'
+
+    HeimrichHannot\FlareSandbox\Sync\SyncListener:
+        tags:
+            - { name: kernel.event_listener, event: kernel.terminate }
+
+    HeimrichHannot\FlareSandbox\Controller\ApplyController:
+        public: true
+        arguments:
+            $cacheInvalidator: '@?fos_http_cache.cache_manager'
+        tags: [controller.service_arguments]
+
+    HeimrichHannot\FlareSandbox\Command\SyncCommand: ~

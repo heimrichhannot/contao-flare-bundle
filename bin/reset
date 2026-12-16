@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Rebuild every instance to an empty Contao: fresh database, composer install/update, migrate, admin user.
+# Needs the stack running (make up). Stops on the first failing command.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+set -a; . ./.env; set +a
+
+compose() { docker compose "$@"; }
+
+for instance in $SANDBOX_INSTANCES; do
+    echo "==> $instance: database"
+    compose exec -T db mariadb -uroot -p"$DB_ROOT_PASSWORD" \
+        -e "DROP DATABASE IF EXISTS \`$instance\`; CREATE DATABASE \`$instance\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+
+    echo "==> $instance: composer"
+    compose exec -T "$instance" bash -euo pipefail -c '
+        hash=$(sha256sum /flare/composer.json | cut -d" " -f1)
+        stored=$(cat var/flare-composer.hash 2>/dev/null || true)
+        if [ ! -f composer.lock ] || [ ! -f vendor/autoload.php ]; then
+            mode=install
+            [ -f composer.lock ] || mode=update
+        elif [ composer.json -nt composer.lock ] || [ "$hash" != "$stored" ]; then
+            mode=update
+        else
+            mode=install
+        fi
+        echo "composer $mode"
+        composer "$mode" --no-interaction --no-progress --prefer-dist
+        echo "$hash" > var/flare-composer.hash
+    '
+
+    echo "==> $instance: cache, migrate, admin user"
+    compose exec -T "$instance" bash -euo pipefail -c '
+        rm -rf var/cache/*
+        # Contao 4.13 sends every backend request to the install tool until the license is accepted.
+        if [ -d vendor/contao/installation-bundle ]; then
+            mkdir -p system/config
+            printf "<?php\n\n\$GLOBALS[\x27TL_CONFIG\x27][\x27licenseAccepted\x27] = true;\n" > system/config/localconfig.php
+        fi
+        php vendor/bin/contao-console contao:migrate --no-interaction --no-backup
+        # Fail loudly if this Contao version has no --password option.
+        if php vendor/bin/contao-console contao:user:create --help | grep -q -- "--password"; then
+            php vendor/bin/contao-console contao:user:create --no-interaction --username=admin --name=Admin \
+                --email=admin@flare-sandbox.localhost --password=flare-sandbox --admin
+        else
+            echo "contao:user:create has no --password option" >&2; exit 1
+        fi
+    '
+done
+echo "reset complete"

@@ -2,3 +2,10 @@
 /build/
 /bundle/vendor/
 /node_modules/
+/dashboard/config.json
+# Instances: only the hand-written files are tracked; everything Contao and Composer generate is ignored.
+/instances/*/*
+/instances/*/.*
+!/instances/*/composer.json
+!/instances/*/config/
+!/instances/*/.env.local.dist

@@ -1,0 +1,33 @@
+http:
+  middlewares:
+    frameable:
+      headers:
+        customResponseHeaders:
+          X-Frame-Options: ""
+          Content-Security-Policy: ""
+  routers:
+    contao413:
+      rule: Host(`contao413.flare-sandbox.localhost`)
+      entryPoints: [web]
+      middlewares: [frameable]
+      service: contao413
+    contao53:
+      rule: Host(`contao53.flare-sandbox.localhost`)
+      entryPoints: [web]
+      middlewares: [frameable]
+      service: contao53
+    contao57:
+      rule: Host(`contao57.flare-sandbox.localhost`)
+      entryPoints: [web]
+      middlewares: [frameable]
+      service: contao57
+  services:
+    contao413:
+      loadBalancer:
+        servers: [{url: http://contao413:80}]
+    contao53:
+      loadBalancer:
+        servers: [{url: http://contao53:80}]
+    contao57:
+      loadBalancer:
+        servers: [{url: http://contao57:80}]

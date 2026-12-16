@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# bin/smoke <instance> <path>... : request each path inside the instance container; fails on non-2xx.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+set -a; . ./.env; set +a
+
+[ $# -ge 2 ] || { echo "usage: bin/smoke <instance> <path>..." >&2; exit 2; }
+instance=$1; shift
+status=0
+for path in "$@"; do
+    code=$(docker compose exec -T "$instance" curl -s -o /dev/null -w '%{http_code}' \
+        -H "Host: $instance.flare-sandbox.localhost:${SANDBOX_PORT}" "http://127.0.0.1:80$path")
+    echo "$code $instance $path"
+    case "$code" in 2??) ;; *) status=1 ;; esac
+done
+exit $status

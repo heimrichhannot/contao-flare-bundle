@@ -1,0 +1,11 @@
+{
+    "name": "heimrichhannot/flare-sandbox-bundle",
+    "description": "Dev-only sync and fixture bundle for the Flare sandboxes",
+    "type": "contao-bundle",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "HeimrichHannot\\FlareSandbox\\": "src/"
+        }
+    }
+}

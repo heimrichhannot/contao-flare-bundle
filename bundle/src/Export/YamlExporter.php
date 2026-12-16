@@ -11,7 +11,8 @@ use Symfony\Component\Yaml\Yaml;
 /**
  * Writes a Dataset as the fixtures' YAML, one file per table, so a human can move records into `fixtures/default/`.
  *
- * Every record keeps its `_id`. References to other records become `@alias:name`; an id with no name stays raw.
+ * Every record keeps its `_id`; `tstamp` is not exported (the load stamps every record with its time). References to
+ * other records become `@alias:name`; an id with no name stays raw.
  */
 final class YamlExporter
 {
@@ -27,7 +28,8 @@ final class YamlExporter
     }
 
     /**
-     * Empties $dir and writes the dataset into it.
+     * Replaces $dir with the dataset's files, atomically: they are written to a hidden sibling directory first, which
+     * then takes the place of $dir, so a failure leaves the old export as it was.
      *
      * @param array<string, array<int, string>> $externalNames Table => id => record name, for tables that are not in
      *        the dataset (layouts, themes, modules: their names come from the fixtures)
@@ -51,6 +53,10 @@ final class YamlExporter
                 $values = ['_id' => $record->id];
 
                 foreach ($record->values as $column => $value) {
+                    if ('tstamp' === $column) {
+                        continue;
+                    }
+
                     $this->assertNoReferenceLookalike($value, $table, $record->name, (string) $column);
                     $values[$column] = $this->reference($table, (string) $column, $value, $record->values, $names)
                         ?? $value;
@@ -62,11 +68,39 @@ final class YamlExporter
             $files[$table . '.yaml'] = Yaml::dump([$table => $records], 4, 2);
         }
 
-        $this->empty($dir);
+        $dir = rtrim($dir, '/');
+        $parent = dirname($dir);
+        $suffix = bin2hex(random_bytes(4));
+        $new = $parent . '/.' . basename($dir) . '.new-' . $suffix;
+        $old = $parent . '/.' . basename($dir) . '.old-' . $suffix;
 
-        foreach ($files as $file => $content) {
-            file_put_contents($dir . '/' . $file, $content);
+        $this->makeDirectory($new);
+
+        try {
+            foreach ($files as $file => $content) {
+                if (false === file_put_contents($new . '/' . $file, $content)) {
+                    throw new \RuntimeException(sprintf('Cannot write %s/%s.', $new, $file));
+                }
+            }
+
+            if (is_dir($dir)) {
+                if (!rename($dir, $old)) {
+                    throw new \RuntimeException(sprintf('Cannot move the old export %s aside.', $dir));
+                }
+
+                if (!rename($new, $dir)) {
+                    rename($old, $dir);
+
+                    throw new \RuntimeException(sprintf('Cannot move the new export into %s.', $dir));
+                }
+            } elseif (!rename($new, $dir)) {
+                throw new \RuntimeException(sprintf('Cannot move the new export into %s.', $dir));
+            }
+        } finally {
+            $this->remove($new);
         }
+
+        $this->remove($old);
     }
 
     /**
@@ -131,28 +165,29 @@ final class YamlExporter
         }
     }
 
-    private function empty(string $dir): void
+    private function makeDirectory(string $dir): void
     {
-        if (is_dir($dir)) {
-            $this->removeContents($dir);
-
-            return;
-        }
-
-        if (!mkdir($dir, 0777, true) && !is_dir($dir)) {
+        if (!is_dir($dir) && !mkdir($dir, 0777, true) && !is_dir($dir)) {
             throw new \RuntimeException(sprintf('Cannot create %s.', $dir));
         }
     }
 
-    private function removeContents(string $dir): void
+    private function remove(string $path): void
     {
-        foreach (new \FilesystemIterator($dir) as $entry) {
-            if ($entry->isDir() && !$entry->isLink()) {
-                $this->removeContents($entry->getPathname());
-                rmdir($entry->getPathname());
-            } else {
-                unlink($entry->getPathname());
-            }
+        if (is_link($path) || is_file($path)) {
+            unlink($path);
+
+            return;
         }
+
+        if (!is_dir($path)) {
+            return;
+        }
+
+        foreach (new \FilesystemIterator($path) as $entry) {
+            $this->remove($entry->getPathname());
+        }
+
+        rmdir($path);
     }
 }

@@ -131,6 +131,43 @@ final class YamlExporterTest extends TestCase
         $this->assertSame(['tl_page.yaml'], array_values(array_diff(scandir($this->dir) ?: [], ['.', '..'])));
     }
 
+    public function testTstampIsNotExported(): void
+    {
+        $yaml = $this->export(['tl_page' => [['id' => 1, 'alias' => 'a', 'tstamp' => 1700000000, 'title' => 'T']]]);
+
+        $this->assertSame(['_id' => 1, 'alias' => 'a', 'title' => 'T'], $yaml['tl_page']['a']);
+    }
+
+    public function testAFailedExportLeavesTheOldOneAndNoTemporaryDirectory(): void
+    {
+        mkdir($this->dir, 0777, true);
+        file_put_contents($this->dir . '/old.yaml', 'tl_news: {}');
+
+        try {
+            $this->export(['tl_page' => [['id' => 1, 'alias' => 'a', 'title' => '@mention']]]);
+            $this->fail('An @ value must fail the export.');
+        } catch (\RuntimeException) {
+        }
+
+        $this->assertSame(['old.yaml'], array_values(array_diff(scandir($this->dir) ?: [], ['.', '..'])));
+        $this->assertSame(
+            [basename($this->dir)],
+            array_values(array_filter(
+                array_diff(scandir(dirname($this->dir)) ?: [], ['.', '..']),
+                fn (string $f): bool => str_contains($f, basename($this->dir)),
+            )),
+        );
+    }
+
+    public function testAnExportIntoAMissingDirectoryCreatesIt(): void
+    {
+        $this->dir .= '/nested/export';
+
+        $this->export(['tl_page' => [['id' => 1, 'alias' => 'a']]]);
+
+        $this->assertFileExists($this->dir . '/tl_page.yaml');
+    }
+
     public function testAnAtSignValueIsRefusedBecauseTheLoaderWouldReadItAsAReference(): void
     {
         $this->expectException(\RuntimeException::class);
@@ -187,7 +224,7 @@ final class YamlExporterTest extends TestCase
         $str = ['type' => 'string', 'default' => '', 'nullable' => false];
         $text = ['type' => 'text', 'default' => null, 'nullable' => true];
         $flag = ['type' => 'string', 'default' => '', 'nullable' => false];
-        $base = ['id' => $int, 'pid' => $int, 'sorting' => $int, 'title' => $str, 'alias' => $str];
+        $base = ['id' => $int, 'tstamp' => $int, 'pid' => $int, 'sorting' => $int, 'title' => $str, 'alias' => $str];
         $columns = [
             'tl_page' => $base + ['layout' => $int],
             'tl_article' => $base,

@@ -13,7 +13,8 @@ transaction. Every backend save on the lead pushes a full snapshot of the synced
 ## Requirements
 
 Docker with Compose v2, `make` and `git`. Nothing else: every PHP, Composer, Node and curl call runs in a container.
-Primary platforms are WSL2 and Linux. The first `reset` runs `composer update` in each instance and needs network.
+Primary platforms are WSL2 and Linux. The containers run as your user (`id -u`/`id -g`, set by the Makefile and the
+`bin/` scripts; export `HOST_UID`/`HOST_GID` to override). The first `reset` runs `composer update` in each instance and needs network.
 
 ## Manual setup
 
@@ -34,11 +35,11 @@ subcommand runs as `make -f dev/sandbox/integration/sandbox.mk sandbox <cmd>` fr
 |---|---|
 | `setup` | Creates the worktree (once the entry point is in the bundle's `Makefile`; do it by hand above until then) |
 | `up` | Builds the images, starts the stack, writes `dashboard/config.json` from `.env` |
-| `reset` | Rebuilds every instance: fresh database, Composer, `contao:migrate`, admin user, fixtures, checks, sync |
+| `reset` | Rebuilds every instance: fresh database, Composer, `contao:migrate`, admin user, fixtures, checks, sync; fails if a follower's synced tables differ (without `tstamp`) after the sync from what the fixture load wrote |
 | `migrate` | `contao:migrate` on every instance, then a forced sync from the lead (after the bundle's DCA changed) |
 | `export` | Writes the lead's synced tables to `fixtures/custom/export/` (see below) |
 | `down` | Stops the stack; databases and volumes are kept |
-| `remove` | Removes the worktree (`git worktree remove`; refuses if it has untracked or modified files) |
+| `remove` | Stops the stack (`down`), then removes the worktree (`git worktree remove`; refuses if it has untracked or modified files). Databases and volumes stay: for a full cleanup run `docker compose down -v` in `dev/sandbox/` before `remove` |
 | `test` | `dev/sandbox/` only: the sandbox bundle's PHPUnit tests (PHP 8.2) and the dashboard's `node --test` |
 
 An unknown subcommand, or a missing worktree, prints the usage. In `dev/sandbox/`,
@@ -79,6 +80,11 @@ others (by ratio). Each preview has a badge for its sync state against the lead 
 | `error` | The last apply failed; the instance keeps its previous rows (hover for the message) |
 | `no report` | The frame has not reported yet (not a frontend HTML page, or the page is still loading) |
 
+A push that failed is not retried by itself: an instance stuck on `stale` or `error` (e.g. it was down, or not yet
+migrated) catches up with `make migrate` (migrates every instance, then pushes the lead's tables), or with
+`docker compose exec contao57 php vendor/bin/contao-console sandbox:sync --force` (the next save on the lead also
+pushes).
+
 A red HTTP status code appears next to the badge from 400 up (it is display only, not a status of its own). The frame
 script (`bundle/public/frame.js`) that does the reporting is injected into the frontend's HTML pages by the sandbox
 bundle; it never touches the backend, redirects or non-HTML responses.
@@ -94,7 +100,8 @@ Rules: `bundle/src/Backend/BlockingRules.php`.
 ## Fixtures (YAML)
 
 `fixtures/default/*.yaml` (tracked) describe the content; `fixtures/custom/` (ignored) is yours, merged on top. Every
-`.yaml`/`.yml` file below either directory is read, in path order: defaults first, then custom. The tables of the file
+`.yaml`/`.yml` file below either directory is read, in this order: `default/`, then `custom/export/` (see Export), then
+the rest of `custom/` in path order. The tables of the file
 are `tl_*` names, each a map of record name (free text, unique per table) to columns. Columns are Contao 5.7's, with
 5.7's value formats (booleans as `true`, serialized arrays as YAML lists/maps, ...); `reset` loads exactly what the
 files say. An unknown column or `_` key is an error naming file, record and key, so stale YAML after a column rename
@@ -167,11 +174,16 @@ tl_flare_filter:
 - **`_id: 7`**: pins the record's id. Records without it get the table's highest pinned id plus 1, 2, ... in load order,
   so ids are stable between resets. Needed for raw ids that no reference can reach.
 - **`_versions`**: per Contao version (`major.minor`) columns written over the record after translation, in that
-  version's own column names: `_versions: {'4.13': {someColumn: value}}`.
-- **`_delete: true`**: removes the record (as merged so far), e.g. a custom file dropping a default record.
+  version's own column names: `_versions: {'4.13': {someColumn: value}}`. Only for the tables that are not synced
+  (`tl_theme`, `tl_layout`, `tl_module`): a synced table is replaced on every instance by the lead's data, which would
+  wipe the override, so `_versions` on one is an error (put a per-version difference into the rules classes in
+  `bundle/src/Translation/Rules/` instead). The keys must be versions that have rules (`'4.13'`, `'5.3'`, `'5.7'`);
+  quote them, an unknown, mistyped or non-string key is an error.
+- **`_delete: true`**: removes the record (as merged so far), e.g. a custom file dropping a default record. Any other
+  value than a boolean is an error.
 - **Merge rules**: a record with the same table and name in a later file is merged into the earlier: its columns win
-  column by column, `_versions` merge per version and column, `_id` is kept unless given again. Files are read in path
-  order, defaults before custom.
+  column by column, `_versions` merge per version and column, `_id` is kept unless given again. Files are read in the order above:
+  defaults, the export, the other custom files.
 - **Root pages**: `dns` is always written `''`.
 - **Lossy translation** (a value the target version cannot hold, e.g. `searchIndexer` before 5.6) is a warning per
   record, printed by `sandbox:load` and shown as `warnings` in the dashboard; an unconvertible value is an error.
@@ -181,10 +193,13 @@ tl_flare_filter:
 ### Export
 
 `make ... sandbox export` writes the lead's synced tables to `fixtures/custom/export/` (one file per table), replacing
-that directory whole: ids are kept (`_id`), so ids inside serialized values stay valid, and layouts, themes and modules
-are written as references to the names the fixtures give them. While `fixtures/custom/export/` has YAML files in it,
+that directory whole: ids are kept (`_id`), so ids inside serialized values stay valid, and records are named as the fixtures name them
+(default and custom, matched by id; any other record by its alias, else `<alias>-<id>`), so a custom file that extends
+`tl_page: {root: ...}` still merges into the exported record. Layouts, themes and modules are written as references to
+the names the fixtures give them. The export is written to a hidden directory first and swapped in whole, so a failed
+export keeps the previous one. `tstamp` is not exported: the load stamps every record with its time. While `fixtures/custom/export/` has YAML files in it,
 it replaces `fixtures/default/` for the synced tables only (the other files of `default/` still apply, and so do the
-other files of `custom/`, on top); `reset` prints `fixtures/custom/export is in use`. Delete the directory to go back.
+other files of `custom/`, loaded after the export and so on top of it); `reset` prints `fixtures/custom/export is in use`. Delete the directory to go back.
 
 ## Adding a version, dropping one
 

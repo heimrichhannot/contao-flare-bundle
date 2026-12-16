@@ -6,6 +6,7 @@ namespace HeimrichHannot\FlareSandbox\Fixture;
 
 use HeimrichHannot\FlareSandbox\Record\Dataset;
 use HeimrichHannot\FlareSandbox\Record\NeutralRecord;
+use HeimrichHannot\FlareSandbox\Translation\Rules\RulesCatalog;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 
@@ -40,16 +41,26 @@ final class FixtureReader
     /** @var list<string> */
     private array $notices = [];
 
+    /** @var list<string> */
+    private array $syncedTables = [];
+
     /**
+     * Load order: `default/` (without the synced tables while an export exists), then `custom/export/`, then the
+     * other files of `custom/` in path order.
+     *
      * @param list<string> $syncedTables
+     * @param bool $useExport false: `custom/export/` is neither loaded nor replacing the defaults (the records the
+     *        fixtures name themselves, without the export)
      */
-    public function read(string $defaultDir, string $customDir, array $syncedTables): Dataset
+    public function read(string $defaultDir, string $customDir, array $syncedTables, bool $useExport = true): Dataset
     {
         $this->notices = [];
+        $this->syncedTables = $syncedTables;
         $root = $this->commonParent($defaultDir, $customDir);
 
         $exportDir = rtrim($customDir, '/') . '/export';
-        $exportInUse = [] !== $this->yamlFiles($exportDir);
+        $exportFiles = $useExport ? $this->yamlFiles($exportDir) : [];
+        $exportInUse = [] !== $exportFiles;
 
         if ($exportInUse) {
             $this->notices[] = 'fixtures/custom/export is in use';
@@ -62,8 +73,14 @@ final class FixtureReader
             $this->load($file, $root, $merged, $exportInUse ? $syncedTables : []);
         }
 
-        foreach ($this->yamlFiles($customDir) as $file) {
+        foreach ($exportFiles as $file) {
             $this->load($file, $root, $merged, []);
+        }
+
+        foreach ($this->yamlFiles($customDir) as $file) {
+            if (!str_starts_with($file, $exportDir . '/')) {
+                $this->load($file, $root, $merged, []);
+            }
         }
 
         $dataset = new Dataset();
@@ -186,7 +203,27 @@ final class FixtureReader
                     if (!is_array($value)) {
                         throw new FixtureException(sprintf('%s: record "%s": _versions must be a map', $file, $name));
                     }
+                    if (in_array($table, $this->syncedTables, true)) {
+                        throw new FixtureException(sprintf(
+                            '%s: record "%s": _versions is not allowed on %s: it is synced from the lead, so a '
+                            . 'follower\'s own values would be overwritten. Put a per-version difference into the '
+                            . 'version rules (src/Translation/Rules/Contao*.php) instead.',
+                            $file,
+                            $name,
+                            $table,
+                        ));
+                    }
                     foreach ($value as $version => $partial) {
+                        if (!is_string($version) || !in_array($version, RulesCatalog::versionKeys(), true)) {
+                            throw new FixtureException(sprintf(
+                                '%s: record "%s": _versions key %s is no Contao version with rules (%s; quote the '
+                                . 'key, \'5.7\' not 5.7)',
+                                $file,
+                                $name,
+                                var_export($version, true),
+                                implode(', ', RulesCatalog::versionKeys()),
+                            ));
+                        }
                         if (!is_array($partial)) {
                             throw new FixtureException(sprintf(
                                 '%s: record "%s": _versions "%s" must be a map of columns',
@@ -199,7 +236,15 @@ final class FixtureReader
                     }
                     break;
                 case '_delete':
-                    $delete = true === $value;
+                    if (!is_bool($value)) {
+                        throw new FixtureException(sprintf(
+                            '%s: record "%s": _delete must be true or false, not %s',
+                            $file,
+                            $name,
+                            is_scalar($value) ? var_export($value, true) : get_debug_type($value),
+                        ));
+                    }
+                    $delete = $value;
                     break;
                 default:
                     throw new FixtureException(sprintf('%s: record "%s": unknown key "%s"', $file, $name, $key));
@@ -278,7 +323,10 @@ final class FixtureReader
         );
 
         foreach ($iterator as $info) {
-            if ($info->isFile() && in_array(strtolower($info->getExtension()), ['yaml', 'yml'], true)) {
+            // Hidden directories hold the export in the making (or what a failed export left behind).
+            $hidden = 1 === preg_match('#/\.[^/]+/#', substr($info->getPathname(), strlen(rtrim($dir, '/'))));
+
+            if (!$hidden && $info->isFile() && in_array(strtolower($info->getExtension()), ['yaml', 'yml'], true)) {
                 $files[] = $info->getPathname();
             }
         }

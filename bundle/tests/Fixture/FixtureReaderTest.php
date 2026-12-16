@@ -48,7 +48,7 @@ final class FixtureReaderTest extends TestCase
 
     public function testACustomRecordMergesOverTheDefaultByName(): void
     {
-        $records = $this->read('merge')->records('tl_page');
+        $records = $this->read('merge')->records('tl_layout');
 
         $this->assertCount(1, $records);
         $this->assertSame(['title' => 'B', 'alias' => 'a'], $records[0]->values);
@@ -105,6 +105,65 @@ final class FixtureReaderTest extends TestCase
 
         $this->assertSame([], $dataset->tables());
         $this->assertSame([], $this->reader->notices());
+    }
+
+    public function testTheExportLoadsBeforeTheOtherCustomFilesWhateverTheirPathOrder(): void
+    {
+        $dataset = $this->read('overrides');
+        $records = $dataset->records('tl_page');
+
+        // custom/a.yaml sorts before custom/export/*.yaml, but is applied after it; the default of a synced table is
+        // replaced by the export
+        $this->assertSame(['home'], $this->names($dataset, 'tl_page'));
+        $this->assertSame(['title' => 'Custom', 'alias' => 'from-export'], $records[0]->values);
+        $this->assertSame(5, $records[0]->id);
+    }
+
+    public function testWithoutTheExportOnlyTheFixturesNameTheirRecords(): void
+    {
+        $base = __DIR__ . '/files/overrides';
+        $dataset = $this->reader->read($base . '/default', $base . '/custom', self::SYNCED, false);
+
+        $this->assertSame(['home'], $this->names($dataset, 'tl_page'));
+        $this->assertSame(['title' => 'Custom', 'alias' => 'from-default'], $dataset->records('tl_page')[0]->values);
+        $this->assertSame([], $this->reader->notices());
+    }
+
+    public function testVersionsOnASyncedTableAreRefusedNamingFileRecordAndTheRules(): void
+    {
+        try {
+            $this->read('versions-synced');
+            $this->fail('Expected a FixtureException');
+        } catch (FixtureException $e) {
+            $this->assertStringContainsString('default/p.yaml', $e->getMessage());
+            $this->assertStringContainsString('"home"', $e->getMessage());
+            $this->assertStringContainsString('tl_page', $e->getMessage());
+            $this->assertStringContainsString('src/Translation/Rules', $e->getMessage());
+        }
+    }
+
+    public function testAnUnknownVersionKeyIsAnError(): void
+    {
+        $this->expectException(FixtureException::class);
+        $this->expectExceptionMessageMatches('/default\/p\.yaml.*"main".*_versions key.*4\.13, 5\.3, 5\.7/');
+
+        $this->read('versions-typo');
+    }
+
+    public function testANonStringVersionKeyIsAnError(): void
+    {
+        $this->expectException(FixtureException::class);
+        $this->expectExceptionMessageMatches('/_versions key 6 is no Contao version/');
+
+        $this->read('versions-float');
+    }
+
+    public function testANonBooleanDeleteIsAnError(): void
+    {
+        $this->expectException(FixtureException::class);
+        $this->expectExceptionMessageMatches('/default\/p\.yaml.*"home".*_delete must be true or false/');
+
+        $this->read('delete-string');
     }
 
     public function testDatasetOnlyAndWithout(): void

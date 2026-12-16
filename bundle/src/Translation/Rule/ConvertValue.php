@@ -6,7 +6,7 @@ namespace HeimrichHannot\FlareSandbox\Translation\Rule;
 
 /**
  * The target stores the neutral column's value in another format. A converter throws an \UnexpectedValueException
- * for a value it cannot convert.
+ * for a value it cannot convert (an error), a {@see LossyValue} for one it can only approximate (a warning).
  */
 final readonly class ConvertValue implements Rule
 {

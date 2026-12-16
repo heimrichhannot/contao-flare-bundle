@@ -7,6 +7,7 @@ namespace HeimrichHannot\FlareSandbox\Translation;
 use HeimrichHannot\FlareSandbox\Record\NeutralRecord;
 use HeimrichHannot\FlareSandbox\Translation\Rule\AbsentColumn;
 use HeimrichHannot\FlareSandbox\Translation\Rule\ConvertValue;
+use HeimrichHannot\FlareSandbox\Translation\Rule\LossyValue;
 use HeimrichHannot\FlareSandbox\Translation\Rule\RenameColumn;
 use HeimrichHannot\FlareSandbox\Translation\Rule\Rule;
 
@@ -54,7 +55,7 @@ final class Translator
                 } elseif ($rule instanceof RenameColumn) {
                     $target = $rule->to;
                 } elseif ($rule instanceof ConvertValue) {
-                    $value = $this->convert($rule->toTarget, $value, $record, $column);
+                    $value = $this->convert($rule->toTarget, $value, $record, $column, $warnings);
                 }
             }
 
@@ -208,11 +209,27 @@ final class Translator
 
     /**
      * @param \Closure(mixed): mixed $converter
+     * @param list<string> $warnings A lossy conversion adds one
      */
-    private function convert(\Closure $converter, mixed $value, NeutralRecord $record, string $column): mixed
-    {
+    private function convert(
+        \Closure $converter,
+        mixed $value,
+        NeutralRecord $record,
+        string $column,
+        array &$warnings,
+    ): mixed {
         try {
             return $converter($value);
+        } catch (LossyValue $e) {
+            $warnings[] = sprintf(
+                '%s: column "%s": %s (value %s)',
+                $record->source,
+                $column,
+                $e->getMessage(),
+                $this->describe($value),
+            );
+
+            return $e->replacement;
         } catch (\UnexpectedValueException $e) {
             throw new TranslationException(
                 sprintf('%s: column "%s": %s', $record->source, $column, $e->getMessage()),

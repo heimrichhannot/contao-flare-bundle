@@ -9,6 +9,7 @@ use HeimrichHannot\FlareSandbox\Record\NeutralRecord;
 use HeimrichHannot\FlareSandbox\Reference\ReferenceResolver;
 use HeimrichHannot\FlareSandbox\Translation\Rule\AbsentColumn;
 use HeimrichHannot\FlareSandbox\Translation\Rule\ConvertValue;
+use HeimrichHannot\FlareSandbox\Translation\Rule\LossyValue;
 use HeimrichHannot\FlareSandbox\Translation\Rule\RenameColumn;
 use HeimrichHannot\FlareSandbox\Translation\Rule\Rule;
 use HeimrichHannot\FlareSandbox\Translation\TableSchema;
@@ -145,6 +146,28 @@ final class TranslatorTest extends TestCase
             $this->record('tl_content', 'video', ['playerStart' => 'soon']),
             $this->schema('tl_content', ['playerStart' => 'integer']),
             $rules,
+        );
+    }
+
+    public function testALossyConversionWarnsAndWritesTheReplacement(): void
+    {
+        $rules = $this->rules(new ConvertValue(
+            'tl_page',
+            'searchIndexer',
+            static fn (mixed $value): never => throw new LossyValue('', 'no "always" in this version'),
+            static fn (mixed $value): mixed => $value,
+        ));
+
+        $row = $this->translator->toTarget(
+            $this->record('tl_page', 'home', ['searchIndexer' => 'always_index']),
+            $this->schema('tl_page', ['searchIndexer', 'dns']),
+            $rules,
+        );
+
+        $this->assertSame('', $row->values['searchIndexer']);
+        $this->assertSame(
+            ['custom/flare.yaml#home: column "searchIndexer": no "always" in this version (value \'always_index\')'],
+            $row->warnings,
         );
     }
 

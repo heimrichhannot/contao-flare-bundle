@@ -99,15 +99,16 @@ final class ExportCommand extends Command
     }
 
     /**
-     * The names the fixtures themselves (default and custom, without an earlier export) give their records, under the
-     * ids the loader assigned: the export names a record by it when its id matches, so a custom file that extends a
-     * fixture record by name still merges into it. Layouts, themes and modules are named this way only.
+     * The names the fixtures give their records, read exactly as the last reset loaded them (an earlier export
+     * included: its `_id`s are pinned), under the ids the loader assigned: the export names a record by it when its id
+     * matches, so a custom file that extends a record by name still merges into it. Layouts, themes and modules are
+     * named this way only.
      *
      * @return array<string, array<int, string>> Table => id => record name
      */
     private function fixtureNames(): array
     {
-        $dataset = (new FixtureReader())->read(self::DEFAULT_DIR, self::CUSTOM_DIR, $this->syncedTables, false);
+        $dataset = (new FixtureReader())->read(self::DEFAULT_DIR, self::CUSTOM_DIR, $this->syncedTables);
         $assigned = (new ReferenceResolver())->assignIds($dataset);
         $names = [];
 

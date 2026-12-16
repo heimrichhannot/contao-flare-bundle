@@ -62,6 +62,14 @@ final class YamlExporter
                         ?? $value;
                 }
 
+                if (array_key_exists($record->name, $records)) {
+                    throw new \RuntimeException(sprintf(
+                        'Cannot export %s: two records are named "%s".',
+                        $table,
+                        $record->name,
+                    ));
+                }
+
                 $records[$record->name] = $values;
             }
 

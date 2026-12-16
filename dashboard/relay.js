@@ -58,8 +58,10 @@ export function createRelay(instances, { now = Date.now, pendingTtl = PENDING_TT
         for (const id of instances) {
             // Where the frame is or is going: an unanswered navigation counts as already there.
             if (id !== except && (pending(id) ?? reported[id]) !== path) {
+                // A frame with a navigation in flight has no script yet to receive a message: reload it instead.
+                const reload = pending(id) !== null;
                 expect(id, path);
-                navigations.push({ instance: id, path });
+                navigations.push(reload ? { instance: id, path, reload } : { instance: id, path });
             }
         }
 

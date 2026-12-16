@@ -169,8 +169,9 @@ final class Reader
     }
 
     /**
-     * The record name per id: the name the fixtures give that id, else the alias when the table has one and it is
-     * unique, else `<alias-of-table>-<id>`. Names are unique within the table.
+     * The record name per id: the name the fixtures give that id (unless it is another row's `<prefix>-<id>`), else
+     * the alias when the table has one and it is unique, else `<alias-of-table>-<id>`. Names are unique within the
+     * table.
      *
      * @param list<array<string, mixed>> $rows
      * @param array<int, string> $fixtureNames
@@ -192,10 +193,19 @@ final class Reader
                 $aliasCount[$alias] = ($aliasCount[$alias] ?? 0) + 1;
             }
 
-            if (isset($fixtureNames[(int) $row['id']])) {
-                $name = $fixtureNames[(int) $row['id']];
-                $fixtureCount[$name] = ($fixtureCount[$name] ?? 0) + 1;
+        }
+
+        foreach ($rows as $row) {
+            $id = (int) $row['id'];
+            $name = $fixtureNames[$id] ?? null;
+
+            // A fixture name that is another row's fallback would collide with it: that row keeps its fallback.
+            if (null === $name || (in_array($name, $fallbacks, true) && $fallbacks[(string) $row['id']] !== $name)) {
+                unset($fixtureNames[$id]);
+                continue;
             }
+
+            $fixtureCount[$name] = ($fixtureCount[$name] ?? 0) + 1;
         }
 
         $names = [];

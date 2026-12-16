@@ -73,6 +73,18 @@ final class ReaderTest extends TestCase
         $this->assertSame(['page-1', 'home'], $names);
     }
 
+    public function testAFixtureNameThatIsAnotherRowsFallbackIsNotUsed(): void
+    {
+        // The fixtures name id 6 "page-7" (an export of row 7, read under drifted ids): row 7 keeps its fallback.
+        $dataset = $this->reader()->fromRows([
+            'tl_page' => [['id' => 6, 'alias' => 'a'], ['id' => 7, 'alias' => '']],
+        ], $this->schemas(), new Contao57(), ['tl_page' => [6 => 'page-7']]);
+
+        $names = array_map(static fn ($r): string => $r->name, $dataset->records('tl_page'));
+
+        $this->assertSame(['a', 'page-7'], $names);
+    }
+
     private function reader(): Reader
     {
         return new Reader($this->createStub(Connection::class), new Translator());

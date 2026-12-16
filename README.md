@@ -14,7 +14,8 @@ transaction. Every backend save on the lead pushes a full snapshot of the synced
 
 Docker with Compose v2, `make` and `git`. Nothing else: every PHP, Composer, Node and curl call runs in a container.
 Primary platforms are WSL2 and Linux. The containers run as your user (`id -u`/`id -g`, set by the Makefile and the
-`bin/` scripts; export `HOST_UID`/`HOST_GID` to override). The first `reset` runs `composer update` in each instance and needs network.
+`bin/` scripts; export `HOST_UID`/`HOST_GID` to override). The first `reset` runs `composer update` in each instance and
+needs network.
 
 ## Manual setup
 
@@ -182,8 +183,8 @@ tl_flare_filter:
 - **`_delete: true`**: removes the record (as merged so far), e.g. a custom file dropping a default record. Any other
   value than a boolean is an error.
 - **Merge rules**: a record with the same table and name in a later file is merged into the earlier: its columns win
-  column by column, `_versions` merge per version and column, `_id` is kept unless given again. Files are read in the order above:
-  defaults, the export, the other custom files.
+  column by column, `_versions` merge per version and column, `_id` is kept unless given again. Files are read in the
+  order above: defaults, the export, the other custom files.
 - **Root pages**: `dns` is always written `''`.
 - **Lossy translation** (a value the target version cannot hold, e.g. `searchIndexer` before 5.6) is a warning per
   record, printed by `sandbox:load` and shown as `warnings` in the dashboard; an unconvertible value is an error.
@@ -193,13 +194,15 @@ tl_flare_filter:
 ### Export
 
 `make ... sandbox export` writes the lead's synced tables to `fixtures/custom/export/` (one file per table), replacing
-that directory whole: ids are kept (`_id`), so ids inside serialized values stay valid, and records are named as the fixtures name them
-(default and custom, matched by id; any other record by its alias, else `<alias>-<id>`), so a custom file that extends
-`tl_page: {root: ...}` still merges into the exported record. Layouts, themes and modules are written as references to
-the names the fixtures give them. The export is written to a hidden directory first and swapped in whole, so a failed
-export keeps the previous one. `tstamp` is not exported: the load stamps every record with its time. While `fixtures/custom/export/` has YAML files in it,
-it replaces `fixtures/default/` for the synced tables only (the other files of `default/` still apply, and so do the
-other files of `custom/`, loaded after the export and so on top of it); `reset` prints `fixtures/custom/export is in use`. Delete the directory to go back.
+that directory whole: ids are kept (`_id`), so ids inside serialized values stay valid, and records are named as the
+fixtures name them (default, an earlier export and custom, read as the last reset loaded them, matched by id; any other
+record by its alias, else `<alias>-<id>`), so a custom file that extends `tl_page: {root: ...}` still merges into the
+exported record. Layouts, themes and modules are written as references to the names the fixtures give them. The export
+is written to a hidden directory first and swapped in whole, so a failed export keeps the previous one. `tstamp` is not
+exported: the load stamps every record with its time. While `fixtures/custom/export/` has YAML files in it, it replaces
+`fixtures/default/` for the synced tables only (the other files of `default/` still apply, and so do the other files of
+`custom/`, loaded after the export and so on top of it); `reset` prints `fixtures/custom/export is in use`. Delete the
+directory to go back.
 
 ## Adding a version, dropping one
 

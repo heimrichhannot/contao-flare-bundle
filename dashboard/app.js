@@ -23,7 +23,8 @@ try {
 } catch (error) {
     const message = document.createElement('p');
     message.style.cssText = 'margin:2rem;padding:1rem;border:2px solid #c62828;color:#c62828;background:#fff';
-    message.textContent = `The dashboard's config.json could not be loaded (${error.message}). Run make up or make reset to write it.`;
+    message.textContent = `The dashboard's config.json could not be loaded (${error.message}). `
+        + 'Run make up or make reset to write it.';
     document.body.prepend(message);
     throw error;
 }
@@ -116,8 +117,8 @@ function reloadFrame(id, { manual = false, path = null } = {}) {
  * A navigation or reload command: a frame that reported has the script and follows; any other is reloaded, and so is
  * one with a navigation in flight (its new document has no script yet, so a message to it would be lost).
  */
-function goTo(id, path) {
-    if (relay.info(id) === null || relay.pending(id) !== null) {
+function goTo(id, path, reload = false) {
+    if (reload || relay.info(id) === null) {
         reloadFrame(id, { path });
         return;
     }
@@ -191,7 +192,7 @@ window.addEventListener('message', (event) => {
             status: message.status,
         });
         for (const navigation of navigations) {
-            goTo(navigation.instance, navigation.path);
+            goTo(navigation.instance, navigation.path, navigation.reload);
         }
         els.address.value = relay.current() ?? message.path;
         renderStatus();
@@ -221,7 +222,7 @@ els.addressForm.addEventListener('submit', (event) => {
         return;
     }
     for (const navigation of relay.navigateAll(path)) {
-        goTo(navigation.instance, navigation.path);
+        goTo(navigation.instance, navigation.path, navigation.reload);
     }
 });
 

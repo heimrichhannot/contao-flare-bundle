@@ -7,6 +7,8 @@ namespace HeimrichHannot\FlareSandbox\Tests\Export;
 use Doctrine\DBAL\Connection;
 use HeimrichHannot\FlareSandbox\Export\DcaReferences;
 use HeimrichHannot\FlareSandbox\Export\YamlExporter;
+use HeimrichHannot\FlareSandbox\Record\Dataset;
+use HeimrichHannot\FlareSandbox\Record\NeutralRecord;
 use HeimrichHannot\FlareSandbox\Store\Reader;
 use HeimrichHannot\FlareSandbox\Translation\TableSchema;
 use HeimrichHannot\FlareSandbox\Translation\Translator;
@@ -118,6 +120,20 @@ final class YamlExporterTest extends TestCase
         ]);
 
         $this->assertSame(['page-1', 'page-2', 'page-3', 'unique'], array_keys($yaml['tl_page']));
+    }
+
+    public function testTwoRecordsWithTheSameNameAreRefusedInsteadOfOverwritten(): void
+    {
+        $dataset = new Dataset();
+        $dataset->add(new NeutralRecord('tl_page', 'twin', 1, ['title' => 'One'], [], 'sync'));
+        $dataset->add(new NeutralRecord('tl_page', 'twin', 2, ['title' => 'Two'], [], 'sync'));
+        $dca = $this->createStub(DcaReferences::class);
+        $dca->method('columnTargets')->willReturn([]);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('two records are named "twin"');
+
+        (new YamlExporter($dca))->write($dataset, $this->dir, []);
     }
 
     public function testTheExportDirectoryIsReplacedWhole(): void

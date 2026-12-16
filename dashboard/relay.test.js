@@ -175,3 +175,15 @@ test('testTheStatusCodeIsKeptInTheInfo', () => {
     assert.equal(relay.info('contao413').status, 500);
     assert.deepEqual(relay.status(1), { contao413: 'ok' });
 });
+
+test('testAFrameWithANavigationInFlightIsReloadedNotMessaged', () => {
+    const relay = settled();
+    relay.onPage('contao413', '/news/a');
+    relay.onPage('contao57', '/news/a');
+    // contao53 has not answered yet when the user goes on in contao57.
+
+    assert.deepEqual(relay.onPage('contao57', '/events'), [
+        { instance: 'contao413', path: '/events' },
+        { instance: 'contao53', path: '/events', reload: true },
+    ]);
+});

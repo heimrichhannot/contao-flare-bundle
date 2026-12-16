@@ -7,7 +7,6 @@ namespace HeimrichHannot\FlareBundle\Tests\Form\Factory;
 use HeimrichHannot\FlareBundle\Engine\Context\InteractiveContext;
 use HeimrichHannot\FlareBundle\Form\Factory\ChoicesBuilderFactory;
 use HeimrichHannot\FlareBundle\Form\Factory\FilterFormFactory;
-use HeimrichHannot\FlareBundle\Paginator\Factory\PaginatorFactory;
 use HeimrichHannot\FlareBundle\Registry\FilterElementRegistry;
 use HeimrichHannot\FlareBundle\Specification\ListSpecification;
 use PHPUnit\Framework\TestCase;
@@ -15,10 +14,6 @@ use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\Form\Extension\Csrf\CsrfExtension;
 use Symfony\Component\Form\Forms;
-use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Component\Routing\Generator\UrlGenerator;
-use Symfony\Component\Routing\RequestContext;
-use Symfony\Component\Routing\RouteCollection;
 use Symfony\Component\Security\Csrf\CsrfTokenManager;
 use Symfony\Component\Translation\Translator;
 
@@ -26,8 +21,6 @@ final class FilterFormPaginationTest extends TestCase
 {
     public function testFormIdentifiesItsOwnPageParameter(): void
     {
-        $urls = new UrlGenerator(new RouteCollection(), new RequestContext());
-        $paginator = new PaginatorFactory(new RequestStack(), $urls);
         $forms = new FilterFormFactory(
             new ChoicesBuilderFactory(new Translator('en'), new ParameterBag()),
             new EventDispatcher(),
@@ -35,7 +28,6 @@ final class FilterFormPaginationTest extends TestCase
             Forms::createFormFactoryBuilder()
                 ->addExtension(new CsrfExtension(new CsrfTokenManager()))
                 ->getFormFactory(),
-            $paginator,
         );
         $list = new ListSpecification('flare_generic_dc', 'tl_example');
 
@@ -43,7 +35,7 @@ final class FilterFormPaginationTest extends TestCase
             $context = new InteractiveContext(formName: 'fl4', pageParam: $param ?: null);
             $view = $forms->create($list, $context)->createView();
 
-            $this->assertSame($expected, $view->vars['attr']['data-flare-page-param'] ?? null);
+            static::assertSame($expected, $view->vars['attr']['data-flare-page-param'] ?? null);
         }
     }
 }

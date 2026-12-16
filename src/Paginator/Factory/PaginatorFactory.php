@@ -19,9 +19,9 @@ readonly class PaginatorFactory
         private UrlGeneratorInterface $urlGenerator,
     ) {}
 
-    public function resolvePageParam(string $formName, ?string $pageParam): string
+    public static function resolvePageParam(string $formName, ?string $pageParam): string
     {
-        $param = $this->sanitizePageParam($pageParam ?: $formName);
+        $param = self::normalizePageParam($pageParam ?: $formName);
 
         return $param === $formName ? $param . '_page' : $param;
     }
@@ -119,6 +119,11 @@ readonly class PaginatorFactory
      */
     public function isPageParamValid(string $param): bool
     {
+        return self::matchesPageParam($param);
+    }
+
+    private static function matchesPageParam(string $param): bool
+    {
         return \preg_match('/^[a-z0-9_]+$/i', $param) === 1;
     }
 
@@ -133,11 +138,16 @@ readonly class PaginatorFactory
      */
     public function sanitizePageParam(?string $param): string
     {
+        return self::normalizePageParam($param);
+    }
+
+    private static function normalizePageParam(?string $param): string
+    {
         if (!$param) {
             return self::DEFAULT_PAGE_PARAM;
         }
 
-        if (!$this->isPageParamValid($param)) {
+        if (!self::matchesPageParam($param)) {
             $param = (string) \preg_replace(['/[^a-z0-9_]/i', '/_{2,}/'], ['_', '_'], $param);
         }
 

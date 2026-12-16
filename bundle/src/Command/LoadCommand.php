@@ -11,11 +11,8 @@ use HeimrichHannot\FlareSandbox\Reference\ReferenceResolver;
 use HeimrichHannot\FlareSandbox\Record\Dataset;
 use HeimrichHannot\FlareSandbox\Store\SchemaReader;
 use HeimrichHannot\FlareSandbox\Store\Writer;
-use HeimrichHannot\FlareSandbox\Translation\Rules\Contao413;
-use HeimrichHannot\FlareSandbox\Translation\Rules\Contao53;
-use HeimrichHannot\FlareSandbox\Translation\Rules\Contao57;
+use HeimrichHannot\FlareSandbox\Translation\Rules\RulesCatalog;
 use HeimrichHannot\FlareSandbox\Translation\TranslationException;
-use HeimrichHannot\FlareSandbox\Translation\VersionRules;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Formatter\OutputFormatter;
@@ -46,7 +43,7 @@ final class LoadCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         try {
-            $rules = $this->rulesFor(Instance::fromEnvironment()->versionKey());
+            $rules = RulesCatalog::forVersionKey(Instance::fromEnvironment()->versionKey());
 
             $reader = new FixtureReader();
             $dataset = $reader->read(self::DEFAULT_DIR, self::CUSTOM_DIR, $this->syncedTables);
@@ -97,16 +94,5 @@ final class LoadCommand extends Command
         ));
 
         return Command::SUCCESS;
-    }
-
-    private function rulesFor(string $versionKey): VersionRules
-    {
-        foreach ([new Contao413(), new Contao53(), new Contao57()] as $rules) {
-            if ($rules->versionKey() === $versionKey) {
-                return $rules;
-            }
-        }
-
-        throw new \RuntimeException(sprintf('No translation rules for Contao %s.', $versionKey));
     }
 }

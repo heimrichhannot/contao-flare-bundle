@@ -16,5 +16,8 @@ test: ## Run the sandbox bundle's PHPUnit tests (PHP 8.2, in the tools container
 reset: ## Rebuild every instance to an empty Contao
 	@bin/reset
 
-migrate export:
+export: ## Export the lead's synced tables to fixtures/custom/export (it then replaces fixtures/default for them)
+	@. ./.env && docker compose exec -T $$SANDBOX_LEAD php vendor/bin/contao-console sandbox:export --no-interaction
+
+migrate:
 	@echo "make $@: not yet implemented"

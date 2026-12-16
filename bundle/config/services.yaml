@@ -22,3 +22,11 @@ services:
     HeimrichHannot\FlareSandbox\Command\LoadCommand:
         arguments:
             $syncedTables: '%flare_sandbox.synced_tables%'
+
+    HeimrichHannot\FlareSandbox\Store\Reader: ~
+    HeimrichHannot\FlareSandbox\Export\ContaoDcaReferences: ~
+    HeimrichHannot\FlareSandbox\Export\DcaReferences: '@HeimrichHannot\FlareSandbox\Export\ContaoDcaReferences'
+
+    HeimrichHannot\FlareSandbox\Command\ExportCommand:
+        arguments:
+            $syncedTables: '%flare_sandbox.synced_tables%'

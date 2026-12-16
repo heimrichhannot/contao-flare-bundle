@@ -1,0 +1,110 @@
+<?php
+
+declare(strict_types=1);
+
+namespace HeimrichHannot\FlareSandbox\Frame;
+
+use HeimrichHannot\FlareSandbox\Sync\State;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpKernel\Event\ResponseEvent;
+
+/**
+ * Adds the frame script (`public/frame.js`) to the HTML pages of the frontend, so the dashboard's previews report their
+ * path, scroll position and sync state. Error pages count as well (the dev exception page is a response of the main
+ * request): the previews must follow navigation there, too.
+ *
+ * Untouched: sub-requests, everything outside the frontend scope (the backend, `/_sandbox/*`, profiler), responses that
+ * are not HTML or have no `</body>`.
+ */
+final class FrameScriptListener
+{
+    private const SCRIPT_SRC = '/bundles/flaresandbox/frame.js';
+
+    public function __construct(private readonly State $state)
+    {
+    }
+
+    public function __invoke(ResponseEvent $event): void
+    {
+        $request = $event->getRequest();
+        $response = $event->getResponse();
+
+        if (!$event->isMainRequest() || !$this->isFrontendPage($request) || !$this->isHtml($response)) {
+            return;
+        }
+
+        $content = (string) $response->getContent();
+        $position = strripos($content, '</body>');
+
+        if (false === $position) {
+            return;
+        }
+
+        $response->setContent(substr($content, 0, $position) . $this->tag($request) . substr($content, $position));
+
+        if ($response->headers->has('Content-Length')) {
+            $response->headers->set('Content-Length', (string) strlen((string) $response->getContent()));
+        }
+    }
+
+    private function isFrontendPage(Request $request): bool
+    {
+        return 'frontend' === $request->attributes->get('_scope')
+            && !str_starts_with($request->getPathInfo(), '/_sandbox/');
+    }
+
+    private function isHtml(Response $response): bool
+    {
+        if ($response instanceof StreamedResponse || $response instanceof BinaryFileResponse) {
+            return false;
+        }
+
+        // Without a Content-Type, Response::prepare() makes it text/html later.
+        $type = strtolower((string) $response->headers->get('Content-Type'));
+
+        return '' === $type || str_starts_with($type, 'text/html');
+    }
+
+    private function tag(Request $request): string
+    {
+        try {
+            $generation = $this->state->get('generation') ?? '0';
+            $error = $this->state->get('last_error') ?? '';
+            $warnings = json_decode($this->state->get('last_warnings') ?? '[]', true);
+            $warnings = is_array($warnings) ? count($warnings) : 0;
+        } catch (\Throwable $e) {
+            // The previews must still follow navigation: the dashboard shows the state as an error.
+            $generation = '0';
+            $error = 'The sync state is unreadable: ' . $e->getMessage();
+            $warnings = 0;
+        }
+
+        $attributes = [
+            'src' => self::SCRIPT_SRC,
+            'data-instance' => (string) getenv('SANDBOX_INSTANCE'),
+            'data-generation' => $generation,
+            'data-error' => $error,
+            'data-warnings' => (string) $warnings,
+            'data-dashboard-origin' => $this->dashboardOrigin($request),
+        ];
+
+        $html = '';
+        foreach ($attributes as $name => $value) {
+            $html .= sprintf(' %s="%s"', $name, htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE));
+        }
+
+        return sprintf("<script%s defer></script>\n", $html);
+    }
+
+    /** The request's scheme, host without its first label (the instance id) and port: `http://flare-sandbox.localhost:8090`. */
+    private function dashboardOrigin(Request $request): string
+    {
+        $host = $request->getHttpHost();
+        $dot = strpos($host, '.');
+
+        return $request->getScheme() . '://' . (false === $dot ? $host : substr($host, $dot + 1));
+    }
+}

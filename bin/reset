@@ -12,6 +12,8 @@ set -a; . ./.env; set +a
 
 compose() { docker compose "$@"; }
 
+bin/dashboard-config
+
 flare_failures=()
 
 # flare_check <instance> <path> [<text>...]: a Flare page check; a failure is recorded for the summary, not fatal.

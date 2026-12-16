@@ -2,14 +2,34 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flare sandbox</title>
-<style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<iframe id="lead"></iframe>
-<script>
-// Spike (Task 3): the lead's backend inside a frame of the dashboard host; Task 10 rewrites this page.
-document.getElementById('lead').src = 'http://contao57.' + location.host + '/contao';
-</script>
+<header>
+    <h1>Flare sandbox</h1>
+    <nav id="views" aria-label="View">
+        <button type="button" data-view="backend" aria-pressed="true">Backend</button>
+        <button type="button" data-view="previews" aria-pressed="false">Previews</button>
+    </nav>
+    <form id="address-form" autocomplete="off">
+        <label for="address">Path</label>
+        <input id="address" name="address" type="text" value="/" spellcheck="false">
+    </form>
+    <label class="width">Width
+        <select id="width">
+            <option value="390" selected>390 px</option>
+            <option value="360">360 px</option>
+            <option value="414">414 px</option>
+            <option value="768">768 px</option>
+        </select>
+    </label>
+</header>
+<main>
+    <section id="backend" aria-label="Backend of the lead"></section>
+    <section id="previews" aria-label="Previews" hidden></section>
+</main>
+<script type="module" src="app.js"></script>
 </body>
 </html>

@@ -66,3 +66,7 @@ services:
     HeimrichHannot\FlareSandbox\Backend\BlockingListener:
         arguments:
             $syncedTables: '%flare_sandbox.synced_tables%'
+
+    HeimrichHannot\FlareSandbox\Frame\FrameScriptListener:
+        tags:
+            - { name: kernel.event_listener, event: kernel.response }

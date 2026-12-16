@@ -1,0 +1,203 @@
+import { createRelay } from './relay.js';
+
+const STALE_RELOADS = 3;
+const STALE_DELAY_MS = 1000;
+const BADGES = {
+    ok: 'ok',
+    warnings: 'warnings',
+    stale: 'stale',
+    error: 'error',
+    none: 'no report',
+};
+
+const config = await (await fetch('config.json', { cache: 'no-store' })).json();
+const ids = config.instances.map((instance) => instance.id);
+const relay = createRelay(ids);
+const originOf = (id) => `${location.protocol}//${id}.${location.host}`;
+
+const els = {
+    views: document.getElementById('views'),
+    backend: document.getElementById('backend'),
+    previews: document.getElementById('previews'),
+    address: document.getElementById('address'),
+    addressForm: document.getElementById('address-form'),
+    width: document.getElementById('width'),
+};
+
+// Per instance: iframe, wrapper, badge; the path the frame last reported, how often a stale frame was reloaded.
+const frames = {};
+const lastPath = {};
+const staleReloads = {};
+const staleTimers = {};
+
+function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) {
+        node.className = className;
+    }
+    if (text !== undefined) {
+        node.textContent = text;
+    }
+
+    return node;
+}
+
+// Backend view: one frame of the lead's backend.
+const backendFrame = element('iframe');
+backendFrame.title = 'Backend';
+backendFrame.src = `${originOf(config.lead)}/contao`;
+els.backend.append(backendFrame);
+
+// Previews: one frame per instance.
+for (const { id, label } of config.instances) {
+    const preview = element('div', 'preview');
+    const head = element('div', 'preview-head');
+    const badge = element('span', 'badge none', BADGES.none);
+    const reload = element('button', '', 'reload');
+    reload.type = 'button';
+    reload.addEventListener('click', () => reloadFrame(id, { manual: true }));
+    head.append(element('strong', '', `${label}${id === config.lead ? ' (lead)' : ''}`), badge, reload);
+
+    const wrapper = element('div', 'preview-frame');
+    const iframe = element('iframe');
+    iframe.title = label;
+    wrapper.append(iframe);
+    preview.append(head, wrapper);
+    els.previews.append(preview);
+
+    frames[id] = { preview, iframe, wrapper, badge };
+    lastPath[id] = null;
+    staleReloads[id] = 0;
+    staleTimers[id] = null;
+}
+
+function applyWidth() {
+    for (const { preview } of Object.values(frames)) {
+        preview.style.width = `${els.width.value}px`;
+    }
+}
+
+/** (Re)loads a preview at the shared path; until it reports, it has no status. */
+function reloadFrame(id, { manual = false, path = null } = {}) {
+    clearTimeout(staleTimers[id]);
+    staleTimers[id] = null;
+    if (manual) {
+        staleReloads[id] = 0;
+    }
+
+    const target = path ?? lastPath[id] ?? relay.current() ?? '/';
+    relay.reset(id);
+    relay.expect(id, target);
+    frames[id].wrapper.classList.remove('pending');
+    frames[id].iframe.src = originOf(id) + target;
+    renderStatus();
+}
+
+/** A navigation or reload command: a frame that reported has the script and follows, any other is reloaded. */
+function goTo(id, path) {
+    if (relay.info(id) === null) {
+        reloadFrame(id, { path });
+        return;
+    }
+
+    frames[id].iframe.contentWindow.postMessage({ type: 'flare-sandbox:navigate', path }, originOf(id));
+}
+
+function renderStatus() {
+    const info = relay.info(config.lead);
+    const status = relay.status(typeof info?.generation === 'number' ? info.generation : null);
+
+    for (const id of ids) {
+        const { badge, wrapper } = frames[id];
+        const state = status[id] ?? 'none';
+        const detail = relay.info(id);
+        badge.className = `badge ${state}`;
+        badge.textContent = BADGES[state] + (state === 'warnings' ? ` (${detail.warnings})` : '');
+        badge.title = state === 'error' ? detail.error : detail ? `generation ${detail.generation}` : '';
+
+        // A frame that reported and is behind is reloaded (up to 3 times, 1 s apart) before it is shown.
+        if (state === 'stale' && staleReloads[id] < STALE_RELOADS) {
+            wrapper.classList.add('pending');
+            if (staleTimers[id] === null) {
+                staleTimers[id] = setTimeout(() => {
+                    staleTimers[id] = null;
+                    staleReloads[id] += 1;
+                    reloadFrame(id);
+                }, STALE_DELAY_MS);
+            }
+        } else {
+            wrapper.classList.remove('pending');
+            if (state !== 'stale' && state !== 'none') {
+                staleReloads[id] = 0;
+            }
+        }
+    }
+}
+
+function showView(view) {
+    for (const button of els.views.querySelectorAll('button')) {
+        button.setAttribute('aria-pressed', String(button.dataset.view === view));
+    }
+    els.backend.hidden = view !== 'backend';
+    els.previews.hidden = view !== 'previews';
+
+    if (view === 'previews') {
+        // The backend may have changed the data: show all three fresh.
+        for (const id of ids) {
+            reloadFrame(id, { manual: true, path: relay.current() ?? '/' });
+        }
+    }
+}
+
+window.addEventListener('message', (event) => {
+    const message = event.data;
+    const id = message?.instance;
+    // The sender must be the frame of that instance, on that instance's origin.
+    if (!ids.includes(id) || event.origin !== originOf(id) || event.source !== frames[id].iframe.contentWindow) {
+        return;
+    }
+
+    if (message.type === 'flare-sandbox:page') {
+        lastPath[id] = message.path;
+        const navigations = relay.onPage(id, message.path, {
+            generation: message.generation,
+            error: message.error,
+            warnings: message.warnings,
+        });
+        for (const navigation of navigations) {
+            goTo(navigation.instance, navigation.path);
+        }
+        els.address.value = relay.current() ?? message.path;
+        renderStatus();
+    } else if (message.type === 'flare-sandbox:scroll' && typeof message.ratio === 'number') {
+        for (const scroll of relay.onScroll(id, message.ratio)) {
+            if (relay.info(scroll.instance) !== null) {
+                frames[scroll.instance].iframe.contentWindow.postMessage(
+                    { type: 'flare-sandbox:scroll', ratio: scroll.ratio },
+                    originOf(scroll.instance),
+                );
+            }
+        }
+    }
+});
+
+els.views.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (button) {
+        showView(button.dataset.view);
+    }
+});
+els.width.addEventListener('change', applyWidth);
+els.addressForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const path = els.address.value.trim();
+    if (!path.startsWith('/')) {
+        return;
+    }
+    for (const navigation of relay.navigateAll(path)) {
+        goTo(navigation.instance, navigation.path);
+    }
+});
+
+applyWidth();
+renderStatus();

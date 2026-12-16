@@ -40,6 +40,31 @@ final class TranslatorTest extends TestCase
         }
     }
 
+    public function testAnIdColumnThatDiffersFromTheRecordIdIsAnError(): void
+    {
+        $schema = $this->schema('tl_page', ['title', 'dns']);
+
+        $record = $this->record('tl_page', 'home', ['id' => '5'], 5);
+
+        $same = $this->translator->toTarget($record, $schema, $this->rules());
+        $this->assertSame(5, $same->values['id']);
+
+        $this->expectException(TranslationException::class);
+        $this->expectExceptionMessage('custom/flare.yaml#home: column "id" is 5, but the record\'s id is 8');
+
+        $this->translator->toTarget($this->record('tl_page', 'home', ['id' => 5], 8), $schema, $this->rules());
+    }
+
+    public function testAnIdOverrideThatDiffersFromTheRecordIdIsAnError(): void
+    {
+        $record = new NeutralRecord('tl_page', 'home', 8, [], ['4.13' => ['id' => 5]], 'default/pages.yaml#home');
+
+        $this->expectException(TranslationException::class);
+        $this->expectExceptionMessage('default/pages.yaml#home: _versions "4.13": column "id" is 5');
+
+        $this->translator->toTarget($record, $this->schema('tl_page', ['dns']), $this->rules());
+    }
+
     public function testADroppedNonDefaultValueWarns(): void
     {
         $record = $this->record('tl_page', 'home', ['title' => 'Home', 'searchIndexer' => 'never_index']);
@@ -182,6 +207,14 @@ final class TranslatorTest extends TestCase
 
         $this->assertSame('', $root->values['dns']);
         $this->assertSame('', $other->values['dns']);
+
+        $overridden = $this->translator->toTarget(
+            new NeutralRecord('tl_page', 'root', 1, ['type' => 'root'], ['4.13' => ['dns' => 'example.org']], 'p#root'),
+            $schema,
+            $this->rules(),
+        );
+
+        $this->assertSame('', $overridden->values['dns']);
     }
 
     public function testMarkersAreSetWhenTheColumnExistsAndNeverExported(): void
@@ -196,6 +229,13 @@ final class TranslatorTest extends TestCase
 
         $this->assertSame('1', $row->values['legacyBackfilled']);
         $this->assertArrayNotHasKey('calendarLimitRetired', $row->values);
+
+        $overridden = $this->translator->toTarget(
+            new NeutralRecord('tl_flare_filter', 'a', 1, [], ['4.13' => ['legacyBackfilled' => '0']], 'f#a'),
+            $schema,
+            $this->rules(),
+        );
+        $this->assertSame('1', $overridden->values['legacyBackfilled']);
         $this->assertArrayNotHasKey('calendarColumnsFilled', $row->values);
 
         $neutral = $this->translator->toNeutral(

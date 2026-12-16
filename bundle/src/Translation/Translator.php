@@ -40,6 +40,8 @@ final class Translator
             $column = (string) $column;
 
             if ('id' === $column && null !== $record->id) {
+                $this->assertSameId($record, $value, 'column "id"');
+
                 continue;
             }
 
@@ -83,18 +85,6 @@ final class Translator
             $values[$target] = $this->normalize($value, $schema->type($target));
         }
 
-        if ('tl_page' === $record->table && $schema->has('dns')) {
-            $values['dns'] = '';
-        }
-
-        if (self::MARKER_TABLE === $record->table) {
-            foreach (self::MARKERS as $marker) {
-                if ($schema->has($marker)) {
-                    $values[$marker] = '1';
-                }
-            }
-        }
-
         foreach ($record->versionOverrides[$rules->versionKey()] ?? [] as $column => $value) {
             $column = (string) $column;
 
@@ -108,7 +98,24 @@ final class Translator
                 ));
             }
 
+            if ('id' === $column && null !== $record->id) {
+                $this->assertSameId($record, $value, sprintf('_versions "%s": column "id"', $rules->versionKey()));
+            }
+
             $values[$column] = $this->normalize($value, $schema->type($column));
+        }
+
+        // After the overrides: these hold for every row, whatever a record or an override says.
+        if ('tl_page' === $record->table && $schema->has('dns')) {
+            $values['dns'] = '';
+        }
+
+        if (self::MARKER_TABLE === $record->table) {
+            foreach (self::MARKERS as $marker) {
+                if ($schema->has($marker)) {
+                    $values[$marker] = '1';
+                }
+            }
         }
 
         $types = [];
@@ -179,6 +186,24 @@ final class Translator
         }
 
         return $byColumn;
+    }
+
+    /**
+     * An `id` column must agree with the record's id (`_id` or assigned): ids are what raw references point to.
+     */
+    private function assertSameId(NeutralRecord $record, mixed $value, string $where): void
+    {
+        if (is_scalar($value) && (string) $value === (string) $record->id) {
+            return;
+        }
+
+        throw new TranslationException(sprintf(
+            '%s: %s is %s, but the record\'s id is %d (give the id as _id)',
+            $record->source,
+            $where,
+            $this->describe($value),
+            $record->id,
+        ));
     }
 
     /**

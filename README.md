@@ -28,7 +28,7 @@ make -f dev/sandbox/integration/sandbox.mk sandbox reset
 
 Until the entry point moves into the bundle's `Makefile` (see [integration/README.md](integration/README.md)) every
 subcommand runs as `make -f dev/sandbox/integration/sandbox.mk sandbox <cmd>` from the bundle's root. Inside
-`dev/sandbox/` the same commands are plain targets: `make up`, `make reset`, ...
+`dev/sandbox/` the same commands except `setup` and `remove` are plain targets: `make up`, `make reset`, ...
 
 | Command | Does |
 |---|---|
@@ -191,7 +191,8 @@ other files of `custom/`, on top); `reset` prints `fixtures/custom/export is in 
 Adding Contao 6.x (call it `contao60`):
 
 1. `instances/contao60/`: copy another instance's `composer.json` (change the name, `php`, the `5.7.*` constraints),
-   `config/config.yaml` and `.env.local.dist`. Everything else in the folder is generated and ignored.
+   `config/config.yaml` and `.env.local.dist` (rename the instance in its `APP_SECRET`). Everything else in the folder
+   is generated and ignored.
 2. `.env`: add `contao60` to `SANDBOX_INSTANCES` and `PHP_VERSION_CONTAO60`.
 3. `compose.yaml`: copy a `contao57` service block, rename it (environment, volumes, build args) and add its
    `contao60-vendor` and `contao60-var` volumes.

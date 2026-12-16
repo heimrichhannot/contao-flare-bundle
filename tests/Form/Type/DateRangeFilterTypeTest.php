@@ -23,11 +23,31 @@ final class DateRangeFilterTypeTest extends TestCase
             foreach (['2026-03-29' => '+02:00', '2026-10-25' => '+01:00'] as $day => $offset)
             {
                 $form = $this->submit($day, $day);
-                self::assertTrue($form->isValid());
-                self::assertSame($day . ' 00:00:00', $form->get('from')->getData()->format('Y-m-d H:i:s'));
-                self::assertSame($day . ' 23:59:59' . $offset, $form->get('to')->getData()->format('Y-m-d H:i:sP'));
-                self::assertSame($day, $form->get('to')->getViewData());
+                $this->assertTrue($form->isValid());
+                $this->assertSame($day . ' 00:00:00', $form->get('from')->getData()->format('Y-m-d H:i:s'));
+                $this->assertSame($day . ' 23:59:59' . $offset, $form->get('to')->getData()->format('Y-m-d H:i:sP'));
+                $this->assertSame($day, $form->get('to')->getViewData());
             }
+        }
+        finally
+        {
+            \date_default_timezone_set($timezone);
+        }
+    }
+
+    public function testClockChangesInTheFinalHour(): void
+    {
+        $timezone = \date_default_timezone_get();
+
+        try
+        {
+            \date_default_timezone_set('America/Santiago');
+            $to = $this->submit('', '2026-04-04')->get('to')->getData();
+            $this->assertSame('2026-04-04 23:59:59-04:00', $to->format('Y-m-d H:i:sP'));
+
+            \date_default_timezone_set('America/Nuuk');
+            $to = $this->submit('', '2026-03-28')->get('to')->getData();
+            $this->assertSame('2026-03-28 22:59:59-02:00', $to->format('Y-m-d H:i:sP'));
         }
         finally
         {
@@ -37,9 +57,9 @@ final class DateRangeFilterTypeTest extends TestCase
 
     public function testOpenAndInvalidRanges(): void
     {
-        self::assertNull($this->submit('2026-12-19', '')->get('to')->getData());
-        self::assertFalse($this->submit('2026-12-20', '2026-12-19')->isValid());
-        self::assertFalse($this->submit('', 'invalid')->isValid());
+        $this->assertNull($this->submit('2026-12-19', '')->get('to')->getData());
+        $this->assertFalse($this->submit('2026-12-20', '2026-12-19')->isValid());
+        $this->assertFalse($this->submit('', 'invalid')->isValid());
     }
 
     private function submit(string $from, string $to): FormInterface

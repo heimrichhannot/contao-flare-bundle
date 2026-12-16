@@ -56,12 +56,13 @@ class DateRangeFilterType extends AbstractType
             ]),
         ]);
 
-        // The date picker submits midnight. Include the whole local day, even across a clock change.
+        // The last hour can repeat or be skipped. Use the second before the next local day.
         $builder->get('to')->addEventListener(FormEvents::SUBMIT, static function (FormEvent $event): void {
             $date = $event->getData();
 
             if ($date instanceof \DateTime) {
-                $event->setData((clone $date)->setTime(23, 59, 59));
+                $tomorrow = (clone $date)->modify('tomorrow');
+                $event->setData($tomorrow->setTimestamp($tomorrow->getTimestamp() - 1));
             }
         });
     }

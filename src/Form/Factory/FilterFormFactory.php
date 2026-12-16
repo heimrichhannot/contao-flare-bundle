@@ -28,6 +28,7 @@ readonly class FilterFormFactory
         private EventDispatcherInterface $eventDispatcher,
         private FilterElementRegistry    $filterElementRegistry,
         private FormFactoryInterface     $formFactory,
+        private ?PaginatorFactory        $paginatorFactory = null,
     ) {}
 
     /**
@@ -51,6 +52,7 @@ readonly class FilterFormFactory
             $formOptions['attr']['data-flare-page-param'] = PaginatorFactory::resolvePageParam(
                 $name,
                 $context->getPaginatorQueryParameter(),
+                $this->paginatorFactory,
             );
         }
 

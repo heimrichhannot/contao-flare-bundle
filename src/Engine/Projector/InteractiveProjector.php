@@ -231,7 +231,11 @@ class InteractiveProjector extends AbstractProjector
 
     public function createPaginator(FormInterface $form, PaginatedContextInterface $context, int $totalItems): Paginator
     {
-        $pageParam = PaginatorFactory::resolvePageParam($form->getName(), $context->getPaginatorQueryParameter());
+        $pageParam = PaginatorFactory::resolvePageParam(
+            $form->getName(),
+            $context->getPaginatorQueryParameter(),
+            $this->paginatorFactory,
+        );
 
         if ($form->isSubmitted() && !$form->isValid()) {
             return $this->paginatorFactory->createEmpty(pageParam: $pageParam);

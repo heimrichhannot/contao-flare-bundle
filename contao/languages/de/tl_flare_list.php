@@ -24,6 +24,10 @@ $lang['dcMultilingual_display'] = ['Mehrsprachige darstellung', 'Bitte wählen S
 
 ###> flare_defaults_legend ###
 $lang['flare_defaults_legend'] = 'Standardwerte';
+$lang['noSpan'] = [
+    'Mehrtägige Veranstaltungen nur einmal anzeigen',
+    'Jeder Termin erscheint einmal am Startdatum und zählt als ein Treffer. Wiederholungen bleiben eigene Termine.',
+];
 $lang['sortSettings'] = ['Standard-Sortierung', 'Hier können Sie die standardmäßige Sortierung der Liste anpassen.'];
 $lang['sortSettings__column'] = ['Spalte', 'Bitte wählen Sie die Spalte, nach der die Liste standardmäßig sortiert werden soll.'];
 $lang['sortSettings__direction'] = ['Sortierreihenfolge', 'Bitte wählen Sie die Sortierreihenfolge.'];

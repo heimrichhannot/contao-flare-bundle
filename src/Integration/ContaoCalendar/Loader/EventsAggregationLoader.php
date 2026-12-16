@@ -49,7 +49,7 @@ readonly class EventsAggregationLoader implements AggregationLoaderInterface
 
             $result->free();
 
-            $byDate = $this->groupEntriesByDate($entries);
+            $byDate = $this->groupEntriesByDate($entries, (bool) $this->config->list->noSpan);
 
             return \array_reduce(
                 $byDate,

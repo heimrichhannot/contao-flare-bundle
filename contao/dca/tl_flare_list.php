@@ -228,6 +228,12 @@ $dca['fields'] = [
         ],
         'relation' => ['type' => 'hasOne', 'load' => 'lazy'],
     ],
+    'noSpan' => [
+        'inputType' => 'checkbox',
+        'exclude' => true,
+        'eval' => ['tl_class' => 'clr w50'],
+        'sql' => ['type' => 'boolean', 'default' => false],
+    ],
     'sortSettings' => [
         'inputType' => 'group',
         'palette' => ['column', 'direction'],

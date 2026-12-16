@@ -24,6 +24,10 @@ $lang['dcMultilingual_display'] = ['Multilingual Display', 'Please choose how mu
 
 ###> flare_defaults_legend ###
 $lang['flare_defaults_legend'] = 'Default Values';
+$lang['noSpan'] = [
+    'Show multi-day events only once',
+    'Each occurrence appears once on its start date and counts as one result. Recurrences remain separate.',
+];
 $lang['sortSettings'] = ['Default Sorting', 'Here you can adjust the default sorting of the list.'];
 $lang['sortSettings__column'] = ['Column', 'Please choose the column by which the list should be sorted by default.'];
 $lang['sortSettings__direction'] = ['Sorting Direction', 'Please choose the sorting direction.'];

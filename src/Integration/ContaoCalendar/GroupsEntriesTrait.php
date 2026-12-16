@@ -13,7 +13,7 @@ trait GroupsEntriesTrait
     /**
      * @throws FlareException
      */
-    public function groupEntriesByDate(array $entries): array
+    public function groupEntriesByDate(array $entries, bool $noSpan = false): array
     {
         /** @var array<string, array> $byDate All entries mapped to each day on which they occur */
         $byDate = [];
@@ -30,10 +30,16 @@ trait GroupsEntriesTrait
                 continue;
             }
 
-            // Each entry can fall onto multiple dates, either when it spans multiple dates or is a recurring event.
-            // First, handle the initial occurrence of each event:
-            $this->fillInitialEvents($byDate, $entry, $startDate, $endDate);
-            // Second, handle recurring events:
+            // The calendar filter has already selected overlapping events, including those still running.
+            if ($noSpan) {
+                if ($startDate <= $endDate) {
+                    $byDate[$startDate->format('Y-m-d')][] = $entry;
+                }
+            } else {
+                $this->fillInitialEvents($byDate, $entry, $startDate, $endDate);
+            }
+
+            // Each recurrence is a separate occurrence in either mode.
             $this->fillRecurringEvents($byDate, $entry, $startDate, $endDate);
         }
 

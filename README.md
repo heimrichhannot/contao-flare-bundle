@@ -64,6 +64,12 @@ Each filter element type specifies its own configuration options. The following 
 - A filter that has intrinsic unchecked is shown in the form and can be used by the user to filter the list view.
 - Some filters can only be intrinsic, e.g. the "published" filter. Under the hood, these filters do not specify a Symfony FormType.
 
+### Multi-day events
+
+Event lists normally show and count each day of a multi-day event separately. Enable **Show multi-day events only once** (`noSpan`) on the list to show each occurrence once, grouped by its original start date. Each recurrence still counts separately.
+
+To include events that started before the selected period and are still running, enable **Extend events** on the calendar filter (`flare_calendar_current`). A date range filter on the start date alone will exclude those events.
+
 ## Integrations
 
 FLARE ships with integrations for the following packages. Each one is enabled automatically when the package is installed.

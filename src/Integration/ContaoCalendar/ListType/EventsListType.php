@@ -32,7 +32,7 @@ class EventsListType extends AbstractListType
             $config->setSuffix($suffix);
         }
 
-        return null;
+        return '{flare_defaults_legend},noSpan';
     }
 
     public function configureTableRegistry(TableAliasRegistry $registry): void

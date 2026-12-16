@@ -45,7 +45,7 @@ readonly class EventsInteractiveLoader implements InteractiveLoaderInterface
         $entries = $result->fetchAllAssociative();
         $result->free();
 
-        $byDate = $this->groupEntriesByDate($entries);
+        $byDate = $this->groupEntriesByDate($entries, (bool) $this->config->list->noSpan);
 
         $paginatorConfig = $queryConfig->context instanceof PaginatedContextInterface
             ? $queryConfig->context->getPaginatorConfig()

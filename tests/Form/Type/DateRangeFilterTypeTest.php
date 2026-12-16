@@ -7,6 +7,9 @@ namespace HeimrichHannot\FlareBundle\Tests\Form\Type;
 use HeimrichHannot\FlareBundle\Form\Type\DateRangeFilterType;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
+use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\Forms;
 use Symfony\Component\Validator\Validation;
@@ -59,6 +62,20 @@ final class DateRangeFilterTypeTest extends TestCase
         }
     }
 
+    public function testImmutableUpperBoundIncludesTheEntireDay(): void
+    {
+        $builder = $this->createRangeBuilder();
+
+        $builder->get('to')->addEventListener(FormEvents::SUBMIT, static function (FormEvent $event): void {
+            $event->setData(\DateTimeImmutable::createFromInterface($event->getData()));
+        }, 10);
+
+        $form = $builder->getForm()->submit(['from' => '', 'to' => '2026-12-19']);
+        static::assertTrue($form->isValid());
+        static::assertSame('2026-12-19 23:59:59', $form->get('to')->getData()->format('Y-m-d H:i:s'));
+        static::assertSame('2026-12-19', $form->get('to')->getViewData());
+    }
+
     public function testOpenAndInvalidRanges(): void
     {
         static::assertNull($this->submit('2026-12-19', '')->get('to')->getData());
@@ -68,11 +85,14 @@ final class DateRangeFilterTypeTest extends TestCase
 
     private function submit(string $from, string $to): FormInterface
     {
-        $factory = Forms::createFormFactoryBuilder()
-            ->addExtension(new ValidatorExtension(Validation::createValidator()))
-            ->getFormFactory();
+        return $this->createRangeBuilder()->getForm()->submit(['from' => $from, 'to' => $to]);
+    }
 
-        return $factory->create(DateRangeFilterType::class, null, ['required' => false])
-            ->submit(['from' => $from, 'to' => $to]);
+    private function createRangeBuilder(): FormBuilderInterface
+    {
+        return Forms::createFormFactoryBuilder()
+            ->addExtension(new ValidatorExtension(Validation::createValidator()))
+            ->getFormFactory()
+            ->createBuilder(DateRangeFilterType::class, null, ['required' => false]);
     }
 }

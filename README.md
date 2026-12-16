@@ -59,10 +59,6 @@ Each filter element type specifies its own configuration options. The following 
 - **Intrinsic**: If checked, the filter is always applied to the list view and not visible in the form shown to the user.
 - **Published**: If unchecked, the filter is not shown in the form and not applied when filtering the list view.
 
-#### Date range filters
-
-The `to` field of `DateRangeFilterType` includes the entire selected day in the local time zone. Custom filters should compare timestamps with `<=` and remove any previous adjustment that added a day. Explicit timestamps provided outside the date form keep their time.
-
 #### What is intrinsic?
 - Each filter has an "intrinsic" option, which means that the filter is always applied to the list view and not visible in the form shown to the user.
 - A filter that has intrinsic unchecked is shown in the form and can be used by the user to filter the list view.

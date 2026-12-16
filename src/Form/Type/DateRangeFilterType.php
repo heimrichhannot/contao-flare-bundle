@@ -56,14 +56,18 @@ class DateRangeFilterType extends AbstractType
             ]),
         ]);
 
-        // The last hour can repeat or be skipped. Use the second before the next local day.
         $builder->get('to')->addEventListener(FormEvents::SUBMIT, static function (FormEvent $event): void {
             $date = $event->getData();
-
-            if ($date instanceof \DateTime) {
-                $tomorrow = (clone $date)->modify('tomorrow');
-                $event->setData($tomorrow->setTimestamp($tomorrow->getTimestamp() - 1));
+            if (!$date instanceof \DateTimeInterface) {
+                return;
             }
+
+            // The final hour can repeat or be skipped. Use the second before the next local day.
+            $endOfDay = \DateTime::createFromInterface($date);
+            $endOfDay->modify('tomorrow');
+            $endOfDay->setTimestamp($endOfDay->getTimestamp() - 1);
+
+            $event->setData($endOfDay);
         });
     }
 

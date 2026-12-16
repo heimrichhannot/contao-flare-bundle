@@ -20,6 +20,10 @@ tl_flare_filter:
     pid: '@list:news'
     title: Published
     type: flare_published
+    # Mandatory once elm_usePublished / elm_useStart / elm_useStop are on (their default).
+    elm_fieldPublished: published
+    elm_fieldStart: start
+    elm_fieldStop: stop
     published: true
     sorting: 128
   news-archive:

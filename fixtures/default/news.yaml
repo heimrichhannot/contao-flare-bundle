@@ -1,3 +1,4 @@
+# `author: 1` is the admin user that bin/reset creates before sandbox:load (the backend requires an author).
 # Five published news; news-5 starts in 2100 (its date stays within the signed 32-bit `time`), so four are visible.
 tl_news_archive:
   default:
@@ -7,6 +8,7 @@ tl_news_archive:
 tl_news:
   news-1:
     pid: '@news_archive:default'
+    author: 1
     headline: Sandbox news one
     alias: news-1
     date: 1788220800
@@ -15,6 +17,7 @@ tl_news:
     published: true
   news-2:
     pid: '@news_archive:default'
+    author: 1
     headline: Sandbox news two
     alias: news-2
     date: 1792022400
@@ -23,6 +26,7 @@ tl_news:
     published: true
   news-3:
     pid: '@news_archive:default'
+    author: 1
     headline: Sandbox news three
     alias: news-3
     date: 1793577600
@@ -31,6 +35,7 @@ tl_news:
     published: true
   news-4:
     pid: '@news_archive:default'
+    author: 1
     headline: Sandbox news four
     alias: news-4
     date: 1796083200
@@ -39,6 +44,7 @@ tl_news:
     published: true
   news-5:
     pid: '@news_archive:default'
+    author: 1
     headline: Sandbox news from the future
     alias: news-5
     date: 2145830400

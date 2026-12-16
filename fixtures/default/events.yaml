@@ -1,11 +1,14 @@
+# `author: 1` is the admin user that bin/reset creates before sandbox:load (the backend requires an author).
 # Four events: past, current (2020 to 2099), recurring (weekly since 2025, no end) and future.
 tl_calendar:
   default:
     title: Events
+    jumpTo: '@page:events'  # mandatory; there is no event reader page, so the list page
 
 tl_calendar_events:
   past:
     pid: '@calendar:default'
+    author: 1
     title: Sandbox event in the past
     alias: event-past
     startDate: 1583798400
@@ -15,6 +18,7 @@ tl_calendar_events:
     published: true
   current:
     pid: '@calendar:default'
+    author: 1
     title: Sandbox event running now
     alias: event-current
     startDate: 1577836800
@@ -24,6 +28,7 @@ tl_calendar_events:
     published: true
   recurring:
     pid: '@calendar:default'
+    author: 1
     title: Sandbox event every week
     alias: event-recurring
     startDate: 1736121600
@@ -36,6 +41,7 @@ tl_calendar_events:
     published: true
   future:
     pid: '@calendar:default'
+    author: 1
     title: Sandbox event in the future
     alias: event-future
     startDate: 4083955200

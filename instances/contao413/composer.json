@@ -16,7 +16,8 @@
         {"type": "path", "url": "/sandbox-bundle", "options": {"symlink": true}}
     ],
     "extra": {
-        "public-dir": "public"
+        "public-dir": "public",
+        "contao-component-dir": "assets"
     },
     "config": {
         "allow-plugins": {

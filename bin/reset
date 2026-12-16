@@ -47,5 +47,8 @@ for instance in $SANDBOX_INSTANCES; do
             echo "contao:user:create has no --password option" >&2; exit 1
         fi
     '
+
+    echo "==> $instance: smoke (login page and the backend's mootools asset)"
+    bin/smoke "$instance" /contao/login /assets/mootools/js/mootools.min.js
 done
 echo "reset complete"

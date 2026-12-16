@@ -9,3 +9,16 @@ parameters:
         - tl_calendar_events
         - tl_flare_list
         - tl_flare_filter
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    HeimrichHannot\FlareSandbox\Translation\Translator: ~
+    HeimrichHannot\FlareSandbox\Store\SchemaReader: ~
+    HeimrichHannot\FlareSandbox\Store\Writer: ~
+
+    HeimrichHannot\FlareSandbox\Command\LoadCommand:
+        arguments:
+            $syncedTables: '%flare_sandbox.synced_tables%'

@@ -79,8 +79,15 @@ Two views, switched in the header (dark only):
 The path field, its buttons and the width select show in the Previews view only. The path field navigates all previews
 at once; so does a click in any one of them, and scrolling one scrolls the others (by ratio). The buttons left of it
 work on all previews together: back and forward step through the shared paths, reload reloads all three, home opens
-`/`. Each preview has a badge for its sync
-state against the lead and a reload button:
+`/`.
+
+The path field suggests the list pages (the lead's `/_sandbox/list-pages`, see below; loaded at start and on every
+opening): focusing or clicking it opens all of them, typing filters by page title, path, list title or type label
+(no match closes the list, Enter then goes to the typed path), ↑/↓ highlight, Enter or a click goes to the page, Esc
+closes and restores the path. When the lead does not answer, the field works as a plain path field (one console
+warning).
+
+Each preview has a badge for its sync state against the lead and a reload button:
 
 | Badge | Meaning |
 |---|---|

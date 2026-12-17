@@ -54,7 +54,13 @@
     <form id="address-form" class="tools" autocomplete="off" hidden>
         <div id="preview-nav" class="pill" role="group" aria-label="Preview navigation"></div>
         <label for="address" class="visually-hidden">Path</label>
-        <input id="address" name="address" type="text" value="/" placeholder="/path" spellcheck="false">
+        <!-- The path field suggests the lead's list pages (app.js, suggest.js); the open list draws a panel around it. -->
+        <div class="address-box">
+            <input id="address" name="address" type="text" value="/" placeholder="/path" spellcheck="false"
+                   role="combobox" aria-autocomplete="list" aria-controls="suggestions" aria-expanded="false">
+            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            <ul id="suggestions" role="listbox" aria-label="List pages" hidden></ul>
+        </div>
     </form>
     <label id="width-control" class="width" hidden><span class="visually-hidden">Width</span>
         <select id="width">

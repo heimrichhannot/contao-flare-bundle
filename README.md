@@ -68,14 +68,16 @@ Two views, switched in the header (dark only):
 
 - **Backend**: the lead's backend in a frame. Editing and saving here is the way to change data. The header's back,
   forward, reload and home buttons navigate the frame: back and forward step through the backend pages opened in it
-  (the dashboard keeps that history itself, `dashboard/backend-history.js`; the browser's buttons would step through
+  (the dashboard keeps that history itself, `dashboard/frame-history.js`; the browser's buttons would step through
   the previews, too), home opens `/contao`.
 - **Previews**: the three frontends side by side, by default a third of the width each, but at least 390 px
   (`equal`; the view scrolls sideways below that); the width select also offers fixed widths of 390, 360, 414 and
   768 px. Switching to the view reloads all three fresh.
 
-The path field and the width select show in the Previews view only. The path field navigates all previews at once; so
-does a click in any one of them, and scrolling one scrolls the others (by ratio). Each preview has a badge for its sync
+The path field, its buttons and the width select show in the Previews view only. The path field navigates all previews
+at once; so does a click in any one of them, and scrolling one scrolls the others (by ratio). The buttons left of it
+work on all previews together: back and forward step through the shared paths, reload reloads all three, home opens
+`/`. Each preview has a badge for its sync
 state against the lead and a reload button:
 
 | Badge | Meaning |

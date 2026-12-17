@@ -1,6 +1,6 @@
 // Loaded into every backend page by FrameScriptListener. Does nothing outside the dashboard's backend frame: it reports
 // each page to the dashboard (which keeps the frame's history for its back and forward buttons, see
-// dashboard/backend-history.js) and follows the dashboard's commands: navigate (back, forward, home) and reload.
+// dashboard/frame-history.js) and follows the dashboard's commands: navigate (back, forward, home) and reload.
 //
 // The 5.x backend navigates with Turbo Drive, which runs the scripts of every new page again in the same document:
 // only the first run installs the listeners.

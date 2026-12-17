@@ -132,8 +132,10 @@ h1 span {
     white-space: nowrap;
 }
 
-/* Back and home: a pill like the view switch, with round icon buttons. */
-#backend-nav {
+/* Back, forward, reload, home: a pill like the view switch, with round icon buttons. */
+.pill {
+    display: flex;
+    align-items: center;
     gap: 2px;
     padding: 3px;
     border: 1px solid var(--line);
@@ -174,7 +176,7 @@ h1 span {
 }
 
 /* Path and width: no labels (screen readers keep them), sized for easy use. */
-#address-form { flex: 1; }
+#address-form { flex: 1; gap: .6rem; }
 .width { display: flex; align-items: center; margin-left: auto; }
 #address, #width {
     height: 36px;

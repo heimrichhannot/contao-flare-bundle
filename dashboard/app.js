@@ -1,4 +1,4 @@
-import { createBackendHistory } from './backend-history.js';
+import { createFrameHistory } from './frame-history.js';
 import { createRelay } from './relay.js';
 
 const STALE_RELOADS = 3;
@@ -42,10 +42,8 @@ const els = {
     width: document.getElementById('width'),
     widthControl: document.getElementById('width-control'),
     backendNav: document.getElementById('backend-nav'),
-    backendBack: document.getElementById('backend-back'),
-    backendForward: document.getElementById('backend-forward'),
-    backendReload: document.getElementById('backend-reload'),
-    backendHome: document.getElementById('backend-home'),
+    previewNav: document.getElementById('preview-nav'),
+    navButtons: document.getElementById('nav-buttons'),
 };
 
 // Per instance: iframe, wrapper, badge; the path the frame last reported, how often a stale frame was reloaded.
@@ -66,13 +64,57 @@ function element(tag, className, text) {
     return node;
 }
 
+/**
+ * Fills a button group from the template (back, forward, reload, home) and keeps its history: `onPage()` takes the
+ * frame's reports, `go` is called with the path a back or forward step leads to.
+ */
+function navGroup(container, { go, reload, home, titles = {} }) {
+    container.append(els.navButtons.content.cloneNode(true));
+    const history = createFrameHistory();
+    const button = (action) => container.querySelector(`[data-action="${action}"]`);
+    for (const [action, title] of Object.entries(titles)) {
+        button(action).title = title;
+        button(action).setAttribute('aria-label', title);
+    }
+
+    const render = () => {
+        button('back').disabled = !history.canGoBack();
+        button('forward').disabled = !history.canGoForward();
+    };
+    const step = (path) => {
+        if (path !== null) {
+            go(path);
+        }
+        render();
+    };
+
+    button('back').addEventListener('click', () => step(history.back()));
+    button('forward').addEventListener('click', () => step(history.forward()));
+    button('home').addEventListener('click', home);
+    const reloadButton = button('reload');
+    reloadButton.addEventListener('click', () => {
+        reload(history.current());
+        // Restarts the icon's turn on every click.
+        reloadButton.classList.remove('spin');
+        void reloadButton.offsetWidth;
+        reloadButton.classList.add('spin');
+    });
+    reloadButton.addEventListener('animationend', () => reloadButton.classList.remove('spin'));
+
+    return {
+        onPage(path) {
+            history.onPage(path);
+            render();
+        },
+    };
+}
+
 // Backend view: one frame of the lead's backend, with its own history for the back and forward buttons.
 const BACKEND_HOME = '/contao';
 const backendFrame = element('iframe');
 backendFrame.title = 'Backend';
 backendFrame.src = originOf(config.lead) + BACKEND_HOME;
 els.backend.append(backendFrame);
-const backendHistory = createBackendHistory();
 // Whether the frame's current document has the backend script, and whether it reported since the last load event.
 let backendReported = false;
 let backendReportedSinceLoad = false;
@@ -87,10 +129,18 @@ function navigateBackend(path, replace = false) {
     backendFrame.contentWindow.postMessage({ type: 'flare-sandbox:navigate', path, replace }, originOf(config.lead));
 }
 
-function renderBackendNav() {
-    els.backendBack.disabled = !backendHistory.canGoBack();
-    els.backendForward.disabled = !backendHistory.canGoForward();
-}
+const backendNav = navGroup(els.backendNav, {
+    go: (path) => navigateBackend(path, true),
+    reload: (current) => {
+        if (backendReported) {
+            backendFrame.contentWindow.postMessage({ type: 'flare-sandbox:reload' }, originOf(config.lead));
+        } else {
+            backendFrame.src = originOf(config.lead) + (current ?? BACKEND_HOME);
+        }
+    },
+    home: () => navigateBackend(BACKEND_HOME),
+    titles: { home: 'Backend home' },
+});
 
 // Previews: one frame per instance.
 for (const { id, label } of config.instances) {
@@ -155,6 +205,26 @@ function goTo(id, path, reload = false) {
 
     frames[id].iframe.contentWindow.postMessage({ type: 'flare-sandbox:navigate', path }, originOf(id));
 }
+
+/** Sends every preview to a path (the path field, home, back and forward of the previews). */
+function navigatePreviews(path) {
+    els.address.value = path;
+    for (const navigation of relay.navigateAll(path)) {
+        goTo(navigation.instance, navigation.path, navigation.reload);
+    }
+}
+
+// The previews' buttons work on all three at once; their history is the shared path's.
+const previewNav = navGroup(els.previewNav, {
+    go: navigatePreviews,
+    reload: () => {
+        for (const id of ids) {
+            reloadFrame(id, { manual: true });
+        }
+    },
+    home: () => navigatePreviews('/'),
+    titles: { reload: 'Reload all', home: 'Home (/)' },
+});
 
 function renderStatus() {
     const info = relay.info(config.lead);
@@ -235,8 +305,7 @@ window.addEventListener('message', (event) => {
             && typeof message.path === 'string') {
             backendReported = true;
             backendReportedSinceLoad = true;
-            backendHistory.onPage(message.path);
-            renderBackendNav();
+            backendNav.onPage(message.path);
         }
         return;
     }
@@ -258,6 +327,9 @@ window.addEventListener('message', (event) => {
             goTo(navigation.instance, navigation.path, navigation.reload);
         }
         els.address.value = relay.current() ?? message.path;
+        if (relay.current() !== null) {
+            previewNav.onPage(relay.current());
+        }
         renderStatus();
     } else if (message.type === 'flare-sandbox:scroll' && typeof message.ratio === 'number') {
         for (const scroll of relay.onScroll(id, message.ratio)) {
@@ -278,34 +350,6 @@ els.views.addEventListener('click', (event) => {
     }
 });
 els.width.addEventListener('change', applyWidth);
-els.backendBack.addEventListener('click', () => {
-    const path = backendHistory.back();
-    if (path !== null) {
-        navigateBackend(path, true);
-    }
-    renderBackendNav();
-});
-els.backendForward.addEventListener('click', () => {
-    const path = backendHistory.forward();
-    if (path !== null) {
-        navigateBackend(path, true);
-    }
-    renderBackendNav();
-});
-els.backendReload.addEventListener('click', () => {
-    if (backendReported) {
-        backendFrame.contentWindow.postMessage({ type: 'flare-sandbox:reload' }, originOf(config.lead));
-    } else {
-        backendFrame.src = originOf(config.lead) + (backendHistory.current() ?? BACKEND_HOME);
-    }
-
-    // Restarts the icon's turn on every click.
-    els.backendReload.classList.remove('spin');
-    void els.backendReload.offsetWidth;
-    els.backendReload.classList.add('spin');
-});
-els.backendReload.addEventListener('animationend', () => els.backendReload.classList.remove('spin'));
-els.backendHome.addEventListener('click', () => navigateBackend(BACKEND_HOME));
 // A document that loaded without reporting has no backend script (not HTML, say): the buttons reload the frame then.
 // Its report comes before its load event (the script runs before the document has loaded).
 backendFrame.addEventListener('load', () => {
@@ -315,11 +359,8 @@ backendFrame.addEventListener('load', () => {
 els.addressForm.addEventListener('submit', (event) => {
     event.preventDefault();
     const path = els.address.value.trim();
-    if (!path.startsWith('/')) {
-        return;
-    }
-    for (const navigation of relay.navigateAll(path)) {
-        goTo(navigation.instance, navigation.path, navigation.reload);
+    if (path.startsWith('/')) {
+        navigatePreviews(path);
     }
 });
 

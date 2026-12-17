@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createBackendHistory } from './backend-history.js';
+import { createFrameHistory } from './frame-history.js';
 
 test('testANewHistoryCannotGoBack', () => {
-    const history = createBackendHistory();
+    const history = createFrameHistory();
     history.onPage('/contao');
 
     assert.equal(history.canGoBack(), false);
@@ -11,7 +11,7 @@ test('testANewHistoryCannotGoBack', () => {
 });
 
 test('testBackReturnsThePreviousPagesInTurn', () => {
-    const history = createBackendHistory();
+    const history = createFrameHistory();
     for (const path of ['/contao', '/contao?do=news', '/contao?do=news&table=tl_news&id=1']) {
         history.onPage(path);
     }
@@ -24,7 +24,7 @@ test('testBackReturnsThePreviousPagesInTurn', () => {
 });
 
 test('testARepeatedReportIsOnePage', () => {
-    const history = createBackendHistory();
+    const history = createFrameHistory();
     history.onPage('/contao');
     history.onPage('/contao');
     history.onPage('/contao?do=news');
@@ -36,7 +36,7 @@ test('testARepeatedReportIsOnePage', () => {
 });
 
 test('testABackTargetThatRedirectsIsReplacedNotAdded', () => {
-    const history = createBackendHistory();
+    const history = createFrameHistory();
     for (const path of ['/contao', '/contao?do=news&act=edit&id=1', '/contao?do=flare']) {
         history.onPage(path);
     }
@@ -48,7 +48,7 @@ test('testABackTargetThatRedirectsIsReplacedNotAdded', () => {
 });
 
 test('testHomeIsANewPageThatBackLeaves', () => {
-    const history = createBackendHistory();
+    const history = createFrameHistory();
     history.onPage('/contao?do=news');
     history.onPage('/contao');
 
@@ -56,7 +56,7 @@ test('testHomeIsANewPageThatBackLeaves', () => {
 });
 
 test('testForwardReturnsThePagesLeftByBack', () => {
-    const history = createBackendHistory();
+    const history = createFrameHistory();
     for (const path of ['/contao', '/contao?do=news', '/contao?do=flare']) {
         history.onPage(path);
     }
@@ -76,7 +76,7 @@ test('testForwardReturnsThePagesLeftByBack', () => {
 });
 
 test('testANewPageDropsThePagesAhead', () => {
-    const history = createBackendHistory();
+    const history = createFrameHistory();
     for (const path of ['/contao', '/contao?do=news', '/contao?do=flare']) {
         history.onPage(path);
     }
@@ -90,7 +90,7 @@ test('testANewPageDropsThePagesAhead', () => {
 });
 
 test('testCurrentIsThePageTheFrameIsOn', () => {
-    const history = createBackendHistory();
+    const history = createFrameHistory();
     assert.equal(history.current(), null);
 
     history.onPage('/contao');

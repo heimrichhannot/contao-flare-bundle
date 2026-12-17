@@ -28,26 +28,29 @@
         <!-- The labels again, dark on the gradient, clipped to the blob: its edge splits a label it passes. -->
         <span class="ink" aria-hidden="true"><span>Backend</span><span>Previews</span></span>
     </nav>
-    <div id="backend-nav" class="tools" role="group" aria-label="Backend navigation">
-        <button type="button" id="backend-back" class="icon" title="Back" aria-label="Back" disabled>
+    <!-- Back, forward, reload, home: filled into #backend-nav and #preview-nav by app.js. -->
+    <template id="nav-buttons">
+        <button type="button" class="icon" data-action="back" title="Back" aria-label="Back" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
         </button>
-        <button type="button" id="backend-forward" class="icon" title="Forward" aria-label="Forward" disabled>
+        <button type="button" class="icon" data-action="forward" title="Forward" aria-label="Forward" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5 7 7-7 7"/><path d="M5 12h14"/></svg>
         </button>
-        <button type="button" id="backend-reload" class="icon" title="Reload" aria-label="Reload">
+        <button type="button" class="icon" data-action="reload" title="Reload" aria-label="Reload">
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8"/><path d="M21 3v5h-5"/>
             </svg>
         </button>
-        <button type="button" id="backend-home" class="icon" title="Backend home" aria-label="Backend home">
+        <button type="button" class="icon" data-action="home" title="Home" aria-label="Home">
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/>
                 <path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
             </svg>
         </button>
-    </div>
+    </template>
+    <div id="backend-nav" class="tools pill" role="group" aria-label="Backend navigation"></div>
     <form id="address-form" class="tools" autocomplete="off" hidden>
+        <div id="preview-nav" class="pill" role="group" aria-label="Preview navigation"></div>
         <label for="address" class="visually-hidden">Path</label>
         <input id="address" name="address" type="text" value="/" placeholder="/path" spellcheck="false">
     </form>

@@ -1,10 +1,10 @@
 /**
- * The backend frame's own history, for the dashboard's back and forward buttons. The dashboard cannot read the history
- * of a frame on another origin, and history.back() would step through the whole tab's history, the previews'
- * navigations included. So the frame reports every page (bundle/public/backend-frame.js) and the dashboard keeps the
- * list itself.
+ * A history of paths for the dashboard's back and forward buttons: one for the backend frame, one for the previews'
+ * shared path. The dashboard cannot read the history of a frame on another origin, and history.back() would step
+ * through the whole tab's history, every frame's navigations mixed. So the frames report every page
+ * (bundle/public/backend-frame.js, frame.js) and the dashboard keeps the lists itself.
  */
-export function createBackendHistory() {
+export function createFrameHistory() {
     const pages = [];
     let index = -1;
     let stepping = false;

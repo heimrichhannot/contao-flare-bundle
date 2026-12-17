@@ -1,5 +1,7 @@
 import { createFrameHistory } from './frame-history.js';
+import { displayPath, pathToNavigate } from './address.js';
 import { createRelay } from './relay.js';
+import { filterPages, nextIndex, parsePages, showsTypeLabel } from './suggest.js';
 
 const STALE_RELOADS = 3;
 const STALE_DELAY_MS = 1000;
@@ -45,6 +47,8 @@ const els = {
     previews: document.getElementById('previews'),
     address: document.getElementById('address'),
     addressForm: document.getElementById('address-form'),
+    addressBox: document.querySelector('.address-box'),
+    suggestions: document.getElementById('suggestions'),
     width: document.getElementById('width'),
     widthControl: document.getElementById('width-control'),
     backendNav: document.getElementById('backend-nav'),
@@ -269,7 +273,7 @@ function goTo(id, path, reload = false) {
 
 /** Sends every preview to a path (the path field, home, back and forward of the previews). */
 function navigatePreviews(path) {
-    els.address.value = path;
+    els.address.value = displayPath(path);
     for (const navigation of relay.navigateAll(path)) {
         goTo(navigation.instance, navigation.path, navigation.reload);
     }
@@ -389,7 +393,7 @@ window.addEventListener('message', (event) => {
         for (const navigation of navigations) {
             goTo(navigation.instance, navigation.path, navigation.reload);
         }
-        els.address.value = relay.current() ?? message.path;
+        els.address.value = displayPath(relay.current() ?? message.path);
         if (relay.current() !== null) {
             previewNav.onPage(relay.current());
         }
@@ -415,11 +419,216 @@ els.views.addEventListener('click', (event) => {
 els.width.addEventListener('change', applyWidth);
 els.addressForm.addEventListener('submit', (event) => {
     event.preventDefault();
-    const path = els.address.value.trim();
+    closeSuggestions();
+    const path = pathToNavigate(els.address.value.trim(), relay.current());
     if (path.startsWith('/')) {
         navigatePreviews(path);
     }
 });
+
+// The path field's suggestions: the lead's list pages (`/_sandbox/list-pages`), loaded at start and on every opening.
+// Without them (the lead is down, or answers something else) the field works as a plain path field.
+const suggest = {
+    pages: [],
+    shown: [],
+    index: -1,
+    // The path before the panel opened: Esc restores it. Whether the user typed since (opening shows all pages).
+    before: '',
+    typed: false,
+    // Opened and not closed by the user since (a panel without matches is hidden, not closed).
+    wanted: false,
+    // The last loaded answer, to re-render an open panel only when it changed.
+    loaded: '',
+    // One warning per run of failed loads, not one per opening.
+    failing: false,
+    // A click that focuses the field selects its text (the click itself would place the caret).
+    selectOnClick: false,
+};
+
+async function loadSuggestions() {
+    try {
+        const response = await fetch(originOf(config.lead) + '/_sandbox/list-pages', { cache: 'no-store' });
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+        const text = await response.text();
+        suggest.pages = parsePages(JSON.parse(text));
+        suggest.failing = false;
+        if (text !== suggest.loaded && suggest.wanted) {
+            showSuggestions(suggest.typed ? els.address.value : '');
+        }
+        suggest.loaded = text;
+    } catch (error) {
+        if (!suggest.failing) {
+            console.warn(`The list pages could not be loaded from the lead (${error.message}).`);
+        }
+        suggest.failing = true;
+    }
+}
+
+const isOpen = () => !els.suggestions.hidden;
+
+function suggestionRow(page, index) {
+    const option = element('li', 'suggestion');
+    option.id = `suggestion-${index}`;
+    option.setAttribute('role', 'option');
+    option.setAttribute('aria-selected', 'false');
+    option.dataset.index = String(index);
+
+    const main = element('span', 'main');
+    main.append(element('span', 'title', page.title), element('span', 'dot', '·'), element('span', 'path', page.path));
+
+    const lists = element('span', 'lists');
+    page.lists.forEach((list, n) => {
+        if (n > 0) {
+            lists.append(', ');
+        }
+        if (list.missing) {
+            lists.append(element('span', 'type', 'missing list'));
+            return;
+        }
+        lists.append(String(list.title ?? ''));
+        if (showsTypeLabel(list)) {
+            lists.append(' ', element('span', 'type', list.typeLabel));
+        }
+    });
+
+    option.append(main, lists);
+
+    return option;
+}
+
+/** Shows the pages matching the query; closes the panel when none does. */
+function showSuggestions(query) {
+    suggest.shown = filterPages(suggest.pages, query);
+    suggest.index = -1;
+    els.address.removeAttribute('aria-activedescendant');
+
+    if (suggest.shown.length === 0) {
+        hidePanel();
+        return;
+    }
+
+    els.suggestions.replaceChildren(...suggest.shown.map(suggestionRow));
+    els.suggestions.hidden = false;
+    els.addressBox.classList.add('open');
+    els.address.setAttribute('aria-expanded', 'true');
+}
+
+function openSuggestions() {
+    if (suggest.wanted) {
+        return;
+    }
+    suggest.wanted = true;
+    suggest.before = els.address.value;
+    suggest.typed = false;
+    showSuggestions('');
+    loadSuggestions();
+}
+
+function closeSuggestions() {
+    suggest.wanted = false;
+    hidePanel();
+}
+
+function hidePanel() {
+    els.suggestions.hidden = true;
+    els.suggestions.replaceChildren();
+    els.addressBox.classList.remove('open');
+    els.address.setAttribute('aria-expanded', 'false');
+    els.address.removeAttribute('aria-activedescendant');
+    suggest.shown = [];
+    suggest.index = -1;
+}
+
+function highlight(index) {
+    suggest.index = index;
+    for (const option of els.suggestions.children) {
+        option.setAttribute('aria-selected', String(Number(option.dataset.index) === index));
+    }
+    if (index === -1) {
+        els.address.removeAttribute('aria-activedescendant');
+    } else {
+        els.address.setAttribute('aria-activedescendant', `suggestion-${index}`);
+        document.getElementById(`suggestion-${index}`).scrollIntoView({ block: 'nearest' });
+    }
+}
+
+function chooseSuggestion(index) {
+    const page = suggest.shown[index];
+    closeSuggestions();
+    if (page) {
+        navigatePreviews(page.path);
+    }
+}
+
+els.address.addEventListener('pointerdown', () => {
+    suggest.selectOnClick = document.activeElement !== els.address;
+});
+els.address.addEventListener('focus', () => {
+    openSuggestions();
+    els.address.select();
+});
+els.address.addEventListener('click', () => {
+    openSuggestions();
+    if (suggest.selectOnClick) {
+        els.address.select();
+    }
+    suggest.selectOnClick = false;
+});
+els.address.addEventListener('beforeinput', () => {
+    if (!isOpen()) {
+        suggest.before = els.address.value;
+    }
+});
+els.address.addEventListener('input', () => {
+    suggest.wanted = true;
+    suggest.typed = true;
+    showSuggestions(els.address.value);
+});
+els.address.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (!isOpen()) {
+            // Hidden for want of matches: all pages again, the path before opening kept for Esc.
+            if (suggest.wanted) {
+                suggest.typed = false;
+                showSuggestions('');
+            } else {
+                openSuggestions();
+            }
+            return;
+        }
+        highlight(nextIndex(suggest.index, event.key === 'ArrowDown' ? 1 : -1, suggest.shown.length));
+    } else if (event.key === 'Enter' && isOpen() && suggest.index !== -1) {
+        event.preventDefault();
+        chooseSuggestion(suggest.index);
+    } else if (event.key === 'Escape' && isOpen()) {
+        event.preventDefault();
+        els.address.value = suggest.before;
+        closeSuggestions();
+    }
+});
+// Keep the focus in the field while an option is pressed.
+els.suggestions.addEventListener('pointerdown', (event) => event.preventDefault());
+els.suggestions.addEventListener('pointermove', (event) => {
+    const option = event.target.closest('[role="option"]');
+    if (option && Number(option.dataset.index) !== suggest.index) {
+        highlight(Number(option.dataset.index));
+    }
+});
+els.suggestions.addEventListener('click', (event) => {
+    const option = event.target.closest('[role="option"]');
+    if (option) {
+        chooseSuggestion(Number(option.dataset.index));
+    }
+});
+els.addressBox.addEventListener('focusout', (event) => {
+    if (!els.addressBox.contains(event.relatedTarget)) {
+        closeSuggestions();
+    }
+});
+loadSuggestions();
 
 applyWidth();
 renderStatus();

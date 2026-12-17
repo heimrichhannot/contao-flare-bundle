@@ -82,3 +82,7 @@ tl_content:
     type: text
     text: '<p>The Flare sandbox: a news list with filters, a news reader and an events list.</p>'
     sorting: 128
+  home-navigation:
+    pid: '@article:home'
+    type: flare_sandbox_navigation
+    sorting: 256

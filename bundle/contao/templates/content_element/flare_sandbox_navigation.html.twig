@@ -1,0 +1,35 @@
+{% import '@FlareSandbox/_navigation_icons.html.twig' as icons %}
+<link rel="stylesheet" href="{{ stylesheet }}">
+<div class="content-flare-sandbox-navigation">
+    <h2>List pages</h2>
+    {% if tiles is empty %}
+        <p>No pages with a list view yet.</p>
+    {% else %}
+        <ul class="tiles">
+            {% for tile in tiles %}
+                <li>
+                    <a class="tile" href="{{ tile.path }}">
+                        <span class="icon{{ tile.multi ? ' multi' }}">{{ icons.icon(tile.icon) }}</span>
+                        <span class="text">
+                            <span class="title">{{ tile.title }}</span>
+                            <span class="lists">
+                                {%- for list in tile.lists -%}
+                                    {%- if list.missing -%}
+                                        <span class="muted">missing list</span>
+                                    {%- else -%}
+                                        {{ list.title }}
+                                        {%- if list.showLabel %} <span class="muted">{{ list.typeLabel }}</span>{% endif -%}
+                                    {%- endif -%}
+                                    {%- if not loop.last %}, {% endif -%}
+                                {%- endfor -%}
+                            </span>
+                        </span>
+                        <span class="count" title="{{ tile.count }} {{ tile.count == 1 ? 'list' : 'lists' }}">
+                            {{- tile.count -}}
+                        </span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</div>

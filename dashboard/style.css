@@ -194,7 +194,7 @@ h1 span {
     font-size: 14px;
     transition: border-color .15s, box-shadow .15s;
 }
-#address { flex: 1; min-width: 10rem; font-family: ui-monospace, monospace; }
+#address { position: relative; z-index: 2; width: 100%; padding-right: 2.6rem; font-family: ui-monospace, monospace; }
 #address::placeholder { color: var(--muted); opacity: .6; }
 /* The native arrow does not fit a pill: a chevron drawn like the button icons. */
 #width {
@@ -216,6 +216,62 @@ fill='none' stroke='%238b91a3' stroke-width='2' stroke-linecap='round' stroke-li
 }
 #address:focus-visible, #width:focus-visible { outline: none; }
 #width option { background: var(--surface); }
+
+/*
+ * The path field's suggestions. The field stays the 36 px pill where it is; the open list is a panel reaching 6 px
+ * around it, so the field reads as its first pill and the options as the next ones. Absolute: the header keeps its
+ * height.
+ */
+.address-box { position: relative; flex: 1; min-width: 10rem; height: 36px; }
+.chevron {
+    position: absolute;
+    z-index: 3;
+    top: 10px;
+    right: .9rem;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+    transition: transform .15s;
+}
+.address-box.open .chevron { transform: rotate(180deg); }
+.address-box.open #address { background-color: var(--surface); }
+#suggestions {
+    position: absolute;
+    z-index: 1;
+    inset: -6px -6px auto;
+    max-height: min(60vh, 420px);
+    margin: 0;
+    /* Room for the field (36 px) and the gap below it. */
+    padding: 48px 6px 6px;
+    overflow-y: auto;
+    list-style: none;
+    border: 1px solid var(--line-strong);
+    border-radius: 24px;
+    background: var(--raised);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+}
+.suggestion {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 36px;
+    padding: 0 1.1rem;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.suggestion[aria-selected="true"] { background: #2a3040; }
+.suggestion .main { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.suggestion .title { font-weight: 600; }
+.suggestion .dot { margin-inline: .5em; color: var(--muted); }
+.suggestion .path { color: var(--accent); font-family: ui-monospace, monospace; font-size: 13px; }
+.suggestion .lists { flex: none; max-width: 50%; overflow: hidden; text-overflow: ellipsis; color: #b4b9c6; }
+.suggestion .type { color: #707789; }
 
 /* Views */
 main { flex: 1; min-height: 0; }

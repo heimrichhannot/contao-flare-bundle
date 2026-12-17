@@ -1,0 +1,90 @@
+/* The Sandbox navigation element (flare_sandbox_navigation): launcher tiles with the FLARE flame. */
+
+.content-flare-sandbox-navigation {
+    --nav-flame: linear-gradient(135deg, #ff5f6d, #ffc371);
+    --nav-multi: linear-gradient(135deg, #8a7dff, #ff8a5c);
+    --nav-surface: light-dark(#fff, #1a1a1e);
+    --nav-border: light-dark(#ebebef, #2a2a30);
+    --nav-muted: light-dark(#666, #9a9aa2);
+}
+
+.content-flare-sandbox-navigation .tiles {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.content-flare-sandbox-navigation .tile {
+    display: grid;
+    grid-template-columns: 44px 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px 10px 10px;
+    border: 1px solid var(--nav-border);
+    border-radius: 16px;
+    background: var(--nav-surface);
+    color: inherit;
+    text-decoration: none;
+}
+
+.content-flare-sandbox-navigation .tile:hover,
+.content-flare-sandbox-navigation .tile:focus-visible {
+    border-color: transparent;
+    background:
+        linear-gradient(var(--nav-surface), var(--nav-surface)) padding-box,
+        linear-gradient(90deg, #ff5f6d, #ffc371) border-box;
+    outline: none;
+}
+
+.content-flare-sandbox-navigation .icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--nav-flame);
+    color: #fff;
+}
+
+.content-flare-sandbox-navigation .icon.multi {
+    background: var(--nav-multi);
+}
+
+.content-flare-sandbox-navigation .icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.content-flare-sandbox-navigation .text {
+    display: grid;
+    min-width: 0;
+}
+
+.content-flare-sandbox-navigation .title {
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.content-flare-sandbox-navigation .lists {
+    color: var(--nav-muted);
+    font-size: 13px;
+}
+
+.content-flare-sandbox-navigation .muted {
+    opacity: 0.75;
+}
+
+.content-flare-sandbox-navigation .count {
+    display: grid;
+    place-items: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: light-dark(#f1f1f4, #26262c);
+    color: light-dark(#555, #aaa);
+    font-size: 12px;
+    font-weight: 600;
+}

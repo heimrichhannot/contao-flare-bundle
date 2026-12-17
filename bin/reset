@@ -111,9 +111,10 @@ PHP
     bin/smoke "$instance" /contao/login /assets/mootools/js/mootools.min.js
 
     echo "==> $instance: Flare page checks (not fatal, summary at the end)"
-    flare_check "$instance" /
+    flare_check "$instance" / "List pages" "News" "Events"
     flare_check "$instance" /news "Sandbox news one" "Sandbox news two" "Sandbox news three" "Sandbox news four"
     flare_check "$instance" /events
+    flare_check "$instance" /_sandbox/list-pages '"path":"/news"' '"path":"/events"'
     flare_check "$instance" /news-reader/news-1 "Sandbox news one"
 done
 

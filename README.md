@@ -79,8 +79,17 @@ Two views, switched in the header (dark only):
 The path field, its buttons and the width select show in the Previews view only. The path field navigates all previews
 at once; so does a click in any one of them, and scrolling one scrolls the others (by ratio). The buttons left of it
 work on all previews together: back and forward step through the shared paths, reload reloads all three, home opens
-`/`. Each preview has a badge for its sync
-state against the lead and a reload button:
+`/`.
+
+The path field suggests the list pages (the lead's `/_sandbox/list-pages`, see below; loaded at start and on every
+opening): focusing or clicking it opens all of them, typing filters by page title, path, list title or type label
+(no match closes the list, Enter then goes to the typed path), ↑/↓ highlight, Enter or a click goes to the page, Esc
+closes and restores the path. When the lead does not answer, the field works as a plain path field (one console
+warning). Paths show decoded (`/news?fl1[q]=two`, `dashboard/address.js`), except for escapes whose character would
+change the URL's meaning (`%26`, `%3D`, `%2B`, `%23`, `%3F`, `%2F`, `%25`, spaces); submitting the field unchanged
+goes to the exact path the previews reported.
+
+Each preview has a badge for its sync state against the lead and a reload button:
 
 | Badge | Meaning |
 |---|---|
@@ -89,6 +98,15 @@ state against the lead and a reload button:
 | `stale` | Behind the lead; the dashboard reloads it up to 3 times, 1 s apart, before it shows it |
 | `error` | The last apply failed; the instance keeps its previous rows (hover for the message) |
 | `no report` | The frame has not reported yet: the page is still loading, or it has no frame script (not a frontend HTML page, or an error before Contao's routing, e.g. Symfony's "No route found"; the dashboard pings every page after it loaded) |
+
+Every instance answers `GET /_sandbox/list-pages` with the pages that show a FLARE list view, as JSON
+(`{"pages": [{"title", "path", "lists": [{"title", "type", "typeLabel", "table", "missing"}]}]}`, readable by the
+dashboard's origin; 500 with `{"error"}` when the pages cannot be read). A page counts when it is a regular page
+(hidden from the navigation or not), it and its root are published and within their start/stop times, and it has a
+published article (within its times) with a visible `flare_listview` element (within its times); an element nested
+in other elements counts when every one of them is visible. A list view whose list no longer exists is kept as a
+missing list. Pages come in the order of the page tree, their lists in the order they are rendered; the paths are
+Contao's own (language prefix and URL suffix included).
 
 A push that failed is not retried by itself: an instance stuck on `stale` or `error` (e.g. it was down, or not yet
 migrated) catches up with `make migrate` (migrates every instance, then pushes the lead's tables), or with
@@ -183,6 +201,11 @@ The default layout (`fixtures/default/theme.yaml`) loads none of Contao's framew
 sans font, `color-scheme: dark light` and padding around the page, so the previews do not show text clenched to the
 frame's edges. The instances send the bundle's assets with `Cache-Control: no-cache`, so an edit shows on the next
 reload.
+
+The demo homepage (`fixtures/default/pages.yaml`, `home-navigation`) holds a **Sandbox navigation** element (type
+`flare_sandbox_navigation`, offered in the backend under "Miscellaneous"): a tile for every page that shows a FLARE
+list view (the pages of `/_sandbox/list-pages`, see the dashboard), with the page title, its lists and their count,
+linking to the page. Its styles are `bundle/public/navigation.css`.
 
 - **References**: a string `@alias:name` anywhere in a record, also inside lists and maps (a filter's
   `elm_whitelistParents: ['@news_archive:default']`), becomes that record's id. Aliases: `page`, `article`, `content`,

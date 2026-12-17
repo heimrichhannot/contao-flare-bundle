@@ -73,6 +73,9 @@ services:
         public: true
         tags: [controller.service_arguments]
 
+    # Registered as a content element by its #[AsContentElement] attribute (autoconfigure).
+    HeimrichHannot\FlareSandbox\Controller\NavigationElementController: ~
+
     HeimrichHannot\FlareSandbox\Command\ContentHashCommand:
         arguments:
             $syncedTables: '%flare_sandbox.synced_tables%'

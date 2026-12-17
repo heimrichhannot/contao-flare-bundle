@@ -193,6 +193,11 @@ sans font, `color-scheme: dark light` and padding around the page, so the previe
 frame's edges. The instances send the bundle's assets with `Cache-Control: no-cache`, so an edit shows on the next
 reload.
 
+The demo homepage (`fixtures/default/pages.yaml`, `home-navigation`) holds a **Sandbox navigation** element (type
+`flare_sandbox_navigation`, offered in the backend under "Miscellaneous"): a tile for every page that shows a FLARE
+list view (the pages of `/_sandbox/list-pages`, see the dashboard), with the page title, its lists and their count,
+linking to the page. Its styles are `bundle/public/navigation.css`.
+
 - **References**: a string `@alias:name` anywhere in a record, also inside lists and maps (a filter's
   `elm_whitelistParents: ['@news_archive:default']`), becomes that record's id. Aliases: `page`, `article`, `content`,
   `news_archive`, `news`, `calendar`, `event`, `list`, `filter`, `theme`, `layout`, `module`. An unknown alias or

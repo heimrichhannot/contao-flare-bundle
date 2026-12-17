@@ -27,20 +27,22 @@
     </nav>
     <div id="backend-nav" class="tools" role="group" aria-label="Backend navigation">
         <button type="button" id="backend-back" class="icon" title="Back" aria-label="Back" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
         </button>
         <button type="button" id="backend-home" class="icon" title="Backend home" aria-label="Backend home">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10.5 9-7.5 9 7.5"/><path d="M5.5 8.5V21h13V8.5"/>
-                <path d="M10 21v-6h4v6"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/>
+                <path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            </svg>
         </button>
     </div>
     <form id="address-form" class="tools" autocomplete="off" hidden>
-        <label for="address">Path</label>
-        <input id="address" name="address" type="text" value="/" spellcheck="false">
+        <label for="address" class="visually-hidden">Path</label>
+        <input id="address" name="address" type="text" value="/" placeholder="/path" spellcheck="false">
     </form>
-    <label id="width-control" class="width" hidden>Width
+    <label id="width-control" class="width" hidden><span class="visually-hidden">Width</span>
         <select id="width">
-            <option value="third" selected>⅓ each, min. 390 px</option>
+            <option value="third" selected>equal</option>
             <option value="390">390 px</option>
             <option value="360">360 px</option>
             <option value="414">414 px</option>

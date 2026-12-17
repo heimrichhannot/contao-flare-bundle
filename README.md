@@ -70,9 +70,9 @@ Two views, switched in the header (dark only):
   and home buttons navigate the frame: back steps through the backend pages opened in it (the dashboard keeps that
   history itself, `dashboard/backend-history.js`; the browser's back button would step through the previews, too),
   home opens `/contao`.
-- **Previews**: the three frontends side by side, by default a third of the width each, but at least 390 px (the
-  view scrolls sideways below that); the width select also offers fixed widths of 390, 360, 414 and 768 px.
-  Switching to the view reloads all three fresh.
+- **Previews**: the three frontends side by side, by default a third of the width each, but at least 390 px
+  (`equal`; the view scrolls sideways below that); the width select also offers fixed widths of 390, 360, 414 and
+  768 px. Switching to the view reloads all three fresh.
 
 The path field and the width select show in the Previews view only. The path field navigates all previews at once; so
 does a click in any one of them, and scrolling one scrolls the others (by ratio). Each preview has a badge for its sync

@@ -33,7 +33,7 @@
 
                 <hr>
 
-                <div style="color: #800; background: #fdd; padding: 1rem; margin-bottom: 1rem;">
+                <div style="color: light-dark(#800, #fcc); background: light-dark(#fdd, #4a1d1d); padding: 1rem; margin-bottom: 1rem;">
                     <strong>{{ 'list.default_template.warning'|trans({}, 'flare') }}</strong>
                     <br><small>{{ 'list.default_template.description'|trans({}, 'flare') }}</small>
                 </div>
@@ -42,7 +42,7 @@
                     {% for entry in flare_list.entries %}
                         <details>
                             <summary>#{{ entry.row.id ?? '' }} <a href="{{ entry.to }}">{{ (entry.row.title ?? entry.row.email ?? entry.row.alias ?? null) ?: ('to reader <' ~ loop.index ~ '>') }}</a></summary>
-                            <div style="width: 100%; max-height: max(30vh, 150px); overflow: auto auto; background: #def; margin-bottom: .5rem">
+                            <div style="width: 100%; max-height: max(30vh, 150px); overflow: auto auto; background: light-dark(#def, #1c2a38); margin-bottom: .5rem">
                                 <dl style="display: grid; grid-template-columns: max-content auto; gap: .125rem 1rem; font-family: monospace; padding: .5rem 1rem 3rem; font-size: .9em;">
                                     <strong style="grid-column: 1 / -1; margin-bottom: .25rem">{{ entry.meta.modelRef.table ?? '' }}</strong>
                                     {% for key, field in entry.row -%}

@@ -74,7 +74,10 @@
             return;
         }
 
-        if (message.type === 'flare-sandbox:navigate' && typeof message.path === 'string') {
+        if (message.type === 'flare-sandbox:ping') {
+            // The dashboard asks after every load event: a page without this script stays silent ("no report").
+            send({ type: 'flare-sandbox:pong' });
+        } else if (message.type === 'flare-sandbox:navigate' && typeof message.path === 'string') {
             location.assign(message.path);
         } else if (message.type === 'flare-sandbox:scroll' && typeof message.ratio === 'number') {
             const range = document.documentElement.scrollHeight - window.innerHeight;

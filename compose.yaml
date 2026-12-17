@@ -28,9 +28,9 @@ services:
   dashboard:
     image: caddy:2-alpine
     restart: unless-stopped
-    command: caddy file-server --root /srv --listen :80
     volumes:
       - ./dashboard:/srv:ro
+      - ./docker/dashboard/Caddyfile:/etc/caddy/Caddyfile:ro
 
   db:
     image: mariadb:10.11

@@ -86,7 +86,7 @@ state against the lead and a reload button:
 | `warnings` | At the generation, but the last apply was lossy for some records (count shown; hover for the rest) |
 | `stale` | Behind the lead; the dashboard reloads it up to 3 times, 1 s apart, before it shows it |
 | `error` | The last apply failed; the instance keeps its previous rows (hover for the message) |
-| `no report` | The frame has not reported yet (not a frontend HTML page, or the page is still loading) |
+| `no report` | The frame has not reported yet: the page is still loading, or it has no frame script (not a frontend HTML page, or an error before Contao's routing, e.g. Symfony's "No route found"; the dashboard pings every page after it loaded) |
 
 A push that failed is not retried by itself: an instance stuck on `stale` or `error` (e.g. it was down, or not yet
 migrated) catches up with `make migrate` (migrates every instance, then pushes the lead's tables), or with

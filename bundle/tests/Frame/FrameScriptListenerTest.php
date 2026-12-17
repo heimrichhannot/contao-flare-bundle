@@ -41,7 +41,8 @@ final class FrameScriptListenerTest extends TestCase
         $html = (string) $response->getContent();
 
         $this->assertStringContainsString(
-            '<script src="/bundles/flaresandbox/frame.js" data-instance="contao53" data-generation="7"'
+            '<script src="/bundles/flaresandbox/frame.js?v=' . self::hash('frame.js') . '" data-instance="contao53"'
+            . ' data-generation="7"'
             . ' data-error="tl_news: broken &quot;value&quot;" data-warnings="2" data-status="200"'
             . ' data-dashboard-origin="http://flare-sandbox.localhost:8090" defer></script>' . "\n</body>",
             $html,
@@ -84,7 +85,8 @@ final class FrameScriptListenerTest extends TestCase
         $backend = $this->dispatch($this->request('/contao', 'backend'), new Response(self::PAGE));
 
         $this->assertSame(
-            '<html><body><p>Hi</p><script src="/bundles/flaresandbox/backend-frame.js" data-instance="contao53"'
+            '<html><body><p>Hi</p><script src="/bundles/flaresandbox/backend-frame.js?v='
+            . self::hash('backend-frame.js') . '" data-instance="contao53"'
             . ' data-dashboard-origin="http://flare-sandbox.localhost:8090" defer></script>' . "\n</body></html>",
             $backend->getContent(),
         );
@@ -149,6 +151,12 @@ final class FrameScriptListenerTest extends TestCase
         $html = (string) $this->dispatch($request, new Response(self::PAGE))->getContent();
 
         $this->assertStringContainsString('data-dashboard-origin="https://example.test"', $html);
+    }
+
+    /** The version the listener puts into a script's URL: the start of its content's MD5. */
+    private static function hash(string $script): string
+    {
+        return substr((string) md5_file(dirname(__DIR__, 2) . '/public/' . $script), 0, 8);
     }
 
     private function request(string $path, ?string $scope = 'frontend', string $uri = ''): Request

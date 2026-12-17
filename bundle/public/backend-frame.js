@@ -1,6 +1,7 @@
 // Loaded into every backend page by FrameScriptListener. Does nothing outside the dashboard's backend frame: it reports
 // each page to the dashboard (which keeps the frame's history for its back and forward buttons, see
-// dashboard/frame-history.js) and follows the dashboard's commands: navigate (back, forward, home) and reload.
+// dashboard/frame-history.js), follows the dashboard's commands (navigate: back, forward, home; reload) and answers
+// its ping after every load event.
 //
 // The 5.x backend navigates with Turbo Drive, which runs the scripts of every new page again in the same document:
 // only the first run installs the listeners.
@@ -44,6 +45,12 @@
         }
 
         const message = event.data;
+        if (message?.type === 'flare-sandbox:ping') {
+            // The dashboard asks after every load event: a page without this script stays silent.
+            window.parent.postMessage({ type: 'flare-sandbox:pong', instance }, origin);
+            return;
+        }
+
         if (message?.type === 'flare-sandbox:reload') {
             location.reload();
             return;

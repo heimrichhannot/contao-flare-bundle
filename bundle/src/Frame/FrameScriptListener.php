@@ -104,7 +104,7 @@ final class FrameScriptListener
         }
 
         $attributes = [
-            'src' => self::SCRIPT_SRC,
+            'src' => $this->versioned(self::SCRIPT_SRC),
             'data-instance' => (string) getenv('SANDBOX_INSTANCE'),
             'data-generation' => $generation,
             'data-error' => $error,
@@ -119,10 +119,22 @@ final class FrameScriptListener
     private function backendTag(Request $request): string
     {
         return $this->scriptTag([
-            'src' => self::BACKEND_SCRIPT_SRC,
+            'src' => $this->versioned(self::BACKEND_SCRIPT_SRC),
             'data-instance' => (string) getenv('SANDBOX_INSTANCE'),
             'data-dashboard-origin' => $this->dashboardOrigin($request),
         ]);
+    }
+
+    /**
+     * The script's URL with a hash of its content: a browser that cached an older version (its server sends no
+     * Cache-Control) loads the new one after a change.
+     */
+    private function versioned(string $src): string
+    {
+        $file = dirname(__DIR__, 2) . '/public/' . basename($src);
+        $hash = is_file($file) ? substr((string) md5_file($file), 0, 8) : '0';
+
+        return $src . '?v=' . $hash;
     }
 
     /** @param array<string, string> $attributes */

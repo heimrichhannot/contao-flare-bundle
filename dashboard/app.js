@@ -3,6 +3,8 @@ import { createRelay } from './relay.js';
 
 const STALE_RELOADS = 3;
 const STALE_DELAY_MS = 1000;
+// How long a frame has to answer the ping after its load event before it counts as a page without frame script.
+const PING_TIMEOUT_MS = 1000;
 const BADGES = {
     ok: 'ok',
     warnings: 'warnings',
@@ -68,6 +70,39 @@ function element(tag, className, text) {
     return node;
 }
 
+/**
+ * After every load event of a frame, pings the new document: one with a frame script answers (call the returned
+ * function on its pong), one without does not, and `onSilent` runs. Load events and the frame's own messages arrive in
+ * no fixed order, so asking is the only way to tell which document a report came from.
+ */
+function watchLoads(iframe, origin, onSilent) {
+    let check = null;
+    iframe.addEventListener('load', () => {
+        if (check !== null) {
+            clearTimeout(check.timer);
+        }
+        // The initial about:blank of a frame without src yet.
+        if (!iframe.getAttribute('src')) {
+            return;
+        }
+
+        const current = { answered: false };
+        current.timer = setTimeout(() => {
+            if (!current.answered) {
+                onSilent();
+            }
+        }, PING_TIMEOUT_MS);
+        check = current;
+        iframe.contentWindow.postMessage({ type: 'flare-sandbox:ping' }, origin);
+    });
+
+    return () => {
+        if (check !== null) {
+            check.answered = true;
+        }
+    };
+}
+
 /** A reload button from the template, its icon turning once per click. */
 function reloadButton(title, onClick) {
     const button = els.navButtons.content.querySelector('[data-action="reload"]').cloneNode(true);
@@ -128,9 +163,11 @@ const backendFrame = element('iframe');
 backendFrame.title = 'Backend';
 backendFrame.src = originOf(config.lead) + BACKEND_HOME;
 els.backend.append(backendFrame);
-// Whether the frame's current document has the backend script, and whether it reported since the last load event.
+// Whether the frame's current document has the backend script (it reported; a silent document resets it).
 let backendReported = false;
-let backendReportedSinceLoad = false;
+const backendPong = watchLoads(backendFrame, originOf(config.lead), () => {
+    backendReported = false;
+});
 
 /** A frame that reported has the backend script and navigates itself (Turbo where there is); any other is reloaded. */
 function navigateBackend(path, replace = false) {
@@ -174,7 +211,18 @@ for (const { id, label } of config.instances) {
     preview.append(head, wrapper);
     els.previews.append(preview);
 
-    frames[id] = { preview, iframe, wrapper, badge, code };
+    // A page without frame script (Symfony's "No route found", thrown before Contao's routing; not HTML) does not
+    // report: the frame shows "no report", not the last page's state, and the next navigation reloads it.
+    const pong = watchLoads(iframe, originOf(id), () => {
+        relay.reset(id);
+        renderStatus();
+    });
+    frames[id] = { preview, iframe, wrapper, badge, code, pong };
+    iframe.addEventListener('load', () => {
+        if (relay.onLoad(id)) {
+            renderStatus();
+        }
+    });
     lastPath[id] = null;
     staleReloads[id] = 0;
     staleTimers[id] = null;
@@ -312,13 +360,13 @@ window.addEventListener('message', (event) => {
     const message = event.data;
     const id = message?.instance;
 
-    if (message?.type === 'flare-sandbox:backend') {
-        // The sender must be the backend frame, on the lead's origin.
-        if (id === config.lead && event.origin === originOf(id) && event.source === backendFrame.contentWindow
-            && typeof message.path === 'string') {
+    // The backend frame, on the lead's origin.
+    if (id === config.lead && event.origin === originOf(id) && event.source === backendFrame.contentWindow) {
+        if (message.type === 'flare-sandbox:backend' && typeof message.path === 'string') {
             backendReported = true;
-            backendReportedSinceLoad = true;
             backendNav.onPage(message.path);
+        } else if (message.type === 'flare-sandbox:pong') {
+            backendPong();
         }
         return;
     }
@@ -328,7 +376,9 @@ window.addEventListener('message', (event) => {
         return;
     }
 
-    if (message.type === 'flare-sandbox:page') {
+    if (message.type === 'flare-sandbox:pong') {
+        frames[id].pong();
+    } else if (message.type === 'flare-sandbox:page') {
         lastPath[id] = message.path;
         const navigations = relay.onPage(id, message.path, {
             generation: message.generation,
@@ -363,12 +413,6 @@ els.views.addEventListener('click', (event) => {
     }
 });
 els.width.addEventListener('change', applyWidth);
-// A document that loaded without reporting has no backend script (not HTML, say): the buttons reload the frame then.
-// Its report comes before its load event (the script runs before the document has loaded).
-backendFrame.addEventListener('load', () => {
-    backendReported = backendReportedSinceLoad;
-    backendReportedSinceLoad = false;
-});
 els.addressForm.addEventListener('submit', (event) => {
     event.preventDefault();
     const path = els.address.value.trim();

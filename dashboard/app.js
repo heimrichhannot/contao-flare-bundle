@@ -1,4 +1,5 @@
 import { createFrameHistory } from './frame-history.js';
+import { displayPath, pathToNavigate } from './address.js';
 import { createRelay } from './relay.js';
 import { filterPages, nextIndex, parsePages, showsTypeLabel } from './suggest.js';
 
@@ -272,7 +273,7 @@ function goTo(id, path, reload = false) {
 
 /** Sends every preview to a path (the path field, home, back and forward of the previews). */
 function navigatePreviews(path) {
-    els.address.value = path;
+    els.address.value = displayPath(path);
     for (const navigation of relay.navigateAll(path)) {
         goTo(navigation.instance, navigation.path, navigation.reload);
     }
@@ -392,7 +393,7 @@ window.addEventListener('message', (event) => {
         for (const navigation of navigations) {
             goTo(navigation.instance, navigation.path, navigation.reload);
         }
-        els.address.value = relay.current() ?? message.path;
+        els.address.value = displayPath(relay.current() ?? message.path);
         if (relay.current() !== null) {
             previewNav.onPage(relay.current());
         }
@@ -419,7 +420,7 @@ els.width.addEventListener('change', applyWidth);
 els.addressForm.addEventListener('submit', (event) => {
     event.preventDefault();
     closeSuggestions();
-    const path = els.address.value.trim();
+    const path = pathToNavigate(els.address.value.trim(), relay.current());
     if (path.startsWith('/')) {
         navigatePreviews(path);
     }

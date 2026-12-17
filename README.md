@@ -85,7 +85,9 @@ The path field suggests the list pages (the lead's `/_sandbox/list-pages`, see b
 opening): focusing or clicking it opens all of them, typing filters by page title, path, list title or type label
 (no match closes the list, Enter then goes to the typed path), ↑/↓ highlight, Enter or a click goes to the page, Esc
 closes and restores the path. When the lead does not answer, the field works as a plain path field (one console
-warning).
+warning). Paths show decoded (`/news?fl1[q]=two`, `dashboard/address.js`), except for escapes whose character would
+change the URL's meaning (`%26`, `%3D`, `%2B`, `%23`, `%3F`, `%2F`, `%25`, spaces); submitting the field unchanged
+goes to the exact path the previews reported.
 
 Each preview has a badge for its sync state against the lead and a reload button:
 

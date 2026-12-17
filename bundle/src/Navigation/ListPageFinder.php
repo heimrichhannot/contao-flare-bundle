@@ -60,8 +60,10 @@ final class ListPageFinder
                         }
                     }
 
-                    if ([] !== $refs) {
-                        $found[] = new ListPage($id, (string) $page['title'], $this->paths->path($id), $refs);
+                    $path = [] === $refs ? null : $this->paths->path($id);
+
+                    if (null !== $path) {
+                        $found[] = new ListPage($id, (string) $page['title'], $path, $refs);
                     }
                 }
 

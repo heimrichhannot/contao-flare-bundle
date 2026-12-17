@@ -47,7 +47,7 @@ final class ListPagesControllerTest extends TestCase
     public function testAFailureAnswers500(): void
     {
         $paths = new class implements PagePaths {
-            public function path(int $pageId): string
+            public function path(int $pageId): ?string
             {
                 throw new \RuntimeException('boom');
             }
@@ -78,7 +78,7 @@ final class ListPagesControllerTest extends TestCase
     private function paths(): PagePaths
     {
         return new class implements PagePaths {
-            public function path(int $pageId): string
+            public function path(int $pageId): ?string
             {
                 return '/news';
             }

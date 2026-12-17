@@ -149,6 +149,19 @@ final class ListPageFinderTest extends TestCase
         self::assertSame([2, 1, 2], array_map(static fn (ListRef $list): ?int => $list->id, $pages[1]->lists));
     }
 
+    public function testAPageWithoutAPathIsLeftOut(): void
+    {
+        // E.g. a page that requires an item: Contao builds no URL for it without one.
+        $paths = new class implements PagePaths {
+            public function path(int $pageId): ?string
+            {
+                return null;
+            }
+        };
+
+        self::assertSame([], $this->find(NavigationDatabase::withNewsPage(), $paths));
+    }
+
     public function testTheTypeLabelComesFromTheTranslator(): void
     {
         $connection = NavigationDatabase::withNewsPage();
@@ -160,10 +173,10 @@ final class ListPageFinderTest extends TestCase
     /**
      * @return list<ListPage>
      */
-    private function find(Connection $connection): array
+    private function find(Connection $connection, ?PagePaths $paths = null): array
     {
-        $paths = new class implements PagePaths {
-            public function path(int $pageId): string
+        $paths ??= new class implements PagePaths {
+            public function path(int $pageId): ?string
             {
                 return '/p' . $pageId;
             }

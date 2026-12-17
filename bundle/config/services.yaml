@@ -63,6 +63,16 @@ services:
 
     HeimrichHannot\FlareSandbox\Command\SyncCommand: ~
 
+    HeimrichHannot\FlareSandbox\Navigation\ListPageFinder:
+        arguments:
+            $translator: '@translator'
+    HeimrichHannot\FlareSandbox\Navigation\PagePaths: '@HeimrichHannot\FlareSandbox\Navigation\ContaoPagePaths'
+    HeimrichHannot\FlareSandbox\Navigation\ContaoPagePaths: ~
+
+    HeimrichHannot\FlareSandbox\Controller\ListPagesController:
+        public: true
+        tags: [controller.service_arguments]
+
     HeimrichHannot\FlareSandbox\Command\ContentHashCommand:
         arguments:
             $syncedTables: '%flare_sandbox.synced_tables%'

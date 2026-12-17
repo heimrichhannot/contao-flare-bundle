@@ -110,7 +110,7 @@ final class FrameScriptListener
             'data-error' => $error,
             'data-warnings' => (string) $warnings,
             'data-status' => (string) $response->getStatusCode(),
-            'data-dashboard-origin' => $this->dashboardOrigin($request),
+            'data-dashboard-origin' => DashboardOrigin::of($request),
         ];
 
         return $this->scriptTag($attributes);
@@ -121,7 +121,7 @@ final class FrameScriptListener
         return $this->scriptTag([
             'src' => $this->versioned(self::BACKEND_SCRIPT_SRC),
             'data-instance' => (string) getenv('SANDBOX_INSTANCE'),
-            'data-dashboard-origin' => $this->dashboardOrigin($request),
+            'data-dashboard-origin' => DashboardOrigin::of($request),
         ]);
     }
 
@@ -146,17 +146,5 @@ final class FrameScriptListener
         }
 
         return sprintf("<script%s defer></script>\n", $html);
-    }
-
-    /**
-     * The request's scheme, host without its first label (the instance id) and port:
-     * `http://flare-sandbox.localhost:8090`.
-     */
-    private function dashboardOrigin(Request $request): string
-    {
-        $host = $request->getHttpHost();
-        $dot = strpos($host, '.');
-
-        return $request->getScheme() . '://' . (false === $dot ? $host : substr($host, $dot + 1));
     }
 }

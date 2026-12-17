@@ -114,6 +114,7 @@ PHP
     flare_check "$instance" /
     flare_check "$instance" /news "Sandbox news one" "Sandbox news two" "Sandbox news three" "Sandbox news four"
     flare_check "$instance" /events
+    flare_check "$instance" /_sandbox/list-pages '"path":"/news"' '"path":"/events"'
     flare_check "$instance" /news-reader/news-1 "Sandbox news one"
 done
 

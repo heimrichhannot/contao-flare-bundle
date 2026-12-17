@@ -90,6 +90,15 @@ state against the lead and a reload button:
 | `error` | The last apply failed; the instance keeps its previous rows (hover for the message) |
 | `no report` | The frame has not reported yet: the page is still loading, or it has no frame script (not a frontend HTML page, or an error before Contao's routing, e.g. Symfony's "No route found"; the dashboard pings every page after it loaded) |
 
+Every instance answers `GET /_sandbox/list-pages` with the pages that show a FLARE list view, as JSON
+(`{"pages": [{"title", "path", "lists": [{"title", "type", "typeLabel", "table", "missing"}]}]}`, readable by the
+dashboard's origin; 500 with `{"error"}` when the pages cannot be read). A page counts when it is a regular page
+(hidden from the navigation or not), it and its root are published and within their start/stop times, and it has a
+published article (within its times) with a visible `flare_listview` element (within its times); an element nested
+in other elements counts when every one of them is visible. A list view whose list no longer exists is kept as a
+missing list. Pages come in the order of the page tree, their lists in the order they are rendered; the paths are
+Contao's own (language prefix and URL suffix included).
+
 A push that failed is not retried by itself: an instance stuck on `stale` or `error` (e.g. it was down, or not yet
 migrated) catches up with `make migrate` (migrates every instance, then pushes the lead's tables), or with
 `docker compose exec contao57 php vendor/bin/contao-console sandbox:sync --force` (the next save on the lead also

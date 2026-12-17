@@ -3,3 +3,9 @@ flare_sandbox_apply:
     path: /_sandbox/apply
     controller: HeimrichHannot\FlareSandbox\Controller\ApplyController
     methods: [POST]
+
+# No _scope, as for the apply route: the dashboard reads the list pages cross-origin.
+flare_sandbox_list_pages:
+    path: /_sandbox/list-pages
+    controller: HeimrichHannot\FlareSandbox\Controller\ListPagesController
+    methods: [GET]

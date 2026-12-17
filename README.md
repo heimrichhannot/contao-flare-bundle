@@ -178,6 +178,12 @@ tl_flare_filter:
 
 (The real examples are in [fixtures/default/](fixtures/default/): one file per topic.)
 
+The default layout (`fixtures/default/theme.yaml`) loads none of Contao's framework files (`layout.css`,
+`responsive.css`); its head tags link the sandbox stylesheet `bundle/public/theme.css` instead: a light reset, the system
+sans font, `color-scheme: dark light` and padding around the page, so the previews do not show text clenched to the
+frame's edges. The instances send the bundle's assets with `Cache-Control: no-cache`, so an edit shows on the next
+reload.
+
 - **References**: a string `@alias:name` anywhere in a record, also inside lists and maps (a filter's
   `elm_whitelistParents: ['@news_archive:default']`), becomes that record's id. Aliases: `page`, `article`, `content`,
   `news_archive`, `news`, `calendar`, `event`, `list`, `filter`, `theme`, `layout`, `module`. An unknown alias or

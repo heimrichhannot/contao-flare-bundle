@@ -231,7 +231,8 @@ main > section { height: 100%; }
     flex: 1;
     min-height: 0;
     overflow: hidden;
-    background: #fff;
+    /* The page's own canvas colour: an embedded page whose color scheme matches the dashboard's paints no canvas. */
+    background: Canvas;
     border: 1px solid var(--line-strong);
     border-radius: 10px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, .45);

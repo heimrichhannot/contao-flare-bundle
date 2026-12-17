@@ -1,0 +1,201 @@
+/*
+ * The sandbox theme's stylesheet: a light reset, readable defaults and room around the page, so the previews show the
+ * content and not the browser's defaults. Linked from the layout's head tags (fixtures/default/theme.yaml); the layout
+ * loads none of Contao's framework files (layout.css, responsive.css) instead, the few rules of theirs that matter are
+ * here.
+ *
+ * Picked from the reset and normalize of https://gitlab.com/-/snippets/2579344. Deliberately left out:
+ * - the global `margin: 0; padding: 0` — without a flow stylesheet, paragraphs, headings and lists would run together;
+ * - `scroll-behavior: smooth` — the dashboard syncs the scroll position between the previews, a smooth scroll would
+ *   animate every follower and report the positions in between;
+ * - rules for old browsers (`display: block` on HTML5 elements, `::-moz-focus-inner`, `-ms-text-size-adjust`, ...).
+ *
+ * Everything sits in layers, so any unlayered style of Contao or FLARE wins over it.
+ */
+
+@layer reset, normalize, sandbox;
+
+:root {
+    --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
+        "Noto Color Emoji";
+    --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+    --content-max-width: 72ch;
+    --padding-inline: clamp(1rem, 6vw, 3rem);
+    --padding-block: clamp(1rem, 4vw, 2rem);
+}
+
+@layer reset {
+
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+
+    html {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        hanging-punctuation: first last;
+        scrollbar-gutter: stable;
+    }
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    figure {
+        margin: 0;
+    }
+
+    fieldset {
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        border-spacing: 0;
+    }
+
+    img {
+        max-width: 100%;
+        height: auto;
+        vertical-align: middle;
+        font-style: italic;
+    }
+
+    picture,
+    video {
+        display: block;
+        max-width: 100%;
+    }
+
+    svg {
+        max-width: 100%;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+        text-wrap: balance;
+        text-rendering: optimizeLegibility;
+    }
+
+    p, li {
+        max-width: var(--content-max-width, 72ch);
+        text-wrap: pretty;
+    }
+
+    strong, b {
+        font-weight: bolder;
+    }
+
+    small {
+        font-size: 80%;
+    }
+
+    sub, sup {
+        position: relative;
+        font-size: 75%;
+        line-height: 0;
+        vertical-align: baseline;
+    }
+
+    sub {
+        bottom: -0.25em;
+    }
+
+    sup {
+        top: -0.5em;
+    }
+
+    pre, code, kbd, samp {
+        font-family: var(--font-mono);
+        font-size: 1em;
+    }
+
+    button,
+    input,
+    optgroup,
+    select,
+    textarea {
+        margin: 0;
+        font: inherit;
+        line-height: 1.15;
+    }
+
+    button,
+    select {
+        text-transform: none;
+    }
+
+    [hidden]:not([hidden="until-found"]) {
+        display: none !important;
+    }
+
+}
+
+@layer normalize {
+
+    button,
+    [type="button"],
+    [type="reset"],
+    [type="submit"] {
+        -webkit-appearance: button;
+        appearance: button;
+    }
+
+    [type="number"]::-webkit-inner-spin-button,
+    [type="number"]::-webkit-outer-spin-button {
+        height: auto;
+    }
+
+    [type="search"] {
+        -webkit-appearance: textfield;
+        appearance: textfield;
+        outline-offset: -2px;
+    }
+
+    [type="search"]::-webkit-search-decoration {
+        -webkit-appearance: none;
+    }
+
+    ::file-selector-button {
+        font: inherit;
+    }
+
+}
+
+@layer sandbox {
+
+    :root {
+        color-scheme: dark light;
+        /* Painted explicitly: inside a frame whose color scheme matches, the browser leaves the canvas transparent. */
+        background-color: Canvas;
+        color: CanvasText;
+        font-family: var(--font-sans);
+        line-height: 1.5;
+    }
+
+    /* Room around the page: the text inside the dashboard's frames does not touch their edges. */
+    body {
+        padding: var(--padding-block) var(--padding-inline);
+    }
+
+    /* Contao's own class for text that only screen readers get (from its layout.css, which the layout skips). */
+    .invisible {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        overflow: hidden !important;
+        clip-path: inset(50%) !important;
+        white-space: nowrap !important;
+    }
+
+}

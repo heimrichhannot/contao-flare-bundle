@@ -25,10 +25,20 @@
         <span class="blob" aria-hidden="true"></span>
         <button type="button" data-view="backend" aria-pressed="true">Backend</button>
         <button type="button" data-view="previews" aria-pressed="false">Previews</button>
+        <!-- The labels again, dark on the gradient, clipped to the blob: its edge splits a label it passes. -->
+        <span class="ink" aria-hidden="true"><span>Backend</span><span>Previews</span></span>
     </nav>
     <div id="backend-nav" class="tools" role="group" aria-label="Backend navigation">
         <button type="button" id="backend-back" class="icon" title="Back" aria-label="Back" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+        </button>
+        <button type="button" id="backend-forward" class="icon" title="Forward" aria-label="Forward" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5 7 7-7 7"/><path d="M5 12h14"/></svg>
+        </button>
+        <button type="button" id="backend-reload" class="icon" title="Reload" aria-label="Reload">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8"/><path d="M21 3v5h-5"/>
+            </svg>
         </button>
         <button type="button" id="backend-home" class="icon" title="Backend home" aria-label="Backend home">
             <svg viewBox="0 0 24 24" aria-hidden="true">

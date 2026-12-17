@@ -66,10 +66,10 @@ the debug toolbar shows in the previews). Browsers resolve `*.localhost` to loop
 
 Two views, switched in the header (dark only):
 
-- **Backend**: the lead's backend in a frame. Editing and saving here is the way to change data. The header's back
-  and home buttons navigate the frame: back steps through the backend pages opened in it (the dashboard keeps that
-  history itself, `dashboard/backend-history.js`; the browser's back button would step through the previews, too),
-  home opens `/contao`.
+- **Backend**: the lead's backend in a frame. Editing and saving here is the way to change data. The header's back,
+  forward, reload and home buttons navigate the frame: back and forward step through the backend pages opened in it
+  (the dashboard keeps that history itself, `dashboard/backend-history.js`; the browser's buttons would step through
+  the previews, too), home opens `/contao`.
 - **Previews**: the three frontends side by side, by default a third of the width each, but at least 390 px
   (`equal`; the view scrolls sideways below that); the width select also offers fixed widths of 390, 360, 414 and
   768 px. Switching to the view reloads all three fresh.
@@ -93,7 +93,7 @@ pushes).
 
 A red HTTP status code appears next to the badge from 400 up (it is display only, not a status of its own). The frame
 script (`bundle/public/frame.js`) that does the reporting is injected into the frontend's HTML pages by the sandbox
-bundle, the backend frame script (`bundle/public/backend-frame.js`, page reports and back/home navigation, through
+bundle, the backend frame script (`bundle/public/backend-frame.js`, page reports, navigation and reload, through
 Turbo on 5.x) into the backend's; redirects and non-HTML responses stay untouched.
 
 ## The backends

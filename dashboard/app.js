@@ -35,7 +35,6 @@ const originOf = (id) => `${location.protocol}//${id}.${location.host}`;
 
 const els = {
     views: document.getElementById('views'),
-    blob: document.querySelector('#views .blob'),
     backend: document.getElementById('backend'),
     previews: document.getElementById('previews'),
     address: document.getElementById('address'),
@@ -44,6 +43,8 @@ const els = {
     widthControl: document.getElementById('width-control'),
     backendNav: document.getElementById('backend-nav'),
     backendBack: document.getElementById('backend-back'),
+    backendForward: document.getElementById('backend-forward'),
+    backendReload: document.getElementById('backend-reload'),
     backendHome: document.getElementById('backend-home'),
 };
 
@@ -65,7 +66,7 @@ function element(tag, className, text) {
     return node;
 }
 
-// Backend view: one frame of the lead's backend, with its own history for the back button.
+// Backend view: one frame of the lead's backend, with its own history for the back and forward buttons.
 const BACKEND_HOME = '/contao';
 const backendFrame = element('iframe');
 backendFrame.title = 'Backend';
@@ -88,6 +89,7 @@ function navigateBackend(path, replace = false) {
 
 function renderBackendNav() {
     els.backendBack.disabled = !backendHistory.canGoBack();
+    els.backendForward.disabled = !backendHistory.canGoForward();
 }
 
 // Previews: one frame per instance.
@@ -189,18 +191,19 @@ function renderStatus() {
 }
 
 /**
- * Puts the view switch's blob under the active option. Animated, its leading edge moves first (the CSS delays the
- * trailing one by direction); still, it jumps (first paint, a resize).
+ * Puts the view switch's blob under the active option (its edges: --blob-l, --blob-r). Animated, its leading edge
+ * moves first (the CSS delays the trailing one by direction); still, it jumps (first paint, a resize).
  */
 function moveBlob(animate = true) {
     const active = els.views.querySelector('button[aria-pressed="true"]');
     const left = active.offsetLeft;
-    const previous = Number.parseFloat(els.blob.style.left);
-    els.blob.classList.toggle('still', !animate);
-    els.blob.classList.toggle('to-right', animate && left > previous);
-    els.blob.classList.toggle('to-left', animate && left < previous);
-    els.blob.style.left = `${left}px`;
-    els.blob.style.right = `${els.views.clientWidth - left - active.offsetWidth}px`;
+    const previous = Number.parseFloat(els.views.style.getPropertyValue('--blob-l'));
+    els.views.classList.toggle('still', !animate);
+    els.views.classList.toggle('to-right', animate && left > previous);
+    els.views.classList.toggle('to-left', animate && left < previous);
+    els.views.style.setProperty('--blob-l', `${left}px`);
+    els.views.style.setProperty('--blob-r', `${els.views.clientWidth - left - active.offsetWidth}px`);
+    els.views.classList.add('placed');
 }
 
 function showView(view) {
@@ -282,6 +285,26 @@ els.backendBack.addEventListener('click', () => {
     }
     renderBackendNav();
 });
+els.backendForward.addEventListener('click', () => {
+    const path = backendHistory.forward();
+    if (path !== null) {
+        navigateBackend(path, true);
+    }
+    renderBackendNav();
+});
+els.backendReload.addEventListener('click', () => {
+    if (backendReported) {
+        backendFrame.contentWindow.postMessage({ type: 'flare-sandbox:reload' }, originOf(config.lead));
+    } else {
+        backendFrame.src = originOf(config.lead) + (backendHistory.current() ?? BACKEND_HOME);
+    }
+
+    // Restarts the icon's turn on every click.
+    els.backendReload.classList.remove('spin');
+    void els.backendReload.offsetWidth;
+    els.backendReload.classList.add('spin');
+});
+els.backendReload.addEventListener('animationend', () => els.backendReload.classList.remove('spin'));
 els.backendHome.addEventListener('click', () => navigateBackend(BACKEND_HOME));
 // A document that loaded without reporting has no backend script (not HTML, say): the buttons reload the frame then.
 // Its report comes before its load event (the script runs before the document has loaded).

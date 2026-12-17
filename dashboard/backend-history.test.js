@@ -54,3 +54,50 @@ test('testHomeIsANewPageThatBackLeaves', () => {
 
     assert.equal(history.back(), '/contao?do=news');
 });
+
+test('testForwardReturnsThePagesLeftByBack', () => {
+    const history = createBackendHistory();
+    for (const path of ['/contao', '/contao?do=news', '/contao?do=flare']) {
+        history.onPage(path);
+    }
+    assert.equal(history.canGoForward(), false);
+
+    history.back();
+    history.onPage('/contao?do=news');
+    history.back();
+    history.onPage('/contao');
+
+    assert.equal(history.forward(), '/contao?do=news');
+    history.onPage('/contao?do=news');
+    assert.equal(history.forward(), '/contao?do=flare');
+    history.onPage('/contao?do=flare');
+    assert.equal(history.canGoForward(), false);
+    assert.equal(history.forward(), null);
+});
+
+test('testANewPageDropsThePagesAhead', () => {
+    const history = createBackendHistory();
+    for (const path of ['/contao', '/contao?do=news', '/contao?do=flare']) {
+        history.onPage(path);
+    }
+
+    history.back();
+    history.onPage('/contao?do=news');
+    history.onPage('/contao?do=calendar');
+
+    assert.equal(history.canGoForward(), false);
+    assert.equal(history.back(), '/contao?do=news');
+});
+
+test('testCurrentIsThePageTheFrameIsOn', () => {
+    const history = createBackendHistory();
+    assert.equal(history.current(), null);
+
+    history.onPage('/contao');
+    history.onPage('/contao?do=news');
+    assert.equal(history.current(), '/contao?do=news');
+
+    history.back();
+    history.onPage('/contao');
+    assert.equal(history.current(), '/contao');
+});

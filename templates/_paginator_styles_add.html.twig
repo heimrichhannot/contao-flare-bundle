@@ -1,0 +1,8 @@
+{#
+ # Adds the paginator's default styles to the page's stylesheets (Contao 5's `add` tag). A partial of its own: Twig
+ # parses a template whole, so the tag must not appear in a template Contao 4.13 compiles, which has no `add` tag.
+ #}
+{% import '@HeimrichHannotFlare/_paginator_styles.html.twig' as paginator_styles %}
+{% add "flare_paginator_default" to stylesheets %}
+    {{- paginator_styles.default_styles() -}}
+{% endadd -%}

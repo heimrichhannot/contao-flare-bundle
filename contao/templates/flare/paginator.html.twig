@@ -43,10 +43,8 @@
     </nav>
 {% endblock %}
 {% block below %}
-    {% if use_default_styles and flare_env.contao5 %}
-        {% add "flare_paginator_default" to stylesheets %}
-            {{- paginator_styles.default_styles() -}}
-        {% endadd -%}
+    {% if use_default_styles and flare_env.isContao5 %}
+        {{- include('@HeimrichHannotFlare/_paginator_styles_add.html.twig') -}}
     {% elseif use_default_styles %}
         {{ paginator_styles.default_styles() }}
     {% endif %}

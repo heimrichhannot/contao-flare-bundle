@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# bin/dashboard-config: write dashboard/config.json ({port, lead, instances: [{id, label}]}) from .env. Run by every
+# path that starts or rebuilds the stack (make up, bin/reset).
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+# The container user is the host user (compose reads these from the environment, not from .env).
+export HOST_UID=${HOST_UID:-$(id -u)} HOST_GID=${HOST_GID:-$(id -g)}
+set -a; . ./.env; set +a
+
+instances=
+for id in $SANDBOX_INSTANCES; do
+    # contao413 -> "Contao 4.13", contao57 -> "Contao 5.7"
+    label=$(sed -E 's/^contao([0-9])([0-9]+)$/Contao \1.\2/' <<<"$id")
+    instances+="${instances:+, }{\"id\": \"$id\", \"label\": \"$label\"}"
+done
+
+printf '{"port": %s, "lead": "%s", "instances": [%s]}\n' "${SANDBOX_PORT:-8090}" "$SANDBOX_LEAD" "$instances" \
+    > dashboard/config.json

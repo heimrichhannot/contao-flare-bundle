@@ -1,0 +1,4 @@
+tl_content:
+  text:
+    pid: '@article:a'
+    items: ['@bogus:thing']

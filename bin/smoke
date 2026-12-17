@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# bin/smoke [--contains <text>]... <instance> <path>... : request each path inside the instance container; fails on
+# non-2xx, and on a body missing any of the --contains texts (checked for every path).
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+# The container user is the host user (compose reads these from the environment, not from .env).
+export HOST_UID=${HOST_UID:-$(id -u)} HOST_GID=${HOST_GID:-$(id -g)}
+set -a; . ./.env; set +a
+
+contains=()
+while [ $# -gt 0 ] && [ "$1" = "--contains" ]; do
+    [ $# -ge 2 ] || { echo "bin/smoke: --contains needs a text" >&2; exit 2; }
+    contains+=("$2"); shift 2
+done
+
+[ $# -ge 2 ] || { echo "usage: bin/smoke [--contains <text>]... <instance> <path>..." >&2; exit 2; }
+instance=$1; shift
+status=0
+for path in "$@"; do
+    response=$(docker compose exec -T "$instance" curl -s -w '\n%{http_code}' \
+        -H "Host: $instance.flare-sandbox.localhost:${SANDBOX_PORT}" "http://127.0.0.1:80$path")
+    code=${response##*$'\n'}
+    body=${response%$'\n'*}
+    echo "$code $instance $path"
+    case "$code" in 2??) ;; *) status=1 ;; esac
+    for text in "${contains[@]}"; do
+        if ! grep -qF -- "$text" <<<"$body"; then
+            echo "    missing: $text"
+            status=1
+        fi
+    done
+done
+exit $status

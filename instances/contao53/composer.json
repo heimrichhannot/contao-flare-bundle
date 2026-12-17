@@ -1,0 +1,34 @@
+{
+    "name": "flare-sandbox/contao53",
+    "type": "project",
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "require": {
+        "php": "^8.3",
+        "contao/managed-edition": "5.3.*",
+        "contao/news-bundle": "5.3.*",
+        "contao/calendar-bundle": "5.3.*",
+        "heimrichhannot/contao-flare-bundle": "*@dev",
+        "heimrichhannot/flare-sandbox-bundle": "*@dev"
+    },
+    "repositories": [
+        {"type": "path", "url": "/flare", "options": {"symlink": true}},
+        {"type": "path", "url": "/sandbox-bundle", "options": {"symlink": true}}
+    ],
+    "extra": {
+        "public-dir": "public",
+        "contao-component-dir": "assets"
+    },
+    "config": {
+        "allow-plugins": {
+            "contao-components/installer": true,
+            "contao/manager-plugin": true,
+            "php-http/discovery": true,
+            "symfony/runtime": true
+        }
+    },
+    "scripts": {
+        "post-install-cmd": ["@php vendor/bin/contao-setup"],
+        "post-update-cmd": ["@php vendor/bin/contao-setup"]
+    }
+}

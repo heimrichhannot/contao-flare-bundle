@@ -1,0 +1,20 @@
+# One theme with one layout: a single main column that shows the articles. The layout loads none of Contao's
+# framework files, only the sandbox stylesheet (bundle/public/theme.css): a light reset and room around the page.
+tl_theme:
+  sandbox:
+    name: Flare sandbox
+    author: Flare sandbox
+
+tl_layout:
+  main:
+    pid: '@theme:sandbox'
+    name: Main column
+    rows: 1rw
+    cols: 1cl
+    template: fe_page
+    framework: []
+    head: |-
+      <meta name="color-scheme" content="dark light">
+      <link rel="stylesheet" href="/bundles/flaresandbox/theme.css">
+    modules:
+      - {mod: '0', col: main, enable: '1'}

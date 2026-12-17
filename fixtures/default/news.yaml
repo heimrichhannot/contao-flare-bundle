@@ -1,0 +1,54 @@
+# `author: 1` is the admin user that bin/reset creates before sandbox:load (the backend requires an author).
+# Five published news; news-5 starts in 2100 (its date stays within the signed 32-bit `time`), so four are visible.
+tl_news_archive:
+  default:
+    title: News
+    jumpTo: '@page:news-reader'
+
+tl_news:
+  news-1:
+    pid: '@news_archive:default'
+    author: 1
+    headline: Sandbox news one
+    alias: news-1
+    date: 1788220800
+    time: 1788220800
+    teaser: '<p>The first news of the sandbox.</p>'
+    published: true
+  news-2:
+    pid: '@news_archive:default'
+    author: 1
+    headline: Sandbox news two
+    alias: news-2
+    date: 1792022400
+    time: 1792022400
+    teaser: '<p>The second news of the sandbox.</p>'
+    published: true
+  news-3:
+    pid: '@news_archive:default'
+    author: 1
+    headline: Sandbox news three
+    alias: news-3
+    date: 1793577600
+    time: 1793577600
+    teaser: '<p>The third news, about keywords.</p>'
+    published: true
+  news-4:
+    pid: '@news_archive:default'
+    author: 1
+    headline: Sandbox news four
+    alias: news-4
+    date: 1796083200
+    time: 1796083200
+    teaser: '<p>The fourth news of the sandbox.</p>'
+    published: true
+  news-5:
+    pid: '@news_archive:default'
+    author: 1
+    headline: Sandbox news from the future
+    alias: news-5
+    date: 2145830400
+    time: 2145830400
+    teaser: '<p>Not visible before its start.</p>'
+    published: true
+    start: '4102444800'

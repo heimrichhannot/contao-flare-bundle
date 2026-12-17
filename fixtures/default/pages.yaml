@@ -1,0 +1,84 @@
+tl_page:
+  root:
+    type: root
+    title: Flare sandbox
+    alias: flare-sandbox
+    language: en
+    fallback: true
+    urlSuffix: ''
+    useSSL: false
+    includeLayout: true
+    layout: '@layout:main'
+    published: true
+    sorting: 128
+  home:
+    pid: '@page:root'
+    type: regular
+    title: Home
+    alias: index
+    published: true
+    sorting: 128
+  news:
+    pid: '@page:root'
+    type: regular
+    title: News
+    alias: news
+    published: true
+    sorting: 256
+  news-reader:
+    pid: '@page:root'
+    type: regular
+    title: News reader
+    alias: news-reader
+    hide: true
+    published: true
+    sorting: 384
+  events:
+    pid: '@page:root'
+    type: regular
+    title: Events
+    alias: events
+    published: true
+    sorting: 512
+
+tl_article:
+  # `author: 1` is the admin user that bin/reset creates before sandbox:load (mandatory in the backend).
+  home:
+    pid: '@page:home'
+    title: Home
+    alias: home
+    inColumn: main
+    author: 1
+    published: true
+    sorting: 128
+  news:
+    pid: '@page:news'
+    title: News
+    alias: news
+    inColumn: main
+    author: 1
+    published: true
+    sorting: 128
+  news-reader:
+    pid: '@page:news-reader'
+    title: News reader
+    alias: news-reader
+    inColumn: main
+    author: 1
+    published: true
+    sorting: 128
+  events:
+    pid: '@page:events'
+    title: Events
+    alias: events
+    inColumn: main
+    author: 1
+    published: true
+    sorting: 128
+
+tl_content:
+  home-text:
+    pid: '@article:home'
+    type: text
+    text: '<p>The Flare sandbox: a news list with filters, a news reader and an events list.</p>'
+    sorting: 128

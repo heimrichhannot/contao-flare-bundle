@@ -1,0 +1,269 @@
+/* Dark only. */
+:root {
+    /* Dark, but frames of light pages are not forced onto a dark canvas while they load. */
+    color-scheme: dark light;
+    --bg: #0b0d12;
+    --surface: #12151d;
+    --raised: #1a1e29;
+    --line: rgba(255, 255, 255, .08);
+    --line-strong: rgba(255, 255, 255, .16);
+    --text: #e8eaf0;
+    --muted: #8b91a3;
+    --accent: #ff8a5c;
+    --flare: linear-gradient(90deg, #ff5f6d, #ffc371);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, sans-serif; color: var(--text); background: var(--bg); }
+body { display: flex; flex-direction: column; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Header bar */
+header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    /* Whole pixels: with display scaling, fractional heights rounded differently in the two views (1 px jump). */
+    height: 52px;
+    flex: none;
+    padding: 0 1.25rem;
+    background:
+        radial-gradient(120% 220% at 0% 0%, rgba(255, 95, 109, .16), transparent 45%),
+        radial-gradient(80% 200% at 100% 0%, rgba(255, 195, 113, .08), transparent 50%),
+        linear-gradient(180deg, #161a24, #10131a);
+    box-shadow: 0 1px 0 var(--line), 0 8px 24px rgba(0, 0, 0, .35);
+    z-index: 1;
+}
+header::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 1px;
+    background: var(--flare);
+    opacity: .55;
+}
+.brand { display: flex; align-items: center; gap: .55rem; cursor: default; user-select: none; }
+.logo { width: 24px; height: 24px; filter: drop-shadow(0 0 8px rgba(255, 120, 90, .55)); }
+h1 { margin: 0; font-size: 1.05rem; font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
+h1 span {
+    font-weight: 500;
+    background: var(--flare);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/*
+ * View switch: the active option's background is a blob that slides over, its leading edge first. Its edges are the
+ * registered properties --blob-l and --blob-r (insets from the switch's padding box), so the glow behind (.blob) and
+ * the gradient with the dark labels in front (.ink, clipped to the blob) move as one.
+ */
+@property --blob-l { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --blob-r { syntax: '<length>'; inherits: true; initial-value: 0px; }
+.segmented {
+    --spring: cubic-bezier(.34, 1.4, .64, 1);
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, .35);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .4);
+    transition: --blob-l .45s var(--spring), --blob-r .45s var(--spring);
+}
+.segmented.to-right { transition-delay: .08s, 0s; }
+.segmented.to-left { transition-delay: 0s, .08s; }
+.segmented.still { transition: none; }
+/* Until the script has placed the blob (it waits for config.json). */
+.segmented:not(.placed) :is(.blob, .ink) { visibility: hidden; }
+.segmented button, .ink > span {
+    display: flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 .95rem;
+    border: 0;
+    border-radius: 999px;
+    font-weight: 600;
+}
+.segmented button {
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color .15s, background .15s;
+}
+.segmented button:hover:not([aria-pressed="true"]) { color: #fff; background: rgba(255, 255, 255, .1); }
+.segmented button:active:not([aria-pressed="true"]) { color: var(--accent); background: rgba(255, 138, 92, .14); }
+.segmented button[aria-pressed="true"] { cursor: default; }
+.blob {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: var(--blob-l);
+    right: var(--blob-r);
+    z-index: -1;
+    border-radius: 999px;
+    box-shadow: 0 2px 12px rgba(255, 120, 90, .4);
+}
+.ink {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    color: #1a0f0a;
+    pointer-events: none;
+    background: var(--flare) no-repeat;
+    background-size: calc(100% - var(--blob-l) - var(--blob-r)) 100%;
+    background-position: var(--blob-l) 0;
+    clip-path: inset(3px var(--blob-r) 3px var(--blob-l) round 999px);
+    transition: filter .15s;
+}
+.segmented:has(button[aria-pressed="true"]:hover) .ink { filter: brightness(1.08) saturate(1.1); }
+@media (prefers-reduced-motion: reduce) {
+    .segmented { transition: none; }
+}
+
+.tools { display: flex; align-items: center; gap: .6rem; }
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Back, forward, reload, home: a pill like the view switch, with round icon buttons. */
+.pill {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, .35);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .4);
+}
+.icon {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    transition: color .15s, background .15s, transform .1s;
+}
+.icon svg {
+    display: block;
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.icon:hover:not(:disabled) { color: #fff; background: rgba(255, 255, 255, .1); }
+.icon:active:not(:disabled) { color: var(--accent); background: rgba(255, 138, 92, .14); }
+.icon:disabled { color: var(--muted); opacity: .4; cursor: default; }
+.icon.spin svg { animation: spin .5s ease-out; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+    .icon.spin svg { animation: none; }
+}
+
+/* Path and width: no labels (screen readers keep them); pills like the button groups. */
+#address-form { flex: 1; gap: .6rem; }
+.width { display: flex; align-items: center; margin-left: auto; }
+#address, #width {
+    height: 36px;
+    padding: 0 1.1rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background-color: rgba(0, 0, 0, .35);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .4);
+    font-size: 14px;
+    transition: border-color .15s, box-shadow .15s;
+}
+#address { flex: 1; min-width: 10rem; font-family: ui-monospace, monospace; }
+#address::placeholder { color: var(--muted); opacity: .6; }
+/* The native arrow does not fit a pill: a chevron drawn like the button icons. */
+#width {
+    min-width: 9rem;
+    padding-right: 2.4rem;
+    appearance: none;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' \
+fill='none' stroke='%238b91a3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E\
+%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right .9rem center;
+    background-size: 16px;
+}
+#address:hover, #width:hover { border-color: var(--line-strong); }
+#address:focus, #width:focus {
+    border-color: rgba(255, 138, 92, .6);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .4), 0 0 0 3px rgba(255, 138, 92, .15);
+}
+#address:focus-visible, #width:focus-visible { outline: none; }
+#width option { background: var(--surface); }
+
+/* Views */
+main { flex: 1; min-height: 0; }
+main > section { height: 100%; }
+/* No white background of its own: the dashboard shows through until the backend has painted. */
+#backend iframe { display: block; width: 100%; height: 100%; border: 0; }
+#previews { display: flex; gap: 1rem; padding: 1rem; overflow-x: auto; align-items: stretch; }
+.preview { display: flex; flex-direction: column; flex: none; min-height: 0; }
+.preview.third { flex: 1 1 0; min-width: 390px; }
+.preview-head { display: flex; align-items: center; gap: .5rem; padding: .3rem .1rem .5rem; }
+.preview-head strong { flex: 1; font-weight: 600; }
+.preview-frame {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    /* The page's own canvas colour: an embedded page whose color scheme matches the dashboard's paints no canvas. */
+    background: Canvas;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+}
+.preview-frame iframe { display: block; width: 100%; height: 100%; border: 0; transition: opacity .15s; }
+.preview-frame.pending iframe { opacity: .35; }
+/* Badge and HTTP code: pills inside the preview's pill, as tall as its reload button. */
+.badge, .code {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 .75rem;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+.badge { background: #4a4f5e; }
+.badge.ok { background: #1f8a4c; }
+.badge.warnings { background: #b87503; }
+.badge.stale { background: #6a4fc4; }
+.badge.error { background: #c62828; }
+.badge.none { background: #2a2f3c; color: var(--muted); box-shadow: none; }
+.code { padding: 0 .6rem; font-family: ui-monospace, monospace; background: #c62828; }
+
+.load-error {
+    margin: 2rem;
+    padding: 1rem;
+    border: 1px solid #c62828;
+    border-radius: 10px;
+    color: #ffb4b4;
+    background: rgba(198, 40, 40, .12);
+}

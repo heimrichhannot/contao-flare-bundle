@@ -1,0 +1,5 @@
+# No _scope: Contao's request token check and session handling stay out of the internal apply endpoint.
+flare_sandbox_apply:
+    path: /_sandbox/apply
+    controller: HeimrichHannot\FlareSandbox\Controller\ApplyController
+    methods: [POST]

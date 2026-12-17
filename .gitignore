@@ -1,0 +1,19 @@
+# Agent scratch (superpowers: brainstorm sessions, subagent-driven-development workspaces), editors, OS
+/.superpowers/
+.claude/settings.local.json
+.idea/
+.DS_Store
+Thumbs.db
+/fixtures/custom/
+/build/
+/bundle/vendor/
+/node_modules/
+/dashboard/config.json
+# Instances: only the hand-written files are tracked; everything Contao and Composer generate is ignored.
+/instances/*/*
+/instances/*/.*
+!/instances/*/composer.json
+!/instances/*/config/
+!/instances/*/.env.local.dist
+/bundle/composer.lock
+/bundle/.phpunit.result.cache

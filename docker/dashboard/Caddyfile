@@ -1,0 +1,7 @@
+:80 {
+	root * /srv
+	# The dashboard is edited while it runs: the browser revalidates every file (ETag, 304) instead of caching it
+	# heuristically, which kept old ES modules after a change.
+	header Cache-Control no-cache
+	file_server
+}

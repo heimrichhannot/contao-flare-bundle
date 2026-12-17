@@ -1,0 +1,84 @@
+# The Flare lists, their filters and the content elements that show them.
+tl_flare_list:
+  news:
+    title: News
+    type: flare_news
+    dc: tl_news
+    fieldAutoItem: alias
+    jumpToReader: '@page:news-reader'
+    jumpToListView: '@page:news'
+    published: true
+  events:
+    title: Events
+    type: flare_events
+    dc: tl_calendar_events
+    fieldAutoItem: alias
+    published: true
+
+tl_flare_filter:
+  news-published:
+    pid: '@list:news'
+    title: Published
+    type: flare_published
+    # Mandatory once elm_usePublished / elm_useStart / elm_useStop are on (their default).
+    elm_fieldPublished: published
+    elm_fieldStart: start
+    elm_fieldStop: stop
+    published: true
+    sorting: 128
+  news-archive:
+    pid: '@list:news'
+    title: Archive
+    type: flare_archive
+    control: flare_choice
+    alias: archive
+    elm_whitelistParents: ['@news_archive:default']
+    ctl_label: Archive
+    ctl_hasEmptyOption: true
+    published: true
+    sorting: 256
+  news-search:
+    pid: '@list:news'
+    title: Search
+    type: flare_search_keywords
+    control: flare_keywords
+    alias: q
+    elm_columnsGeneric: [headline, teaser]
+    ctl_label: Search
+    published: true
+    sorting: 384
+  events-upcoming:
+    pid: '@list:events'
+    title: Upcoming
+    type: flare_time_window
+    elm_configureStart: today
+    elm_startAt: today
+    elm_periodStartField: startTime
+    elm_periodStopField: endTime
+    elm_overlap: true
+    elm_useRecurrence: true
+    elm_recurringField: recurring
+    elm_recurrencesField: recurrences
+    elm_repeatEndField: repeatEnd
+    published: true
+    sorting: 128
+
+tl_content:
+  news-list:
+    pid: '@article:news'
+    type: flare_listview
+    flare_listId: '@list:news'
+    flare_itemsPerPage: 10
+    sorting: 128
+  news-reader:
+    pid: '@article:news-reader'
+    type: flare_reader
+    flare_listId: '@list:news'
+    flare_jumpToListView: '@page:news'
+    sorting: 128
+  events-list:
+    pid: '@article:events'
+    type: flare_listview
+    flare_listId: '@list:events'
+    flare_itemsPerPage: 10
+    sorting: 128

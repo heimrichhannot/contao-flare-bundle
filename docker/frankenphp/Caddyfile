@@ -1,0 +1,14 @@
+{
+	frankenphp
+	auto_https off
+	admin off
+}
+
+:80 {
+	root * /app/public
+	encode zstd gzip
+	# The sandbox bundle's assets (theme.css, frame scripts) change while the stack runs: the browser revalidates them
+	# (ETag, 304) instead of caching them heuristically.
+	header /bundles/flaresandbox/* Cache-Control no-cache
+	php_server
+}

@@ -42,7 +42,7 @@ Contao managed edition 4.13/5.3/5.7, Symfony 5.4–7, Doctrine DBAL 3/4, Symfony
 - Make: `integration/sandbox.mk` offers `make sandbox {setup,remove,up,down,migrate,reset,export}` (run for now as
   `make -f dev/sandbox/integration/sandbox.mk sandbox <cmd>` from the bundle's root); `dev/sandbox/Makefile` has the
   same subcommands as targets plus `test`. Unknown subcommand or missing worktree → usage.
-- Dashboard preview widths: 390 (default), 360, 414, 768 px.
+- Dashboard preview widths: a third each with a 390 px minimum (default), or fixed 390, 360, 414, 768 px.
 - **No change to the bundle's branches**: do not modify `v0.2`, create no branch from it, open no PR. The
   bundle-side additions (make target, `.gitignore` line, `AGENTS.md` note) live in `integration/` on `sandbox/main`
   until the user moves them. The spec and this plan live on `sandbox/main` under `superpowers/`.

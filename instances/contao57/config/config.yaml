@@ -1,0 +1,7 @@
+framework:
+    secret: '%env(APP_SECRET)%'
+
+# Templates are files, not synced rows: the Template Studio (5.5+) is a backend part without translation layer.
+contao:
+    template_studio:
+        enabled: false

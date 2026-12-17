@@ -1,0 +1,83 @@
+parameters:
+    flare_sandbox.synced_tables:
+        - tl_page
+        - tl_article
+        - tl_content
+        - tl_news_archive
+        - tl_news
+        - tl_calendar
+        - tl_calendar_events
+        - tl_flare_list
+        - tl_flare_filter
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    HeimrichHannot\FlareSandbox\Translation\Translator: ~
+    HeimrichHannot\FlareSandbox\Store\SchemaReader: ~
+    HeimrichHannot\FlareSandbox\Store\Writer: ~
+
+    HeimrichHannot\FlareSandbox\Command\LoadCommand:
+        arguments:
+            $syncedTables: '%flare_sandbox.synced_tables%'
+
+    HeimrichHannot\FlareSandbox\Store\Reader: ~
+    HeimrichHannot\FlareSandbox\Export\ContaoDcaReferences: ~
+    HeimrichHannot\FlareSandbox\Export\DcaReferences: '@HeimrichHannot\FlareSandbox\Export\ContaoDcaReferences'
+
+    HeimrichHannot\FlareSandbox\Command\ExportCommand:
+        arguments:
+            $syncedTables: '%flare_sandbox.synced_tables%'
+
+    HeimrichHannot\FlareSandbox\Sync\State: ~
+    HeimrichHannot\FlareSandbox\Sync\TableChecksums: '@HeimrichHannot\FlareSandbox\Sync\MariaDbTableChecksums'
+    HeimrichHannot\FlareSandbox\Sync\MariaDbTableChecksums: ~
+
+    HeimrichHannot\FlareSandbox\Sync\ChangeDetector:
+        arguments:
+            $syncedTables: '%flare_sandbox.synced_tables%'
+
+    HeimrichHannot\FlareSandbox\Sync\Pusher:
+        arguments:
+            $client: '@?http_client'
+
+    HeimrichHannot\FlareSandbox\Sync\Syncer:
+        arguments:
+            $syncedTables: '%flare_sandbox.synced_tables%'
+
+    HeimrichHannot\FlareSandbox\Sync\Applier:
+        arguments:
+            $syncedTables: '%flare_sandbox.synced_tables%'
+
+    HeimrichHannot\FlareSandbox\Sync\SyncListener:
+        tags:
+            - { name: kernel.event_listener, event: kernel.terminate }
+
+    HeimrichHannot\FlareSandbox\Controller\ApplyController:
+        public: true
+        arguments:
+            $cacheInvalidator: '@?fos_http_cache.cache_manager'
+        tags: [controller.service_arguments]
+
+    HeimrichHannot\FlareSandbox\Command\SyncCommand: ~
+
+    HeimrichHannot\FlareSandbox\Command\ContentHashCommand:
+        arguments:
+            $syncedTables: '%flare_sandbox.synced_tables%'
+
+    HeimrichHannot\FlareSandbox\Backend\BlockingListener:
+        arguments:
+            $syncedTables: '%flare_sandbox.synced_tables%'
+
+    HeimrichHannot\FlareSandbox\Backend\AutoLoginListener:
+        arguments:
+            $userProvider: '@contao.security.backend_user_provider'
+        tags:
+            # After the router (32, sets the scope), before the firewall (8).
+            - { name: kernel.event_listener, event: kernel.request, priority: 16 }
+
+    HeimrichHannot\FlareSandbox\Frame\FrameScriptListener:
+        tags:
+            - { name: kernel.event_listener, event: kernel.response }

@@ -15,7 +15,7 @@ down: ## Stop the stack (databases and volumes are kept)
 	$(COMPOSE) down
 
 test: ## Run the bundle's PHPUnit tests (PHP 8.2, in the tools container) and the dashboard's node tests
-	$(COMPOSE) run --rm --build tools composer install --no-interaction --no-progress --prefer-dist
+	$(COMPOSE) run --rm --build tools composer update --no-interaction --no-progress --prefer-dist
 	$(COMPOSE) run --rm tools vendor/bin/phpunit
 	docker run --rm -v '$(CURDIR)/dashboard:/d' -w /d node:22-alpine node --test
 

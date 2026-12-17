@@ -1,6 +1,7 @@
 /* Dark only. */
 :root {
-    color-scheme: dark;
+    /* Dark, but frames of light pages are not forced onto a dark canvas while they load. */
+    color-scheme: dark light;
     --bg: #0b0d12;
     --surface: #12151d;
     --raised: #1a1e29;
@@ -25,7 +26,10 @@ header {
     display: flex;
     align-items: center;
     gap: 1.25rem;
-    padding: .6rem 1.25rem;
+    /* Whole pixels: with display scaling, fractional heights rounded differently in the two views (1 px jump). */
+    height: 52px;
+    flex: none;
+    padding: 0 1.25rem;
     background:
         radial-gradient(120% 220% at 0% 0%, rgba(255, 95, 109, .16), transparent 45%),
         radial-gradient(80% 200% at 100% 0%, rgba(255, 195, 113, .08), transparent 50%),
@@ -78,7 +82,10 @@ h1 span {
 /* Until the script has placed the blob (it waits for config.json). */
 .segmented:not(.placed) :is(.blob, .ink) { visibility: hidden; }
 .segmented button, .ink > span {
-    padding: .3rem .95rem;
+    display: flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 .95rem;
     border: 0;
     border-radius: 999px;
     font-weight: 600;
@@ -116,7 +123,6 @@ h1 span {
     clip-path: inset(3px var(--blob-r) 3px var(--blob-l) round 999px);
     transition: filter .15s;
 }
-.ink > span { display: flex; align-items: center; }
 .segmented:has(button[aria-pressed="true"]:hover) .ink { filter: brightness(1.08) saturate(1.1); }
 @media (prefers-reduced-motion: reduce) {
     .segmented { transition: none; }
@@ -214,7 +220,8 @@ fill='none' stroke='%238b91a3' stroke-width='2' stroke-linecap='round' stroke-li
 /* Views */
 main { flex: 1; min-height: 0; }
 main > section { height: 100%; }
-#backend iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+/* No white background of its own: the dashboard shows through until the backend has painted. */
+#backend iframe { display: block; width: 100%; height: 100%; border: 0; }
 #previews { display: flex; gap: 1rem; padding: 1rem; overflow-x: auto; align-items: stretch; }
 .preview { display: flex; flex-direction: column; flex: none; min-height: 0; }
 .preview.third { flex: 1 1 0; min-width: 390px; }

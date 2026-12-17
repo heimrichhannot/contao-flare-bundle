@@ -59,8 +59,10 @@ All on `SANDBOX_PORT` (default `8090`, in `.env`), published on `127.0.0.1` only
 | `http://contao53.flare-sandbox.localhost:8090` | Contao 5.3 (PHP 8.3) |
 | `http://contao57.flare-sandbox.localhost:8090` | Contao 5.7 (PHP 8.4), the lead |
 
-Backend at `/contao` on any instance: `admin` / `flare-sandbox`. The instances run with `APP_ENV=dev` (no page cache,
-the debug toolbar shows in the previews). Browsers resolve `*.localhost` to loopback; no hosts entries needed.
+Backend at `/contao` on any instance: `admin` / `flare-sandbox`. Every backend is logged in as `admin` by itself
+(`bundle/src/Backend/AutoLoginListener.php`; logging out logs straight back in); `SANDBOX_AUTO_LOGIN` in `.env` names
+the user, empty turns it off. The instances run with `APP_ENV=dev` (no page cache, the debug toolbar shows in the
+previews). Browsers resolve `*.localhost` to loopback; no hosts entries needed.
 
 ## The dashboard
 

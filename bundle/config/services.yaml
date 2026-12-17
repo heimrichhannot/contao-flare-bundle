@@ -71,6 +71,13 @@ services:
         arguments:
             $syncedTables: '%flare_sandbox.synced_tables%'
 
+    HeimrichHannot\FlareSandbox\Backend\AutoLoginListener:
+        arguments:
+            $userProvider: '@contao.security.backend_user_provider'
+        tags:
+            # After the router (32, sets the scope), before the firewall (8).
+            - { name: kernel.event_listener, event: kernel.request, priority: 16 }
+
     HeimrichHannot\FlareSandbox\Frame\FrameScriptListener:
         tags:
             - { name: kernel.event_listener, event: kernel.response }

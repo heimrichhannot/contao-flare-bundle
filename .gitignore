@@ -1,3 +1,9 @@
+# Agent scratch (superpowers: brainstorm sessions, subagent-driven-development workspaces), editors, OS
+/.superpowers/
+.claude/settings.local.json
+.idea/
+.DS_Store
+Thumbs.db
 /fixtures/custom/
 /build/
 /bundle/vendor/

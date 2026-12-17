@@ -202,15 +202,6 @@ main > section { height: 100%; }
 .preview.third { flex: 1 1 0; min-width: 390px; }
 .preview-head { display: flex; align-items: center; gap: .5rem; padding: .3rem .1rem .5rem; }
 .preview-head strong { flex: 1; font-weight: 600; }
-.preview-head button {
-    padding: .15rem .6rem;
-    border: 1px solid var(--line);
-    border-radius: 7px;
-    background: var(--raised);
-    color: var(--muted);
-    cursor: pointer;
-}
-.preview-head button:hover { color: var(--text); border-color: var(--line-strong); }
 .preview-frame {
     flex: 1;
     min-height: 0;

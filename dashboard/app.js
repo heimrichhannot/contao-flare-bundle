@@ -64,6 +64,23 @@ function element(tag, className, text) {
     return node;
 }
 
+/** A reload button from the template, its icon turning once per click. */
+function reloadButton(title, onClick) {
+    const button = els.navButtons.content.querySelector('[data-action="reload"]').cloneNode(true);
+    button.title = title;
+    button.setAttribute('aria-label', title);
+    button.addEventListener('click', () => {
+        onClick();
+        // Restarts the turn on every click.
+        button.classList.remove('spin');
+        void button.offsetWidth;
+        button.classList.add('spin');
+    });
+    button.addEventListener('animationend', () => button.classList.remove('spin'));
+
+    return button;
+}
+
 /**
  * Fills a button group from the template (back, forward, reload, home) and keeps its history: `onPage()` takes the
  * frame's reports, `go` is called with the path a back or forward step leads to.
@@ -91,15 +108,7 @@ function navGroup(container, { go, reload, home, titles = {} }) {
     button('back').addEventListener('click', () => step(history.back()));
     button('forward').addEventListener('click', () => step(history.forward()));
     button('home').addEventListener('click', home);
-    const reloadButton = button('reload');
-    reloadButton.addEventListener('click', () => {
-        reload(history.current());
-        // Restarts the icon's turn on every click.
-        reloadButton.classList.remove('spin');
-        void reloadButton.offsetWidth;
-        reloadButton.classList.add('spin');
-    });
-    reloadButton.addEventListener('animationend', () => reloadButton.classList.remove('spin'));
+    button('reload').replaceWith(reloadButton(button('reload').title, () => reload(history.current())));
 
     return {
         onPage(path) {
@@ -149,9 +158,8 @@ for (const { id, label } of config.instances) {
     const badge = element('span', 'badge none', BADGES.none);
     const code = element('span', 'code');
     code.hidden = true;
-    const reload = element('button', '', 'reload');
-    reload.type = 'button';
-    reload.addEventListener('click', () => reloadFrame(id, { manual: true }));
+    const reload = element('div', 'pill');
+    reload.append(reloadButton(`Reload ${label}`, () => reloadFrame(id, { manual: true })));
     head.append(element('strong', '', `${label}${id === config.lead ? ' (lead)' : ''}`), badge, code, reload);
 
     const wrapper = element('div', 'preview-frame');

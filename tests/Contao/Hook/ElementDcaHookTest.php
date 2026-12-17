@@ -9,13 +9,16 @@ use Contao\Message;
 use Contao\TestCase\ContaoTestCase;
 use HeimrichHannot\FlareBundle\Contao\DataContainer\BackendElementContextFactory;
 use HeimrichHannot\FlareBundle\Contao\Inspection\Reporter\FilterIssueReporter;
+use HeimrichHannot\FlareBundle\Contao\DcaContext;
 use HeimrichHannot\FlareBundle\Contao\Hook\ElementDcaHook;
+use HeimrichHannot\FlareBundle\Event\ListDriverBuildDcaEvent;
 use HeimrichHannot\FlareBundle\Model\FilterModel;
 use HeimrichHannot\FlareBundle\Model\ListModel;
-use HeimrichHannot\FlareBundle\Query\Factory\ListExecutionContextFactory;
+use HeimrichHannot\FlareBundle\Query\Catalog\TableCatalog;
 use HeimrichHannot\FlareBundle\Registry\FilterControlRegistry;
 use HeimrichHannot\FlareBundle\Registry\ValueProviderRegistry;
 use HeimrichHannot\FlareBundle\Tests\Contao\Inspection\BuildsFilterInspectorTrait;
+use HeimrichHannot\FlareBundle\Tests\Fixture\ListModelFixture;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -109,6 +112,59 @@ final class ElementDcaHookTest extends ContaoTestCase
         self::assertSame([], $this->recorded);
     }
 
+    public function testTheContextOffersTheTableCatalogOfTheBuiltList(): void
+    {
+        // Without an id the list has no stored filters to collect, which would need Contao's container.
+        $context = $this->dcaContextOfList(new ListModelFixture(['type' => 'test_list', 'dc' => 'tl_test']));
+
+        $catalog = $context->getTableCatalog();
+
+        self::assertInstanceOf(TableCatalog::class, $catalog);
+        self::assertSame(['main' => 'tl_test'], $context->getTables());
+        self::assertSame('tl_test', $context->getTargetTable());
+    }
+
+    public function testAListThatCannotBeBuiltHasNoCatalogAndTargetsItsDataContainer(): void
+    {
+        $list = new ListModelFixture(['id' => 5, 'type' => 'missing', 'dc' => 'tl_missing']);
+        $context = $this->dcaContextOfList($list);
+
+        self::assertNull($context->getTableCatalog());
+        self::assertSame([], $context->getTables());
+        self::assertSame('tl_missing', $context->getTargetTable());
+    }
+
+    /**
+     * The DcaContext the hook hands to the DCA event of the list's edit form.
+     */
+    private function dcaContextOfList(ListModelFixture $list): DcaContext
+    {
+        $dispatcher = new EventDispatcher();
+        $context = null;
+        $dispatcher->addListener(
+            ListDriverBuildDcaEvent::class,
+            static function (ListDriverBuildDcaEvent $event) use (&$context): void {
+                $context = $event->context;
+            },
+        );
+
+        $adapter = $this->mockAdapter(['findByPk']);
+        $adapter->method('findByPk')->with(5)->willReturn($list);
+
+        $listener = $this->listener(
+            Request::create('/contao?do=flare&table=tl_flare_list&act=edit&id=5'),
+            $this->mockFilterModelAdapter([]),
+            $adapter,
+            $dispatcher,
+        );
+
+        $listener('tl_flare_list');
+
+        self::assertInstanceOf(DcaContext::class, $context);
+
+        return $context;
+    }
+
     /**
      * A ListModel adapter expecting the list to be loaded once, by its id 5 (the filter's pid, not the filter's id).
      */
@@ -120,9 +176,13 @@ final class ElementDcaHookTest extends ContaoTestCase
         return $adapter;
     }
 
-    private function listener(Request $request, Adapter $filters, Adapter $lists): ElementDcaHook
-    {
-        $dispatcher = new EventDispatcher();
+    private function listener(
+        Request          $request,
+        Adapter          $filters,
+        Adapter          $lists,
+        ?EventDispatcher $dispatcher = null,
+    ): ElementDcaHook {
+        $dispatcher ??= new EventDispatcher();
 
         $framework = $this->mockContaoFramework([
             FilterModel::class => $filters,
@@ -145,7 +205,6 @@ final class ElementDcaHookTest extends ContaoTestCase
                 translator: self::echoTranslator(),
             ),
             framework: $framework,
-            listExecutionContextFactory: new ListExecutionContextFactory($dispatcher),
             listFactory: $this->createContaoListCompoundBuilderFactory($dispatcher),
             listDriverRegistry: $this->createListDriverRegistry(),
             requestStack: $requestStack,

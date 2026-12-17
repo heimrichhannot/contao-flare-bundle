@@ -27,6 +27,7 @@ use HeimrichHannot\FlareBundle\List\Resolver\ListDriverResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListOptionsResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListTransformerResolver;
 use HeimrichHannot\FlareBundle\Model\ListModel;
+use HeimrichHannot\FlareBundle\Query\Catalog\Factory\TableCatalogFactory;
 use HeimrichHannot\FlareBundle\Registry\ListDriverRegistry;
 use HeimrichHannot\FlareBundle\List\FilterFailure;
 use PHPUnit\Framework\TestCase;
@@ -233,11 +234,14 @@ final class ListCompoundBuilderTest extends TestCase
         ListDriverResolver $listDriverResolver,
         ?EventDispatcher   $dispatcher = null,
     ): ListCompoundFactory {
+        $dispatcher ??= new EventDispatcher();
+
         return new ListCompoundFactory(
             $registry,
             new ListOptionsResolver(new SchemaResolver()),
-            new ListTransformerResolver(new SourceTransformer(), $dispatcher ?? new EventDispatcher()),
+            new ListTransformerResolver(new SourceTransformer(), $dispatcher),
             $listDriverResolver,
+            new TableCatalogFactory($dispatcher),
         );
     }
 

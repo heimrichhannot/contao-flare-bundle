@@ -31,7 +31,6 @@ final class DcaSelectPredicateTest extends TestCase
     {
         $connection = $this->createMock(Connection::class);
         $connection->method('createExpressionBuilder')->willReturn(new ExpressionBuilder($connection));
-        $connection->method('quoteIdentifier')->willReturnCallback(static fn (string $id): string => "`{$id}`");
 
         return new FilterConditionsBuilder($connection, 'main');
     }

@@ -20,8 +20,7 @@ use HeimrichHannot\FlareBundle\Contao\Factory\ListCompoundBuilderFactory;
 use HeimrichHannot\FlareBundle\List\ListCompound;
 use HeimrichHannot\FlareBundle\Model\FilterModel;
 use HeimrichHannot\FlareBundle\Model\ListModel;
-use HeimrichHannot\FlareBundle\Query\Factory\ListExecutionContextFactory;
-use HeimrichHannot\FlareBundle\Query\ListExecutionContext;
+use HeimrichHannot\FlareBundle\Query\Catalog\TableCatalog;
 use HeimrichHannot\FlareBundle\Registry\FilterControlRegistry;
 use HeimrichHannot\FlareBundle\Registry\FilterElementRegistry;
 use HeimrichHannot\FlareBundle\Registry\ListDriverRegistry;
@@ -47,7 +46,6 @@ final readonly class ElementDcaHook
         private FilterElementRegistry        $filterElementRegistry,
         private FilterIssueReporter          $filterIssueReporter,
         private ContaoFramework              $framework,
-        private ListExecutionContextFactory  $listExecutionContextFactory,
         private ListCompoundBuilderFactory   $listFactory,
         private ListDriverRegistry           $listDriverRegistry,
         private RequestStack                 $requestStack,
@@ -134,7 +132,7 @@ final readonly class ElementDcaHook
             type: $type,
             listModel: $listModel,
             filterModel: $filterModel,
-            executionContextFactory: fn (): ?ListExecutionContext => $this->createExecutionContext($getList),
+            tableCatalogFactory: fn (): ?TableCatalog => $this->createTableCatalog($getList),
             element: $service instanceof FilterElementInterface ? $service : null,
             elementContextFactory: fn (): ?ElementContext => $filterModel
                 ? $this->elementContextFactory->create($getList, $filterModel)
@@ -201,11 +199,11 @@ final readonly class ElementDcaHook
     /**
      * @mago-expect lint:no-empty-catch-clause Backend configuration must not fail on broken list configs.
      */
-    private function createExecutionContext(\Closure $getList): ?ListExecutionContext
+    private function createTableCatalog(\Closure $getList): ?TableCatalog
     {
         try
         {
-            return $this->listExecutionContextFactory->create($getList());
+            return $getList()->catalog;
         }
         catch (\Exception) {}
 

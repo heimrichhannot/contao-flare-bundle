@@ -14,7 +14,7 @@ use HeimrichHannot\FlareBundle\List\FilterFailure;
 use HeimrichHannot\FlareBundle\Query\Factory\ListExecutionContextFactory;
 use HeimrichHannot\FlareBundle\Query\Factory\QueryBuilderFactory;
 use HeimrichHannot\FlareBundle\Query\FilterConditions;
-use HeimrichHannot\FlareBundle\Query\FilterConditionsBuilder;
+use HeimrichHannot\FlareBundle\Query\FilterInvocation;
 use HeimrichHannot\FlareBundle\Query\ListQueryConfig;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
@@ -53,8 +53,8 @@ readonly class ListQueryDirector
             $registry = $executionContext->tableAliasRegistry;
             $struct = $executionContext->queryStruct;
 
-            $filterQueryBuilders = $this->invokeFilters($config);
-            $filterQueries = $this->buildFilterConditions($filterQueryBuilders);
+            $invocations = $this->invokeFilters($config);
+            $filterQueries = $this->flatten($invocations);
 
             $event = new ModifyListQueryStructEvent(
                 filterQueries: $filterQueries,
@@ -79,7 +79,7 @@ readonly class ListQueryDirector
     }
 
     /**
-     * Invokes every filter of the list with its value and collects the condition builders.
+     * Invokes every filter of the list with its value and collects the invocations.
      *
      * The value is taken by the filter's role: with a control, only the form's value map applies;
      * without one, the filter's fixed value applies for every intent.
@@ -89,7 +89,7 @@ readonly class ListQueryDirector
      * whole list, only the user's or initial value is dropped with a warning (fail open). A filter
      * that fails without a value, or a filter without a control, fails the list (fail closed).
      *
-     * @return FilterConditionsBuilder[]
+     * @return list<FilterInvocation> one per filter, in the list's order
      *
      * @throws AbortFilteringException
      * @throws FilterException
@@ -97,7 +97,7 @@ readonly class ListQueryDirector
      */
     public function invokeFilters(ListQueryConfig $options): array
     {
-        $filterQueryBuilders = [];
+        $invocations = [];
         $list = $options->list;
         $values = $options->filterValues;
 
@@ -108,7 +108,7 @@ readonly class ListQueryDirector
 
             try
             {
-                $builders = $this->filterInvoker->invoke($context, $value);
+                $invocation = $this->filterInvoker->invoke($context, $value);
             }
             catch (FilterException $e)
             {
@@ -117,7 +117,7 @@ readonly class ListQueryDirector
                 }
 
                 // Throws if the element's config is broken regardless of the value: fail closed.
-                $builders = $this->filterInvoker->invoke($context, null);
+                $invocation = $this->filterInvoker->invoke($context, null);
 
                 $this->logger->warning(\sprintf(
                     '[FLARE] Filter "%s" (%s) failed with its value, which is dropped: %s',
@@ -127,23 +127,28 @@ readonly class ListQueryDirector
                 ), ['method' => __METHOD__, 'exception' => $e]);
             }
 
-            \array_push($filterQueryBuilders, ...$builders);
+            $invocations[] = $invocation;
         }
 
-        return $filterQueryBuilders;
+        return $invocations;
     }
 
     /**
-     * @param FilterConditionsBuilder[] $filterQueryBuilders
+     * Temporary (rewritten with the compile step): the old chain takes one flat list of conditions, each prefixed
+     * with its filter's and its proposition's position.
+     *
+     * @param list<FilterInvocation> $invocations
      * @return FilterConditions[]
      */
-    private function buildFilterConditions(array $filterQueryBuilders): array
+    private function flatten(array $invocations): array
     {
         $filterQueries = [];
 
-        foreach (\array_values($filterQueryBuilders) as $i => $filterQueryBuilder)
+        foreach ($invocations as $f => $invocation)
         {
-            $filterQueries[] = $filterQueryBuilder->build((string) ($i + 1));
+            foreach ($invocation->conditions as $p => $conditions) {
+                $filterQueries[] = $conditions->prefixed(\sprintf('%d_%d', $f + 1, $p + 1));
+            }
         }
 
         return $filterQueries;

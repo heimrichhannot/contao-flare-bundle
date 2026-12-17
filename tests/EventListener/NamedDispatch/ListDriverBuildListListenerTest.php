@@ -15,6 +15,7 @@ use HeimrichHannot\FlareBundle\List\ListCompoundBuilder;
 use HeimrichHannot\FlareBundle\List\Resolver\ListDriverResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListOptionsResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListTransformerResolver;
+use HeimrichHannot\FlareBundle\Query\Catalog\Factory\TableCatalogFactory;
 use HeimrichHannot\FlareBundle\Registry\ListDriverRegistry;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
@@ -62,6 +63,7 @@ final class ListDriverBuildListListenerTest extends TestCase
                 new ListOptionsResolver(new SchemaResolver()),
                 new ListTransformerResolver(new SourceTransformer(), $dispatcher),
                 $listDriverResolver,
+                new TableCatalogFactory($dispatcher),
             ),
             eventDispatcher: $dispatcher,
             driver: $driver,

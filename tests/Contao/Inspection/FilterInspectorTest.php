@@ -251,6 +251,14 @@ final class FilterInspectorTest extends ContaoTestCase
         self::assertSame('value rejected', $inspection->forRow(1)[0]->reason);
     }
 
+    public function testAStaleTargetIsReportedAsBroken(): void
+    {
+        $inspection = $this->inspect([self::filterModel(1, 'targeted', 'a', row: ['targetAlias' => 'gone'])]);
+
+        self::assertSame([FilterIssueKind::Broken], self::kinds($inspection, 1));
+        self::assertSame('The target alias "gone" is not a table of this list.', $inspection->forRow(1)[0]->reason);
+    }
+
     public function testAnAbortingFilterIsNotBroken(): void
     {
         self::assertEquals(new ListInspection(), $this->inspect([self::filterModel(1, 'aborts', 'a')]));

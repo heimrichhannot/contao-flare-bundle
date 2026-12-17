@@ -12,6 +12,9 @@ use HeimrichHannot\FlareBundle\Filter\Factory\FilterCompoundFactory;
 use HeimrichHannot\FlareBundle\List\ListCompoundBuilder;
 use HeimrichHannot\FlareBundle\List\Driver\AbstractListDriver;
 use HeimrichHannot\FlareBundle\Query\JoinTypeEnum;
+use HeimrichHannot\FlareBundle\Query\Catalog\TableCatalog;
+use HeimrichHannot\FlareBundle\Query\Catalog\TableCatalogBuilderInterface;
+use HeimrichHannot\FlareBundle\Query\Catalog\TableCatalogContext;
 use HeimrichHannot\FlareBundle\Query\SqlJoinStruct;
 use HeimrichHannot\FlareBundle\Query\TableAliasRegistry;
 
@@ -57,6 +60,17 @@ class EventsListDriver extends AbstractListDriver
             joinAlias: self::ALIAS_ARCHIVE,
             condition: $registry->makeJoinOn(self::ALIAS_ARCHIVE, 'id', $fromAlias, 'pid')
         ));
+    }
+
+    public function buildTableCatalog(TableCatalogBuilderInterface $builder, TableCatalogContext $context): void
+    {
+        $builder->join(self::ALIAS_ARCHIVE, 'tl_calendar')
+            ->inner()
+            ->on(\sprintf(
+                '%s = %s',
+                $builder->physical(self::ALIAS_ARCHIVE, 'id'),
+                $builder->physical(TableCatalog::ALIAS_MAIN, 'pid'),
+            ));
     }
 
     public function buildList(ListCompoundBuilder $builder): void

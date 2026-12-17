@@ -20,6 +20,7 @@ use HeimrichHannot\FlareBundle\List\Resolver\ListOptionsResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListTransformerResolver;
 use HeimrichHannot\FlareBundle\Model\FilterModel;
 use HeimrichHannot\FlareBundle\Model\ListModel;
+use HeimrichHannot\FlareBundle\Query\Catalog\Factory\TableCatalogFactory;
 use HeimrichHannot\FlareBundle\Registry\FilterControlRegistry;
 use HeimrichHannot\FlareBundle\Registry\FilterElementRegistry;
 use HeimrichHannot\FlareBundle\Registry\ListDriverRegistry;
@@ -94,6 +95,7 @@ trait BuildsFilterListTableResolverTrait
                         new ListOptionsResolver(new SchemaResolver()),
                         new ListTransformerResolver(new SourceTransformer(), $dispatcher),
                         $driverResolver,
+                        new TableCatalogFactory($dispatcher),
                     ),
                 ),
                 filterCollector: new FilterCollector($dispatcher, $filterCompoundFactory, $drivers, new NullLogger()),

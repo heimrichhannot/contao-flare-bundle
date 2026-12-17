@@ -12,6 +12,7 @@ services:
         exclude:
             - ../src/{Config,Contao,ContaoManager,Contract,DependencyInjection,Dto,Engine,Event,Integration,Model,Trait,Util}
             - ../src/{Filter,Form,List,Paginator,Query,Sort}/*.php
+            - ../src/Query/Catalog/*.php
             - ../src/Filter/Value
             - ../src/List/Entry
 
@@ -43,6 +44,12 @@ services:
     HeimrichHannot\FlareBundle\Contao\Hook\BreadcrumbHook:
         arguments:
             $debug: '%kernel.debug%'
+
+    HeimrichHannot\FlareBundle\Query\Schema\SchemaReaderInterface: '@HeimrichHannot\FlareBundle\Query\Schema\MemoizedSchemaReader'
+
+    HeimrichHannot\FlareBundle\Query\Schema\MemoizedSchemaReader:
+        arguments:
+            $inner: '@HeimrichHannot\FlareBundle\Query\Schema\ConnectionSchemaReader'
 
     HeimrichHannot\FlareBundle\List\Entry\EntryTaggerInterface: '@HeimrichHannot\FlareBundle\Contao\ListEntry\EntryCacheTagger'
 

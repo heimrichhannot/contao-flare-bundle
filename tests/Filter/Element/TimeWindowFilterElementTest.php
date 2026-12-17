@@ -584,7 +584,7 @@ final class TimeWindowFilterElementTest extends TestCase
             type: TimeWindowFilterElement::TYPE,
             listModel: new ListModelFixture(['id' => 1, 'dc' => 'tl_calendar_events']),
             filterModel: new FilterModelFixture(['id' => 7, 'pid' => 1] + $row),
-            executionContextFactory: static fn () => null,
+            tableCatalogFactory: static fn () => null,
         ));
 
         $builder->apply('tl_flare_filter', TimeWindowFilterElement::TYPE);

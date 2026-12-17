@@ -8,7 +8,6 @@ use HeimrichHannot\FlareBundle\Config\ConfigBuilder;
 use HeimrichHannot\FlareBundle\Contract\FilterElement\ChoiceSourceContract;
 use HeimrichHannot\FlareBundle\DependencyInjection\Attribute\AsFilterElement;
 use HeimrichHannot\FlareBundle\Exception\FilterException;
-use HeimrichHannot\FlareBundle\Exception\FlareException;
 use HeimrichHannot\FlareBundle\Filter\Element\AbstractFilterElement;
 use HeimrichHannot\FlareBundle\Filter\ElementContext;
 use HeimrichHannot\FlareBundle\Filter\FilterEffectBuilderInterface;
@@ -19,8 +18,7 @@ use HeimrichHannot\FlareBundle\Filter\Value\ValueInterface;
 use HeimrichHannot\FlareBundle\Form\ChoicesBuilder;
 use HeimrichHannot\FlareBundle\Integration\CodefogTags\Registry\CfgTagsJoinsRegistry;
 use HeimrichHannot\FlareBundle\Model\FilterModel;
-use HeimrichHannot\FlareBundle\Query\Factory\ListExecutionContextFactory;
-use HeimrichHannot\FlareBundle\Query\ListExecutionContext;
+use HeimrichHannot\FlareBundle\Query\Catalog\TableCatalog;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -30,9 +28,8 @@ class CodefogTagsChoiceFilterElement extends AbstractFilterElement implements Ch
     public const TYPE = 'cfg_tags_choice';
 
     public function __construct(
-        private readonly CfgTagsJoinsRegistry        $joinsRegistry,
-        private readonly ListExecutionContextFactory $listExecutionContextFactory,
-        private readonly LoggerInterface             $logger,
+        private readonly CfgTagsJoinsRegistry $joinsRegistry,
+        private readonly LoggerInterface      $logger,
     ) {}
 
     public function configureOptions(OptionsResolver $resolver): void {}
@@ -75,17 +72,8 @@ class CodefogTagsChoiceFilterElement extends AbstractFilterElement implements Ch
      */
     public function buildChoices(ChoicesBuilder $choices, ElementContext $context): void
     {
-        try
-        {
-            $executionContext = $this->listExecutionContextFactory->create($context->list);
-        }
-        catch (FlareException $e)
-        {
-            throw new FilterException($e->getMessage(), previous: $e, method: __METHOD__);
-        }
-
         $options = $this->getOptions(
-            executionContext: $executionContext,
+            catalog: $context->list->catalog,
             targetAlias: $context->filter->targetAlias,
             listInfo: \sprintf('%s (%s)', $context->list->driver::class, $context->list->source ?? 'N/A'),
             filterInfo: \sprintf('%s (%s)', self::TYPE, $context->filter->source ?? 'inlined'),
@@ -115,14 +103,14 @@ class CodefogTagsChoiceFilterElement extends AbstractFilterElement implements Ch
      * Builds the tag options of the single active Codefog tags relation.
      */
     public function getOptions(
-        ListExecutionContext $executionContext,
-        ?string              $targetAlias,
-        string               $listInfo = 'N/A',
-        string               $filterInfo = 'N/A',
+        TableCatalog $catalog,
+        ?string      $targetAlias,
+        string       $listInfo = 'N/A',
+        string       $filterInfo = 'N/A',
     ): ?array {
         $activeTagsAliases = \array_intersect_key(
             $this->joinsRegistry->all(),
-            \array_flip($executionContext->tableAliasRegistry->getAliases()),
+            \array_flip($catalog->aliases()),
         );
 
         if (\count($activeTagsAliases) !== 1) {

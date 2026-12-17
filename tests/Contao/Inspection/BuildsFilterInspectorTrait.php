@@ -32,6 +32,7 @@ use HeimrichHannot\FlareBundle\List\Resolver\ListDriverResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListOptionsResolver;
 use HeimrichHannot\FlareBundle\List\Resolver\ListTransformerResolver;
 use HeimrichHannot\FlareBundle\Model\FilterModel;
+use HeimrichHannot\FlareBundle\Query\Catalog\Factory\TableCatalogFactory;
 use HeimrichHannot\FlareBundle\Query\Executor\FilterInvoker;
 use HeimrichHannot\FlareBundle\Query\Factory\FilterQueryBuilderFactory;
 use HeimrichHannot\FlareBundle\Registry\FilterControlRegistry;
@@ -62,8 +63,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * {@see \Contao\TestCase\ContaoTestCase} subclasses.
  *
  * Element types: 'ok', 'throws' (FilterException "broken" in buildEffect()), 'aborts', 'raw' (RuntimeException
- * "raw"), 'errors' (\Error "bug"), 'sensitive' (rejects any value) and 'ineffective' (reason "stub.ineffective"
- * without control and value), the last two consuming BoolValue; controls 'flare_checkbox' (a checkbox) and
+ * "raw"), 'errors' (\Error "bug"), 'targeted' (like 'ok', but honouring the row's target alias), 'sensitive'
+ * (rejects any value) and 'ineffective' (reason "stub.ineffective" without control and value), the last two consuming
+ * BoolValue; controls 'flare_checkbox' (a checkbox) and
  * 'unbuildable' (FilterException "cannot build" in buildForm()) for BoolValue; list driver 'test_list' on tl_test.
  */
 trait BuildsFilterInspectorTrait
@@ -86,7 +88,7 @@ trait BuildsFilterInspectorTrait
             eventDispatcher: $dispatcher,
             filterCompoundFactory: $this->createFilterCompoundFactory(),
             filterInvoker: new FilterInvoker(
-                $this->createFilterEffectFactory(),
+                $this->createFilterEffectFactory($this->createFilterElementRegistry()),
                 new FilterQueryBuilderFactory($connection),
             ),
             filterFormBuilderFactory: new FilterFormBuilderFactory($dispatcher, Forms::createFormFactory()),
@@ -102,6 +104,7 @@ trait BuildsFilterInspectorTrait
     {
         return (new FilterElementRegistry())
             ->add(new OkElement(), new AsFilterElement(type: 'ok'), 'ok')
+            ->add(new OkElement(), new AsFilterElement(type: 'targeted', isTargeted: true), 'targeted')
             ->add(new ThrowingElement(), new AsFilterElement(type: 'throws'), 'throws')
             ->add(new AbortingElement(), new AsFilterElement(type: 'aborts'), 'aborts')
             ->add(new RawElement(), new AsFilterElement(type: 'raw'), 'raw')
@@ -176,6 +179,7 @@ trait BuildsFilterInspectorTrait
                 new ListOptionsResolver(new SchemaResolver()),
                 new ListTransformerResolver(new SourceTransformer(), $dispatcher),
                 $driverResolver,
+                new TableCatalogFactory($dispatcher),
             ),
         );
     }

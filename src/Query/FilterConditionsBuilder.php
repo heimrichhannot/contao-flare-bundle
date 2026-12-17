@@ -21,6 +21,14 @@ class FilterConditionsBuilder
     private array $types = [];
 
     /**
+     * The `alias.column` names {@see self::column()} handed out. {@see self::clear()} and {@see self::reset()} keep
+     * them: a token handed out before may still be written into SQL afterwards, a name too many is harmless.
+     *
+     * @var list<string>
+     */
+    private array $names = [];
+
+    /**
      * @param Connection $connection The DBAL Connection.
      * @param string $alias The unquoted alias of the table to be filtered.
      */
@@ -40,24 +48,30 @@ class FilterConditionsBuilder
     }
 
     /**
-     * Quotes a column identifier, ensuring that it is properly attached to the current table alias.
+     * Returns a placeholder for a column of the current table alias and records its name. The query's compile step
+     * replaces the placeholder by the column's SQL; use it inside SQL text and `expr()` arguments only.
      *
-     * Required for joins and subqueries to work properly.
-     *
-     * @param string $column The column name to quote.
-     * @return string The quoted column identifier.
+     * @param string $column The column name.
+     * @return string The column token, e.g. `{{main.title}}`.
      * @throws FilterException If the column name contains invalid characters.
      */
     public function column(string $column): string
     {
-        if (!\preg_match('/^[a-zA-Z0-9_]+$/', $column)) {
+        if (!\preg_match('/^[a-zA-Z0-9_]+\z/', $column)) {
             throw new FilterException(
                 'Invalid column name: only alphanumeric characters and underscores are allowed.',
                 method: __METHOD__,
             );
         }
 
-        return $this->connection->quoteIdentifier($this->alias() . '.' . $column);
+        $alias = $this->alias();
+        $name = "{$alias}.{$column}";
+
+        if (!\in_array($name, $this->names, true)) {
+            $this->names[] = $name;
+        }
+
+        return ColumnToken::name($alias, $column);
     }
 
     /**
@@ -242,47 +256,12 @@ class FilterConditionsBuilder
         $alias = $this->alias();
 
         if (!$this->conditions) {
-            return new FilterConditions($alias, '', [], []);
+            return new FilterConditions($alias, '', [], [], $this->names);
         }
 
         $cond = $this->expr()->and(...$this->conditions);
-        $sql = (string) $cond;
+        $conditions = new FilterConditions($alias, (string) $cond, $this->parameters, $this->types, $this->names);
 
-        if ($prefix === null) {
-            return new FilterConditions($alias, $sql, $this->parameters, $this->types);
-        }
-
-        if (!\preg_match('/^[a-zA-Z0-9_]+$/', $prefix)) {
-            throw new \InvalidArgumentException(\sprintf(
-                'Invalid prefix "%s": alphanumeric characters and underscores only.', $prefix,
-            ));
-        }
-
-        $prefix = '_' . \trim($prefix, '_') . '_';
-        $parameters = [];
-        $types = [];
-
-        $sql = \preg_replace_callback(
-            '/:([A-Za-z0-9_]+)\b/',
-            function (array $matches) use ($prefix, &$parameters, &$types): string
-            {
-                $paramName = $matches[1];
-
-                if (isset($this->parameters[$paramName]))
-                {
-                    $uniqueName = $prefix . $paramName;
-
-                    $parameters[$uniqueName] = $this->parameters[$paramName];
-                    $types[$uniqueName] = $this->types[$paramName];
-
-                    return ':' . $uniqueName;
-                }
-
-                return $matches[0];
-            },
-            $sql,
-        );
-
-        return new FilterConditions($alias, $sql, $parameters, $types);
+        return $prefix === null ? $conditions : $conditions->prefixed($prefix);
     }
 }

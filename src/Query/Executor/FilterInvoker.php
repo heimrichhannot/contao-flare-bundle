@@ -12,11 +12,11 @@ use HeimrichHannot\FlareBundle\Filter\Factory\FilterEffectFactory;
 use HeimrichHannot\FlareBundle\Filter\FilterCompound;
 use HeimrichHannot\FlareBundle\Filter\Value\ValueInterface;
 use HeimrichHannot\FlareBundle\Query\Factory\FilterQueryBuilderFactory;
-use HeimrichHannot\FlareBundle\Query\FilterConditionsBuilder;
+use HeimrichHannot\FlareBundle\Query\FilterInvocation;
 use HeimrichHannot\FlareBundle\Util\CreatesFilterExceptionTrait;
 
 /**
- * Applies one filter with one value: the element's predicate calls, each built into a conditions builder. Shared by
+ * Applies one filter with one value: the element's effect and the conditions of each of its propositions. Shared by
  * the {@see ListQueryDirector} and the backend's check for broken filters.
  *
  * @internal
@@ -31,18 +31,24 @@ final readonly class FilterInvoker
     ) {}
 
     /**
-     * Builds the filter's effect with the given value and runs each of its predicate calls into a conditions
-     * builder.
-     *
-     * @return list<FilterConditionsBuilder>
+     * Builds the filter's effect with the given value and the conditions of each of its propositions, in the
+     * formula's order and with unprefixed parameters.
      *
      * @throws AbortFilteringException
-     * @throws FilterException Wrapped with the filter's source.
+     * @throws FilterException Wrapped with the filter's source; also if the filter or one of its predicates targets
+     *                         an alias the list's catalog does not have.
      * @throws FlareException
      */
-    public function invoke(ElementContext $context, ?ValueInterface $value): array
+    public function invoke(ElementContext $context, ?ValueInterface $value): FilterInvocation
     {
         $filter = $context->filter;
+        $catalog = $context->list->catalog;
+
+        $target = $this->filterEffectFactory->resolveTargetAlias($context);
+
+        if (!$catalog->has($target)) {
+            throw $this->staleTarget($target, $filter);
+        }
 
         try
         {
@@ -53,12 +59,14 @@ final readonly class FilterInvoker
             throw $this->wrapFilterFailure($e, $filter, $filter->element->component::class . '::buildEffect');
         }
 
-        $filterQueryBuilders = [];
+        $conditions = [];
 
         foreach ($effect->formula->propositions as $proposition)
-        // todo: this should be simplified, either FilterConditionsBuilderFactory like FilterEffectFactory
-        //   or skip collecting the builders and build right away
         {
+            if (!$catalog->has($proposition->targetAlias)) {
+                throw $this->staleTarget($proposition->targetAlias, $filter);
+            }
+
             $filterQueryBuilder = $this->filterQueryBuilderFactory->create($proposition->targetAlias);
 
             try
@@ -70,10 +78,18 @@ final readonly class FilterInvoker
                 throw $this->wrapFilterFailure($e, $filter, $proposition->predicateClass . '::buildConditions');
             }
 
-            $filterQueryBuilders[] = $filterQueryBuilder;
+            $conditions[] = $filterQueryBuilder->build(null);
         }
 
-        return $filterQueryBuilders;
+        return new FilterInvocation($effect, $conditions);
+    }
+
+    private function staleTarget(string $alias, FilterCompound $filter): FilterException
+    {
+        $method = self::class . '::invoke';
+        $message = \sprintf('The target alias "%s" is not a table of this list.', $alias);
+
+        return $this->createFilterException(new FilterException($message, method: $method), $filter, $method);
     }
 
     /**

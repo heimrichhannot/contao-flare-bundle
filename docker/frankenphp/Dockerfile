@@ -10,6 +10,7 @@ RUN install-php-extensions gd intl pdo_mysql zip bcmath \
 
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 COPY Caddyfile /etc/frankenphp/Caddyfile
+COPY sandbox.ini /usr/local/etc/php/conf.d/zz-sandbox.ini
 
 # Run as the host's UID/GID so files in the bind mounts belong to the developer.
 RUN (getent group ${HOST_GID} >/dev/null || groupadd -g ${HOST_GID} sandbox) \

@@ -223,7 +223,8 @@ YAML no longer matches), `make sandbox reset` *(my call, builder check)*.
 
 - Two views (user): **Backend** — the lead's `/contao` in a full-size frame; **Previews** — the three frontends side by
   side, each labelled with its version and generation status.
-- Phone width by default (390 px), switchable to a few common widths *(widths my call)*.
+- A third of the width each by default, at least 390 px (phone width), switchable to a few common fixed widths
+  *(widths my call)*.
 - An address field: entering a path loads it in all previews.
 - **Sync**: a small script, injected by `bundle/` into every frontend HTML response, reports path + query and scroll
   position to the dashboard via `postMessage`; the dashboard relays a navigation to the other frames. Any preview

@@ -67,7 +67,8 @@ the debug toolbar shows in the previews). Browsers resolve `*.localhost` to loop
 Two views, switched in the header:
 
 - **Backend**: the lead's backend in a frame. Editing and saving here is the way to change data.
-- **Previews**: the three frontends side by side, at 390 px by default (the width select also offers 360, 414, 768).
+- **Previews**: the three frontends side by side, by default a third of the width each, but at least 390 px (the
+  view scrolls sideways below that); the width select also offers fixed widths of 390, 360, 414 and 768 px.
   Switching to the view reloads all three fresh.
 
 The path field navigates all previews at once; so does a click in any one of them, and scrolling one scrolls the

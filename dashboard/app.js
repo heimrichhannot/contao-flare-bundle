@@ -90,9 +90,12 @@ for (const { id, label } of config.instances) {
     staleTimers[id] = null;
 }
 
+/** "third": the previews share the width equally, none narrower than 390 px; otherwise a fixed width in px. */
 function applyWidth() {
+    const third = els.width.value === 'third';
     for (const { preview } of Object.values(frames)) {
-        preview.style.width = `${els.width.value}px`;
+        preview.classList.toggle('third', third);
+        preview.style.width = third ? '' : `${els.width.value}px`;
     }
 }
 

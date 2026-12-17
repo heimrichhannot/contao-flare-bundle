@@ -35,6 +35,7 @@ const originOf = (id) => `${location.protocol}//${id}.${location.host}`;
 
 const els = {
     views: document.getElementById('views'),
+    blob: document.querySelector('#views .blob'),
     backend: document.getElementById('backend'),
     previews: document.getElementById('previews'),
     address: document.getElementById('address'),
@@ -187,10 +188,26 @@ function renderStatus() {
     }
 }
 
+/**
+ * Puts the view switch's blob under the active option. Animated, its leading edge moves first (the CSS delays the
+ * trailing one by direction); still, it jumps (first paint, a resize).
+ */
+function moveBlob(animate = true) {
+    const active = els.views.querySelector('button[aria-pressed="true"]');
+    const left = active.offsetLeft;
+    const previous = Number.parseFloat(els.blob.style.left);
+    els.blob.classList.toggle('still', !animate);
+    els.blob.classList.toggle('to-right', animate && left > previous);
+    els.blob.classList.toggle('to-left', animate && left < previous);
+    els.blob.style.left = `${left}px`;
+    els.blob.style.right = `${els.views.clientWidth - left - active.offsetWidth}px`;
+}
+
 function showView(view) {
     for (const button of els.views.querySelectorAll('button')) {
         button.setAttribute('aria-pressed', String(button.dataset.view === view));
     }
+    moveBlob();
     els.backend.hidden = view !== 'backend';
     els.previews.hidden = view !== 'previews';
     els.backendNav.hidden = view !== 'backend';
@@ -285,3 +302,6 @@ els.addressForm.addEventListener('submit', (event) => {
 
 applyWidth();
 renderStatus();
+// The options' widths change once the font has loaded, and with the zoom.
+new ResizeObserver(() => moveBlob(false)).observe(els.views);
+moveBlob(false);

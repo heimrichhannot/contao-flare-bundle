@@ -77,10 +77,23 @@ final class FrameScriptListenerTest extends TestCase
         $this->assertMatchesRegularExpression('#</script>\n</body>$#', (string) $response->getContent());
     }
 
-    public function testBackendAndApplyResponsesStayUntouched(): void
+    public function testBackendPagesGetTheBackendScriptOnly(): void
     {
-        $backend = $this->dispatch($this->request('/contao/login', 'backend'), new Response(self::PAGE));
-        $this->assertSame(self::PAGE, $backend->getContent());
+        $this->state->set('last_error', 'not shown in the backend');
+
+        $backend = $this->dispatch($this->request('/contao', 'backend'), new Response(self::PAGE));
+
+        $this->assertSame(
+            '<html><body><p>Hi</p><script src="/bundles/flaresandbox/backend-frame.js" data-instance="contao53"'
+            . ' data-dashboard-origin="http://flare-sandbox.localhost:8090" defer></script>' . "\n</body></html>",
+            $backend->getContent(),
+        );
+    }
+
+    public function testApplyAndUnscopedResponsesStayUntouched(): void
+    {
+        $unscoped = $this->dispatch($this->request('/_profiler/x', null), new Response(self::PAGE));
+        $this->assertSame(self::PAGE, $unscoped->getContent());
 
         $apply = $this->dispatch($this->request('/_sandbox/apply', null), new Response(self::PAGE));
         $this->assertSame(self::PAGE, $apply->getContent());

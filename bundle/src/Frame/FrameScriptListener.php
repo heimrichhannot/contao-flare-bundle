@@ -16,12 +16,16 @@ use Symfony\Component\HttpKernel\Event\ResponseEvent;
  * path, scroll position and sync state. Error pages count as well (the dev exception page is a response of the main
  * request): the previews must follow navigation there, too.
  *
- * Untouched: sub-requests, redirects, everything outside the frontend scope (the backend, `/_sandbox/*`, profiler),
+ * Backend pages get the backend frame script (`public/backend-frame.js`) instead: it reports the page to the dashboard,
+ * whose back and home buttons navigate the backend frame.
+ *
+ * Untouched: sub-requests, redirects, everything outside the frontend and backend scopes (`/_sandbox/*`, profiler),
  * responses that are not HTML or have no `</body>`.
  */
 final class FrameScriptListener
 {
     private const SCRIPT_SRC = '/bundles/flaresandbox/frame.js';
+    private const BACKEND_SCRIPT_SRC = '/bundles/flaresandbox/backend-frame.js';
 
     public function __construct(private readonly State $state)
     {
@@ -32,9 +36,11 @@ final class FrameScriptListener
         $request = $event->getRequest();
         $response = $event->getResponse();
 
+        $scope = $this->scope($request);
+
         if (
             !$event->isMainRequest()
-            || !$this->isFrontendPage($request)
+            || null === $scope
             || $response->isRedirection()
             || !$this->isHtml($response)
         ) {
@@ -48,7 +54,7 @@ final class FrameScriptListener
             return;
         }
 
-        $tag = $this->tag($request, $response);
+        $tag = 'backend' === $scope ? $this->backendTag($request) : $this->tag($request, $response);
         $response->setContent(substr($content, 0, $position) . $tag . substr($content, $position));
 
         if ($response->headers->has('Content-Length')) {
@@ -56,10 +62,19 @@ final class FrameScriptListener
         }
     }
 
-    private function isFrontendPage(Request $request): bool
+    /** `frontend` or `backend`; null for anything else (and always for the internal `/_sandbox/*` endpoints). */
+    private function scope(Request $request): ?string
     {
-        return 'frontend' === $request->attributes->get('_scope')
-            && !str_starts_with($request->getPathInfo(), '/_sandbox/');
+        $scope = $request->attributes->get('_scope');
+
+        if (
+            !in_array($scope, ['frontend', 'backend'], true)
+            || str_starts_with($request->getPathInfo(), '/_sandbox/')
+        ) {
+            return null;
+        }
+
+        return $scope;
     }
 
     private function isHtml(Response $response): bool
@@ -98,6 +113,21 @@ final class FrameScriptListener
             'data-dashboard-origin' => $this->dashboardOrigin($request),
         ];
 
+        return $this->scriptTag($attributes);
+    }
+
+    private function backendTag(Request $request): string
+    {
+        return $this->scriptTag([
+            'src' => self::BACKEND_SCRIPT_SRC,
+            'data-instance' => (string) getenv('SANDBOX_INSTANCE'),
+            'data-dashboard-origin' => $this->dashboardOrigin($request),
+        ]);
+    }
+
+    /** @param array<string, string> $attributes */
+    private function scriptTag(array $attributes): string
+    {
         $html = '';
         foreach ($attributes as $name => $value) {
             $html .= sprintf(' %s="%s"', $name, htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE));

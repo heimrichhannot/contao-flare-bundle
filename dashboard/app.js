@@ -1,3 +1,4 @@
+import { createBackendHistory } from './backend-history.js';
 import { createRelay } from './relay.js';
 
 const STALE_RELOADS = 3;
@@ -22,7 +23,7 @@ try {
     }
 } catch (error) {
     const message = document.createElement('p');
-    message.style.cssText = 'margin:2rem;padding:1rem;border:2px solid #c62828;color:#c62828;background:#fff';
+    message.className = 'load-error';
     message.textContent = `The dashboard's config.json could not be loaded (${error.message}). `
         + 'Run make up or make reset to write it.';
     document.body.prepend(message);
@@ -39,6 +40,10 @@ const els = {
     address: document.getElementById('address'),
     addressForm: document.getElementById('address-form'),
     width: document.getElementById('width'),
+    widthControl: document.getElementById('width-control'),
+    backendNav: document.getElementById('backend-nav'),
+    backendBack: document.getElementById('backend-back'),
+    backendHome: document.getElementById('backend-home'),
 };
 
 // Per instance: iframe, wrapper, badge; the path the frame last reported, how often a stale frame was reloaded.
@@ -59,11 +64,30 @@ function element(tag, className, text) {
     return node;
 }
 
-// Backend view: one frame of the lead's backend.
+// Backend view: one frame of the lead's backend, with its own history for the back button.
+const BACKEND_HOME = '/contao';
 const backendFrame = element('iframe');
 backendFrame.title = 'Backend';
-backendFrame.src = `${originOf(config.lead)}/contao`;
+backendFrame.src = originOf(config.lead) + BACKEND_HOME;
 els.backend.append(backendFrame);
+const backendHistory = createBackendHistory();
+// Whether the frame's current document has the backend script, and whether it reported since the last load event.
+let backendReported = false;
+let backendReportedSinceLoad = false;
+
+/** A frame that reported has the backend script and navigates itself (Turbo where there is); any other is reloaded. */
+function navigateBackend(path, replace = false) {
+    if (!backendReported) {
+        backendFrame.src = originOf(config.lead) + path;
+        return;
+    }
+
+    backendFrame.contentWindow.postMessage({ type: 'flare-sandbox:navigate', path, replace }, originOf(config.lead));
+}
+
+function renderBackendNav() {
+    els.backendBack.disabled = !backendHistory.canGoBack();
+}
 
 // Previews: one frame per instance.
 for (const { id, label } of config.instances) {
@@ -169,6 +193,9 @@ function showView(view) {
     }
     els.backend.hidden = view !== 'backend';
     els.previews.hidden = view !== 'previews';
+    els.backendNav.hidden = view !== 'backend';
+    els.addressForm.hidden = view !== 'previews';
+    els.widthControl.hidden = view !== 'previews';
 
     if (view === 'previews') {
         // The backend may have changed the data: show all three fresh.
@@ -181,6 +208,19 @@ function showView(view) {
 window.addEventListener('message', (event) => {
     const message = event.data;
     const id = message?.instance;
+
+    if (message?.type === 'flare-sandbox:backend') {
+        // The sender must be the backend frame, on the lead's origin.
+        if (id === config.lead && event.origin === originOf(id) && event.source === backendFrame.contentWindow
+            && typeof message.path === 'string') {
+            backendReported = true;
+            backendReportedSinceLoad = true;
+            backendHistory.onPage(message.path);
+            renderBackendNav();
+        }
+        return;
+    }
+
     // The sender must be the frame of that instance, on that instance's origin.
     if (!ids.includes(id) || event.origin !== originOf(id) || event.source !== frames[id].iframe.contentWindow) {
         return;
@@ -218,6 +258,20 @@ els.views.addEventListener('click', (event) => {
     }
 });
 els.width.addEventListener('change', applyWidth);
+els.backendBack.addEventListener('click', () => {
+    const path = backendHistory.back();
+    if (path !== null) {
+        navigateBackend(path, true);
+    }
+    renderBackendNav();
+});
+els.backendHome.addEventListener('click', () => navigateBackend(BACKEND_HOME));
+// A document that loaded without reporting has no backend script (not HTML, say): the buttons reload the frame then.
+// Its report comes before its load event (the script runs before the document has loaded).
+backendFrame.addEventListener('load', () => {
+    backendReported = backendReportedSinceLoad;
+    backendReportedSinceLoad = false;
+});
 els.addressForm.addEventListener('submit', (event) => {
     event.preventDefault();
     const path = els.address.value.trim();

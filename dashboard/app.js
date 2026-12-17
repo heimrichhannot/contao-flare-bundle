@@ -11,6 +11,10 @@ const BADGES = {
     none: 'no report',
 };
 
+// The favicon is the header's logo, so there is one drawing of it.
+const logo = document.querySelector('.logo').outerHTML;
+document.getElementById('favicon').href = `data:image/svg+xml,${encodeURIComponent(logo)}`;
+
 let config;
 try {
     const response = await fetch('config.json', { cache: 'no-store' });
@@ -158,9 +162,10 @@ for (const { id, label } of config.instances) {
     const badge = element('span', 'badge none', BADGES.none);
     const code = element('span', 'code');
     code.hidden = true;
-    const reload = element('div', 'pill');
-    reload.append(reloadButton(`Reload ${label}`, () => reloadFrame(id, { manual: true })));
-    head.append(element('strong', '', `${label}${id === config.lead ? ' (lead)' : ''}`), badge, code, reload);
+    // Status, HTTP code and reload in one pill, like the header's button groups.
+    const controls = element('div', 'pill');
+    controls.append(badge, code, reloadButton(`Reload ${label}`, () => reloadFrame(id, { manual: true })));
+    head.append(element('strong', '', `${label}${id === config.lead ? ' (lead)' : ''}`), controls);
 
     const wrapper = element('div', 'preview-frame');
     const iframe = element('iframe');

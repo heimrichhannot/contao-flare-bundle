@@ -41,7 +41,7 @@ header::after {
     background: var(--flare);
     opacity: .55;
 }
-.brand { display: flex; align-items: center; gap: .55rem; }
+.brand { display: flex; align-items: center; gap: .55rem; cursor: default; user-select: none; }
 .logo { width: 24px; height: 24px; filter: drop-shadow(0 0 8px rgba(255, 120, 90, .55)); }
 h1 { margin: 0; font-size: 1.05rem; font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
 h1 span {
@@ -231,19 +231,25 @@ main > section { height: 100%; }
 }
 .preview-frame iframe { display: block; width: 100%; height: 100%; border: 0; transition: opacity .15s; }
 .preview-frame.pending iframe { opacity: .35; }
-.badge { padding: .1rem .55rem; border-radius: 1rem; font-size: 12px; color: #fff; background: #4a4f5e; }
+/* Badge and HTTP code: pills inside the preview's pill, as tall as its reload button. */
+.badge, .code {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 .75rem;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+.badge { background: #4a4f5e; }
 .badge.ok { background: #1f8a4c; }
 .badge.warnings { background: #b87503; }
 .badge.stale { background: #6a4fc4; }
 .badge.error { background: #c62828; }
-.badge.none { background: #2a2f3c; color: var(--muted); }
-.code {
-    padding: .1rem .4rem;
-    border-radius: 4px;
-    font: 12px ui-monospace, monospace;
-    color: #fff;
-    background: #c62828;
-}
+.badge.none { background: #2a2f3c; color: var(--muted); box-shadow: none; }
+.code { padding: 0 .6rem; font-family: ui-monospace, monospace; background: #c62828; }
 
 .load-error {
     margin: 2rem;

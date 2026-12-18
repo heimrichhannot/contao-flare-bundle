@@ -4,8 +4,8 @@
 # Hard checks stop the reset (any failing command, the fixture load, the backend login and asset, a pending migration,
 # the final sync from the lead that leaves every instance at the same generation and every follower with the same
 # synced content as its fixture load left it).
-# Flare page checks (frontend pages, news titles, reader) never stop it: they run on every instance and end in a
-# summary, so a Flare bug on one version shows instead of being hidden; they do not change the exit code.
+# Flare page checks (frontend pages, news and job titles, readers) never stop it: they run on every instance and end
+# in a summary, so a Flare bug on one version shows instead of being hidden; they do not change the exit code.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -111,11 +111,18 @@ PHP
     bin/smoke "$instance" /contao/login /assets/mootools/js/mootools.min.js
 
     echo "==> $instance: Flare page checks (not fatal, summary at the end)"
-    flare_check "$instance" / "List pages" "News" "Events"
-    flare_check "$instance" /news "Sandbox news one" "Sandbox news two" "Sandbox news three" "Sandbox news four"
+    # Texts without &, ' or ": the checks match the raw HTML, where those arrive escaped.
+    flare_check "$instance" / "List pages" "News" "Events" "Jobs"
+    flare_check "$instance" /news "Looking back at 2026: the year in numbers"
+    flare_check "$instance" /news-reader/looking-back-at-2026-the-year-in-numbers \
+        "Looking back at 2026: the year in numbers"
     flare_check "$instance" /events
-    flare_check "$instance" /_sandbox/list-pages '"path":"/news"' '"path":"/events"'
-    flare_check "$instance" /news-reader/news-1 "Sandbox news one"
+    flare_check "$instance" /jobs "Customer Success Manager, Theatres"
+    flare_check "$instance" /job/senior-backend-engineer "Senior Backend Engineer, Ticketing Platform" \
+        "What you will do" "Engineering"
+    flare_check "$instance" /engineering-jobs "Senior Backend Engineer, Ticketing Platform"
+    flare_check "$instance" /_sandbox/list-pages '"path":"/news"' '"path":"/events"' '"path":"/jobs"' \
+        '"path":"/engineering-jobs"'
 done
 
 echo "==> $SANDBOX_LEAD: sync to the followers (hard check: every follower applies, one generation everywhere)"

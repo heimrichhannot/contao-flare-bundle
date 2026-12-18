@@ -58,8 +58,9 @@ if (version_compare((string) InstalledVersions::getVersion('contao/core-bundle')
         ],
     ];
     $GLOBALS['TL_DCA']['tl_sandbox_job_archive']['list']['operations'] = [
-        'edit' => ['href' => 'table=tl_sandbox_job', 'icon' => 'edit.svg'],
-        'editheader' => ['href' => 'act=edit', 'icon' => 'header.svg'],
+        // 5.x's keys, so the labels in the language file fit both: `children` opens the postings, `edit` the settings.
+        'children' => ['href' => 'table=tl_sandbox_job', 'icon' => 'edit.svg'],
+        'edit' => ['href' => 'act=edit', 'icon' => 'header.svg'],
         'copy' => ['href' => 'act=copy', 'icon' => 'copy.svg'],
         'delete' => [
             'href' => 'act=delete',

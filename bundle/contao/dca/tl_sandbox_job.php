@@ -7,6 +7,8 @@ use Contao\DataContainer;
 use Contao\DC_Table;
 use Contao\Input;
 use Contao\System;
+use HeimrichHannot\FlareSandbox\Backend\JobAlias;
+use HeimrichHannot\FlareSandbox\Model\JobModel;
 
 // The postings of the sandbox's job board: a teaser, filterable facts, and content elements as children (like
 // tl_article). Same table on every Contao version; only the list operations differ (see tl_sandbox_job_archive).
@@ -63,18 +65,27 @@ $GLOBALS['TL_DCA']['tl_sandbox_job'] = [
             'exclude' => true,
             'search' => true,
             'inputType' => 'text',
-            'eval' => ['rgxp' => 'alias', 'doNotCopy' => true, 'unique' => true, 'maxlength' => 255,
+            'eval' => ['rgxp' => 'alias', 'doNotCopy' => true, 'maxlength' => 255,
                 'tl_class' => 'w50'],
-            // Generated from the title when left empty; `unique` reports a clash.
+            // Generated from the title when left empty, avoiding taken aliases (as core does for news).
             'save_callback' => [
-                static function (mixed $value): string {
-                    $value = (string) $value;
+                static function (mixed $value, DataContainer $dc): string {
+                    $exists = static fn (string $alias): bool => false !== System::getContainer()
+                        ->get('database_connection')
+                        ->fetchOne(
+                            'SELECT id FROM tl_sandbox_job WHERE alias = ? AND id != ?',
+                            [$alias, (int) $dc->id],
+                        );
+                    $title = (string) (Input::post('title') ?? JobModel::findById($dc->id)?->title ?? '');
 
-                    if ($value !== '') {
-                        return $value;
-                    }
-
-                    return System::getContainer()->get('contao.slug')->generate((string) Input::post('title'));
+                    return JobAlias::resolve(
+                        (string) $value,
+                        $title,
+                        $exists,
+                        static fn (string $text, callable $check): string => System::getContainer()
+                            ->get('contao.slug')
+                            ->generate($text, [], $check),
+                    );
                 },
             ],
             'sql' => "varchar(255) BINARY NOT NULL default ''",
@@ -169,8 +180,9 @@ if (version_compare((string) InstalledVersions::getVersion('contao/core-bundle')
         ],
     ];
     $GLOBALS['TL_DCA']['tl_sandbox_job']['list']['operations'] = [
-        'edit' => ['href' => 'table=tl_content', 'icon' => 'edit.svg'],
-        'editheader' => ['href' => 'act=edit', 'icon' => 'header.svg'],
+        // 5.x's keys, so the labels in the language file fit both: `children` opens the content, `edit` the settings.
+        'children' => ['href' => 'table=tl_content', 'icon' => 'edit.svg'],
+        'edit' => ['href' => 'act=edit', 'icon' => 'header.svg'],
         'copy' => ['href' => 'act=paste&amp;mode=copy', 'icon' => 'copy.svg'],
         'cut' => ['href' => 'act=paste&amp;mode=cut', 'icon' => 'cut.svg'],
         'delete' => [

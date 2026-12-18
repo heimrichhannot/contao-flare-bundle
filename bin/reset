@@ -23,15 +23,22 @@ declare -A loaded_hash
 # content_hash <instance>: one line per synced table with an MD5 of its rows without tstamp.
 content_hash() { compose exec -T "$1" php vendor/bin/contao-console sandbox:content-hash --no-interaction; }
 
-# flare_check <instance> <path> [<text>...]: a Flare page check; a failure is recorded for the summary, not fatal.
+# flare_check <instance> <path> [<text> | --absent <text> | --status <code>]...: a Flare page check (a bare text must
+# be on the page); a failure is recorded for the summary, not fatal.
 flare_check() {
-    local instance=$1 path=$2 output code missing text args=()
+    local instance=$1 path=$2 output code missing args=()
     shift 2
-    for text in "$@"; do args+=(--contains "$text"); done
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --absent|--status) args+=("$1" "$2"); shift 2 ;;
+            *) args+=(--contains "$1"); shift ;;
+        esac
+    done
     if ! output=$(bin/smoke "${args[@]}" "$instance" "$path" 2>&1); then
         code=$(head -n1 <<<"$output" | cut -d" " -f1)
-        missing=$(grep -E '^    missing: ' <<<"$output" | sed 's/^    missing: //' | paste -sd, - | sed 's/,/, /g' || true)
-        flare_failures+=("$instance $path → $code${missing:+ (missing: $missing)}")
+        missing=$(grep -E '^    (missing|present|expected status): ' <<<"$output" | sed 's/^    //' \
+            | paste -sd, - | sed 's/,/, /g' || true)
+        flare_failures+=("$instance $path → $code${missing:+ ($missing)}")
     fi
     echo "$output"
 }
@@ -113,11 +120,17 @@ PHP
     echo "==> $instance: Flare page checks (not fatal, summary at the end)"
     # Texts without &, ' or ": the checks match the raw HTML, where those arrive escaped.
     flare_check "$instance" / "List pages" "News" "Events" "Jobs"
-    flare_check "$instance" /news "Looking back at 2026: the year in numbers"
+    flare_check "$instance" /news "Looking back at 2026: the year in numbers" --absent "Curtainwell turns twenty"
     flare_check "$instance" /news-reader/looking-back-at-2026-the-year-in-numbers \
         "Looking back at 2026: the year in numbers"
-    flare_check "$instance" /events
-    flare_check "$instance" /jobs "Customer Success Manager, Theatres"
+    flare_check "$instance" /events "Sandbox event running now"
+    # The hidden postings (not yet started, unpublished, stopped, filled) never show, and their readers answer 404.
+    flare_check "$instance" /jobs "Customer Success Manager, Theatres" \
+        --absent "Senior Product Designer, Design System" --absent "Head of Customer Success" \
+        --absent "Seasonal Festival Support Lead" --absent "Sales Development Representative"
+    flare_check "$instance" /job/head-of-customer-success --status 404
+    flare_check "$instance" /job/sales-development-representative --status 404
+    flare_check "$instance" /job/festival-support-lead --status 404
     flare_check "$instance" /job/senior-backend-engineer "Senior Backend Engineer, Ticketing Platform" \
         "What you will do" "Engineering"
     flare_check "$instance" /engineering-jobs "Senior Backend Engineer, Ticketing Platform"

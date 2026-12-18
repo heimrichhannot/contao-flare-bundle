@@ -33,10 +33,11 @@ $GLOBALS['TL_LANG']['tl_sandbox_job']['employmentTypes'] = [
     'working_student' => 'Working student',
 ];
 
-// Operations (Contao 4.13; 5.x brings its own labels).
+// Operations: the keys of 5.x's default operations, which 4.13's DCA uses too; a label set here wins over 5.x's
+// default label.
 $GLOBALS['TL_LANG']['tl_sandbox_job']['new'] = ['New posting', 'Create a new posting'];
-$GLOBALS['TL_LANG']['tl_sandbox_job']['edit'] = ['Edit content', 'Edit the content elements of posting ID %s'];
-$GLOBALS['TL_LANG']['tl_sandbox_job']['editheader'] = ['Edit posting', 'Edit the settings of posting ID %s'];
+$GLOBALS['TL_LANG']['tl_sandbox_job']['children'] = ['Edit content', 'Edit the content elements of posting ID %s'];
+$GLOBALS['TL_LANG']['tl_sandbox_job']['edit'] = ['Edit posting', 'Edit the settings of posting ID %s'];
 $GLOBALS['TL_LANG']['tl_sandbox_job']['copy'] = ['Duplicate posting', 'Duplicate posting ID %s'];
 $GLOBALS['TL_LANG']['tl_sandbox_job']['cut'] = ['Move posting', 'Move posting ID %s'];
 $GLOBALS['TL_LANG']['tl_sandbox_job']['delete'] = ['Delete posting', 'Delete posting ID %s'];

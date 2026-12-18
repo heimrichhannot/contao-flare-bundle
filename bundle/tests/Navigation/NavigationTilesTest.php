@@ -23,6 +23,13 @@ final class NavigationTilesTest extends TestCase
         );
     }
 
+    public function testJobPostingsGetTheBriefcase(): void
+    {
+        $tile = NavigationTiles::of([self::page([self::list('Jobs', 'Generic', 'tl_sandbox_job')])])[0];
+
+        self::assertSame('briefcase', $tile['icon']);
+    }
+
     public function testOneListIsAFlameTile(): void
     {
         $tile = NavigationTiles::of([self::page([self::list('News', 'News', 'tl_news')])])[0];

@@ -1,0 +1,1147 @@
+# The job board: Curtainwell's departments, their postings and the postings' content elements, the two lists of the
+# generic list type (`flare_generic_dc`) and their filters, and the list view and reader elements (the pages and
+# articles are in pages.yaml). 24 postings: 20 visible (5 pages at 4 per page) and four hidden ones
+# (filled, not yet started, stopped, unpublished) that must never show.
+tl_sandbox_job_archive:
+  engineering:
+    title: Engineering
+  product:
+    title: 'Product & Design'
+  sales:
+    title: 'Sales & Marketing'
+  operations:
+    title: Operations
+  success:
+    title: Customer Success
+
+tl_sandbox_job:
+  senior-backend-engineer:
+    pid: '@job_archive:engineering'
+    title: 'Senior Backend Engineer, Ticketing Platform'
+    alias: senior-backend-engineer
+    employmentType: full_time
+    location: Leipzig
+    remote: true
+    salaryMin: 72000
+    salaryMax: 88000
+    vacancies: 2
+    date: 1795478400  # 2026-11-24
+    teaser: >-
+      <p>Keep the checkout fast when a festival opens its sales and forty thousand people press "buy" in the same
+      minute.</p>
+    published: true
+  frontend-engineer-seatmap:
+    pid: '@job_archive:engineering'
+    title: 'Frontend Engineer, Seat Map Editor'
+    alias: frontend-engineer-seatmap
+    employmentType: full_time
+    location: Hamburg
+    remote: true
+    salaryMin: 60000
+    salaryMax: 74000
+    vacancies: 1
+    date: 1794268800  # 2026-11-10
+    teaser: >-
+      <p>Our seat map editor draws everything from a 90-seat studio stage to an open-air arena. Help us make it a joy
+      for the box office staff who use it every day.</p>
+    published: true
+  site-reliability-engineer:
+    pid: '@job_archive:engineering'
+    title: 'Site Reliability Engineer'
+    alias: site-reliability-engineer
+    employmentType: full_time
+    location: Leipzig
+    remote: true
+    salaryMin: 70000
+    salaryMax: 85000
+    vacancies: 1
+    date: 1791936000  # 2026-10-14
+    teaser: '<p>Theatres cannot postpone a premiere because a server is down. You make sure they never have to ask.</p>'
+    published: true
+  mobile-engineer-turnstile:
+    pid: '@job_archive:engineering'
+    title: 'Mobile Engineer, Turnstile Scanner App'
+    alias: mobile-engineer-turnstile
+    employmentType: contract
+    location: Vienna
+    remote: true
+    vacancies: 1
+    date: 1790035200  # 2026-09-22
+    teaser: >-
+      <p>Turnstile is the app ushers use to scan tickets at the door, often offline and in the rain. We need someone
+      to rebuild its sync engine.</p>
+    published: true
+  qa-engineer-accessibility:
+    pid: '@job_archive:engineering'
+    title: 'QA Engineer, Accessibility'
+    alias: qa-engineer-accessibility
+    employmentType: part_time
+    location: Dresden
+    remote: false
+    salaryMin: 38000
+    salaryMax: 46000
+    vacancies: 1
+    date: 1785888000  # 2026-08-05
+    teaser: >-
+      <p>One in five ticket buyers relies on some kind of assistive technology. Make sure our checkout works for every
+      one of them.</p>
+    published: true
+  working-student-developer-tooling:
+    pid: '@job_archive:engineering'
+    title: 'Working Student, Developer Tooling'
+    alias: working-student-developer-tooling
+    employmentType: working_student
+    location: Leipzig
+    remote: false
+    vacancies: 1
+    date: 1781740800  # 2026-06-18
+    teaser: '<p>Our engineers spend too long waiting for builds. Help us win those minutes back while you study.</p>'
+    published: true
+  product-designer-box-office:
+    pid: '@job_archive:product'
+    title: 'Product Designer, Box Office'
+    alias: product-designer-box-office
+    employmentType: full_time
+    location: Hamburg
+    remote: true
+    salaryMin: 58000
+    salaryMax: 70000
+    vacancies: 1
+    date: 1796169600  # 2026-12-02
+    teaser: >-
+      <p>The box office screen is open eight hours a day at every venue we serve. Design it for the person behind the
+      counter with a queue in front of them.</p>
+    published: true
+  product-manager-festivals:
+    pid: '@job_archive:product'
+    title: 'Product Manager, Festivals'
+    alias: product-manager-festivals
+    employmentType: full_time
+    location: Cologne
+    remote: false
+    salaryMin: 66000
+    salaryMax: 80000
+    vacancies: 1
+    date: 1793145600  # 2026-10-28
+    teaser: >-
+      <p>Festivals sell day passes, camping spots and shuttle buses in one basket. Lead the team that makes that
+      simple.</p>
+    published: true
+  ux-researcher:
+    pid: '@job_archive:product'
+    title: 'UX Researcher'
+    alias: ux-researcher
+    employmentType: part_time
+    location: Leipzig
+    remote: true
+    salaryMin: 34000
+    salaryMax: 40000
+    vacancies: 1
+    date: 1784073600  # 2026-07-15
+    teaser: '<p>We have plenty of opinions about how people buy tickets. We would like more evidence.</p>'
+    published: true
+  design-intern-wayfinding:
+    pid: '@job_archive:product'
+    title: 'Design Intern, Signage and Wayfinding'
+    alias: design-intern-wayfinding
+    employmentType: internship
+    location: Leipzig
+    remote: false
+    vacancies: 1
+    date: 1778025600  # 2026-05-06
+    teaser: >-
+      <p>Printed tickets, entrance signs and seat labels still matter. Help us design the parts of Curtainwell people
+      hold in their hands.</p>
+    published: true
+  account-executive-museums:
+    pid: '@job_archive:sales'
+    title: 'Account Executive, Museums'
+    alias: account-executive-museums
+    employmentType: full_time
+    location: Vienna
+    remote: false
+    salaryMin: 55000
+    salaryMax: 65000
+    vacancies: 1
+    date: 1794873600  # 2026-11-17
+    teaser: >-
+      <p>Museums are moving to timed entry and online sales. Help them choose Curtainwell, and help them succeed with
+      it.</p>
+    published: true
+  content-marketing-manager:
+    pid: '@job_archive:sales'
+    title: 'Content Marketing Manager'
+    alias: content-marketing-manager
+    employmentType: full_time
+    location: Cologne
+    remote: true
+    salaryMin: 52000
+    salaryMax: 62000
+    vacancies: 1
+    date: 1788825600  # 2026-09-08
+    teaser: >-
+      <p>Venue managers read our guides on pricing, seating and accessibility. Make them the best in the industry.</p>
+    published: true
+  partner-manager-festivals:
+    pid: '@job_archive:sales'
+    title: 'Partner Manager, Festivals'
+    alias: partner-manager-festivals
+    employmentType: contract
+    location: Zurich
+    remote: false
+    salaryMin: 85000
+    salaryMax: 95000
+    vacancies: 1
+    date: 1787097600  # 2026-08-19
+    teaser: >-
+      <p>Festival promoters work with shuttle companies, camping operators and payment providers. Bring them into the
+      Curtainwell partner network.</p>
+    published: true
+  marketing-intern-community:
+    pid: '@job_archive:sales'
+    title: 'Marketing Intern, Events and Community'
+    alias: marketing-intern-community
+    employmentType: internship
+    location: Hamburg
+    remote: false
+    vacancies: 1
+    date: 1776729600  # 2026-04-21
+    teaser: '<p>We host meetups for box office teams in five cities. Help us organise them and tell their stories.</p>'
+    published: true
+  office-coordinator:
+    pid: '@job_archive:operations'
+    title: 'Office and Facilities Coordinator'
+    alias: office-coordinator
+    employmentType: part_time
+    location: Leipzig
+    remote: false
+    salaryMin: 30000
+    salaryMax: 34000
+    vacancies: 1
+    date: 1791244800  # 2026-10-06
+    teaser: >-
+      <p>Our Leipzig office in a former piano factory has forty desks, a rehearsal room and a very old lift. Keep it
+      running.</p>
+    published: true
+  finance-specialist-settlements:
+    pid: '@job_archive:operations'
+    title: 'Finance Specialist, Settlements'
+    alias: finance-specialist-settlements
+    employmentType: full_time
+    location: Leipzig
+    remote: false
+    salaryMin: 50000
+    salaryMax: 60000
+    vacancies: 1
+    date: 1782864000  # 2026-07-01
+    teaser: >-
+      <p>Every night we pay out ticket revenue to hundreds of venues. Make sure every cent arrives at the right
+      place.</p>
+    published: true
+  it-support-engineer:
+    pid: '@job_archive:operations'
+    title: 'IT Support Engineer'
+    alias: it-support-engineer
+    employmentType: full_time
+    location: Dresden
+    remote: false
+    salaryMin: 44000
+    salaryMax: 52000
+    vacancies: 1
+    date: 1773100800  # 2026-03-10
+    teaser: '<p>Seventy colleagues, three offices and a lot of laptops. Be the person who makes them just work.</p>'
+    published: true
+  customer-success-manager-theatres:
+    pid: '@job_archive:success'
+    title: 'Customer Success Manager, Theatres'
+    alias: customer-success-manager-theatres
+    employmentType: full_time
+    location: Vienna
+    remote: true
+    salaryMin: 50000
+    salaryMax: 60000
+    vacancies: 2
+    date: 1796774400  # 2026-12-09
+    teaser: >-
+      <p>Theatres switch ticketing systems maybe once a decade. Be the person who makes that switch a good memory.</p>
+    published: true
+  onboarding-specialist:
+    pid: '@job_archive:success'
+    title: 'Onboarding Specialist'
+    alias: onboarding-specialist
+    employmentType: full_time
+    location: Zurich
+    remote: false
+    salaryMin: 62000
+    salaryMax: 70000
+    vacancies: 1
+    date: 1790640000  # 2026-09-29
+    teaser: >-
+      <p>Swiss venues are growing fast on Curtainwell. Set them up, train their staff and stay until the first
+      premiere.</p>
+    published: true
+  working-student-support:
+    pid: '@job_archive:success'
+    title: 'Working Student, Customer Support'
+    alias: working-student-support
+    employmentType: working_student
+    location: Hamburg
+    remote: false
+    vacancies: 1
+    date: 1779753600  # 2026-05-26
+    teaser: '<p>Answer box office questions by mail and phone, and learn how a software company really works.</p>'
+    published: true
+  # Hidden: filled (vacancies 0; not in Engineering, whose list has no vacancies filter).
+  sales-development-representative:
+    pid: '@job_archive:sales'
+    title: 'Sales Development Representative'
+    alias: sales-development-representative
+    employmentType: full_time
+    location: Cologne
+    remote: false
+    salaryMin: 42000
+    salaryMax: 50000
+    vacancies: 0
+    date: 1771286400  # 2026-02-17
+    teaser: '<p>Filled in October. Thank you to everyone who applied.</p>'
+    published: true
+  # Hidden: starts in 2100.
+  senior-product-designer-design-system:
+    pid: '@job_archive:product'
+    title: 'Senior Product Designer, Design System'
+    alias: senior-product-designer-design-system
+    employmentType: full_time
+    location: Hamburg
+    remote: true
+    salaryMin: 70000
+    salaryMax: 82000
+    vacancies: 1
+    date: 1797206400  # 2026-12-14
+    teaser: '<p>Lead the design system that every Curtainwell screen is built from.</p>'
+    published: true
+    start: '4102444800'
+  # Hidden: stopped on 1 July 2025.
+  festival-support-lead:
+    pid: '@job_archive:operations'
+    title: 'Seasonal Festival Support Lead'
+    alias: festival-support-lead
+    employmentType: contract
+    location: Dresden
+    remote: false
+    vacancies: 1
+    date: 1744588800  # 2025-04-14
+    teaser: '<p>Run our on-site support desk for the 2025 festival season.</p>'
+    published: true
+    stop: '1751328000'
+  # Hidden: not published yet (a draft).
+  head-of-customer-success:
+    pid: '@job_archive:success'
+    title: 'Head of Customer Success'
+    alias: head-of-customer-success
+    employmentType: full_time
+    location: Leipzig
+    remote: false
+    salaryMin: 85000
+    salaryMax: 100000
+    vacancies: 1
+    date: 1796947200  # 2026-12-11
+    teaser: '<p>Lead our customer success team of twelve across three countries.</p>'
+    published: false
+
+tl_content:
+  senior-backend-engineer-tasks:
+    pid: '@job:senior-backend-engineer'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Design and run the reservation service that holds seats while people pay</li><li>Turn our load tests for
+      on-sale days into a routine, not a heroic weekend</li><li>Review code with care and pair with the engineers who
+      join after you</li></ul>
+    sorting: 128
+  senior-backend-engineer-bring:
+    pid: '@job:senior-backend-engineer'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>Several years of building web services in PHP, Go or a language you can defend</li><li>A feel for
+      databases under contention: locks, queues, idempotency</li><li>Calm when the graphs go red, and a habit of
+      writing the postmortem</li></ul>
+    sorting: 256
+  senior-backend-engineer-offer:
+    pid: '@job:senior-backend-engineer'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>30 days of holiday, plus the days between Christmas and New Year</li><li>Two tickets a month to any
+      venue that sells through Curtainwell</li><li>A learning budget of €1,500 a year, conference trips
+      included</li><li>Flexible hours around a core from 10:00 to 15:00</li></ul>
+    sorting: 384
+  senior-backend-engineer-apply:
+    pid: '@job:senior-backend-engineer'
+    type: text
+    headline: {unit: h2, value: 'How to apply'}
+    text: '<p>Send us a short note about a system you made faster and what it cost you. No cover letter needed.</p>'
+    sorting: 512
+  frontend-engineer-seatmap-tasks:
+    pid: '@job:frontend-engineer-seatmap'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Build the canvas tools for drawing rows, blocks and wheelchair spaces</li><li>Make keyboard editing and
+      screen readers first-class, not an afterthought</li><li>Work with our product designer on every change, from
+      sketch to release</li></ul>
+    sorting: 128
+  frontend-engineer-seatmap-bring:
+    pid: '@job:frontend-engineer-seatmap'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>Solid TypeScript and a framework you know well; we use Svelte</li><li>Experience with SVG or canvas
+      rendering at a few thousand elements</li><li>Patience for the small details that make a tool feel
+      trustworthy</li></ul>
+    sorting: 256
+  frontend-engineer-seatmap-offer:
+    pid: '@job:frontend-engineer-seatmap'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>30 days of holiday, plus the days between Christmas and New Year</li><li>Two tickets a month to any
+      venue that sells through Curtainwell</li><li>A learning budget of €1,500 a year, conference trips
+      included</li><li>Flexible hours around a core from 10:00 to 15:00</li></ul>
+    sorting: 384
+  site-reliability-engineer-tasks:
+    pid: '@job:site-reliability-engineer'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Run our Kubernetes clusters in two data centres in Frankfurt and Vienna</li><li>Own the on-call rotation
+      and make it quieter quarter by quarter</li><li>Automate the boring parts of releases, backups and certificate
+      renewals</li></ul>
+    sorting: 128
+  site-reliability-engineer-bring:
+    pid: '@job:site-reliability-engineer'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>Hands-on experience with Kubernetes, Terraform and Prometheus</li><li>A track record of reducing alerts
+      rather than adding them</li><li>Good written English; our runbooks are read at three in the morning</li></ul>
+    sorting: 256
+  site-reliability-engineer-offer:
+    pid: '@job:site-reliability-engineer'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>30 days of holiday, plus the days between Christmas and New Year</li><li>Two tickets a month to any
+      venue that sells through Curtainwell</li><li>A learning budget of €1,500 a year, conference trips
+      included</li><li>Flexible hours around a core from 10:00 to 15:00</li></ul>
+    sorting: 384
+  site-reliability-engineer-apply:
+    pid: '@job:site-reliability-engineer'
+    type: text
+    headline: {unit: h2, value: 'How to apply'}
+    text: '<p>Tell us about the worst outage you helped resolve. We read every application within a week.</p>'
+    sorting: 512
+  mobile-engineer-turnstile-tasks:
+    pid: '@job:mobile-engineer-turnstile'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Rewrite offline sync so two scanners at different doors never admit the same ticket twice</li><li>Ship
+      the new version to iOS and Android from one Kotlin Multiplatform codebase</li><li>Hand over cleanly to the team
+      at the end of the contract</li></ul>
+    sorting: 128
+  mobile-engineer-turnstile-bring:
+    pid: '@job:mobile-engineer-turnstile'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>Production experience with Kotlin Multiplatform or a comparable cross-platform stack</li><li>Experience
+      with conflict-free sync, CRDTs or careful last-write-wins rules</li><li>Availability for a site visit at a
+      Vienna venue during a busy evening</li></ul>
+    sorting: 256
+  mobile-engineer-turnstile-offer:
+    pid: '@job:mobile-engineer-turnstile'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>A twelve-month contract with the option to extend</li><li>A day rate agreed up front, invoiced
+      monthly</li><li>Access to the whole team and its rituals, not just a ticket queue</li></ul>
+    sorting: 384
+  qa-engineer-accessibility-tasks:
+    pid: '@job:qa-engineer-accessibility'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Test new features with screen readers, switch access and zoom before they ship</li><li>Turn your
+      findings into automated checks in our end-to-end suite</li><li>Run a quarterly audit against WCAG 2.2 and
+      present it to the whole company</li></ul>
+    sorting: 128
+  qa-engineer-accessibility-bring:
+    pid: '@job:qa-engineer-accessibility'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>Daily experience with at least one screen reader on desktop and mobile</li><li>Some test automation,
+      Playwright or similar</li><li>The confidence to block a release when it would lock people out</li></ul>
+    sorting: 256
+  qa-engineer-accessibility-offer:
+    pid: '@job:qa-engineer-accessibility'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>Hours you choose between 20 and 30 a week, fixed or flexible</li><li>30 days of holiday, pro
+      rata</li><li>Two tickets a month to any venue that sells through Curtainwell</li><li>The same learning budget as
+      everyone else</li></ul>
+    sorting: 384
+  qa-engineer-accessibility-apply:
+    pid: '@job:qa-engineer-accessibility'
+    type: text
+    headline: {unit: h2, value: 'How to apply'}
+    text: '<p>We welcome applications from people who use assistive technology themselves.</p>'
+    sorting: 512
+  working-student-developer-tooling-tasks:
+    pid: '@job:working-student-developer-tooling'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Speed up our CI pipeline and measure every improvement</li><li>Maintain the internal CLI that sets up a
+      local Curtainwell in one command</li><li>Write the documentation you would have wanted on your first
+      day</li></ul>
+    sorting: 128
+  working-student-developer-tooling-bring:
+    pid: '@job:working-student-developer-tooling'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>Enrolment in computer science or a related degree</li><li>Comfort on the command line and with
+      Docker</li><li>Curiosity about why things are slow</li></ul>
+    sorting: 256
+  working-student-developer-tooling-offer:
+    pid: '@job:working-student-developer-tooling'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>Up to 20 hours a week, more during semester breaks</li><li>€17 an hour and hours that fit around your
+      exams</li><li>A mentor and a team that remembers its own student days</li></ul>
+    sorting: 384
+  product-designer-box-office-tasks:
+    pid: '@job:product-designer-box-office'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Spend time at venues watching how tickets are really sold and exchanged</li><li>Design the next version
+      of the counter sale flow, from research to tested prototype</li><li>Keep our design system in step with what the
+      product actually needs</li></ul>
+    sorting: 128
+  product-designer-box-office-bring:
+    pid: '@job:product-designer-box-office'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>A portfolio that shows research, not just screens</li><li>Experience designing dense tools for expert
+      users</li><li>Fluency in Figma and a willingness to write things down</li></ul>
+    sorting: 256
+  product-designer-box-office-offer:
+    pid: '@job:product-designer-box-office'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>30 days of holiday, plus the days between Christmas and New Year</li><li>Two tickets a month to any
+      venue that sells through Curtainwell</li><li>A learning budget of €1,500 a year, conference trips
+      included</li><li>Flexible hours around a core from 10:00 to 15:00</li></ul>
+    sorting: 384
+  product-designer-box-office-apply:
+    pid: '@job:product-designer-box-office'
+    type: text
+    headline: {unit: h2, value: 'How to apply'}
+    text: '<p>Show us one project end to end, including what did not work.</p>'
+    sorting: 512
+  product-manager-festivals-tasks:
+    pid: '@job:product-manager-festivals'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Own the festival roadmap and the decisions behind it</li><li>Talk to promoters every week, especially
+      the unhappy ones</li><li>Work with engineering and design to ship in small, measurable steps</li></ul>
+    sorting: 128
+  product-manager-festivals-bring:
+    pid: '@job:product-manager-festivals'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>Three or more years of product management on a B2B product</li><li>Comfort with numbers: revenue,
+      conversion, support load</li><li>Experience in live events is a plus, not a requirement</li></ul>
+    sorting: 256
+  product-manager-festivals-offer:
+    pid: '@job:product-manager-festivals'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>30 days of holiday, plus the days between Christmas and New Year</li><li>Two tickets a month to any
+      venue that sells through Curtainwell</li><li>A learning budget of €1,500 a year, conference trips
+      included</li><li>Flexible hours around a core from 10:00 to 15:00</li></ul>
+    sorting: 384
+  ux-researcher-tasks:
+    pid: '@job:ux-researcher'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Plan and run interviews and usability tests with buyers and venue staff</li><li>Keep a research library
+      that product managers actually open</li><li>Share findings in short, readable write-ups</li></ul>
+    sorting: 128
+  ux-researcher-bring:
+    pid: '@job:ux-researcher'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>Experience with qualitative research methods and recruiting participants</li><li>Clear writing in
+      English; German is a plus</li><li>The ability to say "we do not know yet" with confidence</li></ul>
+    sorting: 256
+  ux-researcher-offer:
+    pid: '@job:ux-researcher'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>Hours you choose between 20 and 30 a week, fixed or flexible</li><li>30 days of holiday, pro
+      rata</li><li>Two tickets a month to any venue that sells through Curtainwell</li><li>The same learning budget as
+      everyone else</li></ul>
+    sorting: 384
+  design-intern-wayfinding-tasks:
+    pid: '@job:design-intern-wayfinding'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Redesign our ticket and wristband templates for print and wallet passes</li><li>Create a wayfinding kit
+      venues can adapt to their own buildings</li><li>Present your work to the product team at the end of your
+      internship</li></ul>
+    sorting: 128
+  design-intern-wayfinding-bring:
+    pid: '@job:design-intern-wayfinding'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>Studies in communication or graphic design</li><li>A portfolio with typography and print
+      work</li><li>Interest in how people find their way through crowded spaces</li></ul>
+    sorting: 256
+  design-intern-wayfinding-offer:
+    pid: '@job:design-intern-wayfinding'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>A paid internship of six months, €1,900 a month</li><li>A mentor who reviews your work every
+      week</li><li>Real projects that ship, credited to you</li></ul>
+    sorting: 384
+  design-intern-wayfinding-apply:
+    pid: '@job:design-intern-wayfinding'
+    type: text
+    headline: {unit: h2, value: 'How to apply'}
+    text: '<p>Include two or three pieces of work; we do not need a full portfolio site.</p>'
+    sorting: 512
+  account-executive-museums-tasks:
+    pid: '@job:account-executive-museums'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Win new museum customers in Austria and southern Germany</li><li>Run demos that start with the visitor
+      experience, not the feature list</li><li>Hand over every new customer to Customer Success with a clear
+      plan</li></ul>
+    sorting: 128
+  account-executive-museums-bring:
+    pid: '@job:account-executive-museums'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>Experience in B2B software sales, ideally to public institutions</li><li>Fluent German and good
+      English</li><li>An honest sales style: you would rather lose a deal than overpromise</li></ul>
+    sorting: 256
+  account-executive-museums-offer:
+    pid: '@job:account-executive-museums'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>30 days of holiday, plus the days between Christmas and New Year</li><li>Two tickets a month to any
+      venue that sells through Curtainwell</li><li>A learning budget of €1,500 a year, conference trips
+      included</li><li>Flexible hours around a core from 10:00 to 15:00</li></ul>
+    sorting: 384
+  content-marketing-manager-tasks:
+    pid: '@job:content-marketing-manager'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Plan and write guides, case studies and the monthly newsletter</li><li>Interview customers and turn
+      their stories into articles</li><li>Measure what gets read and drop what does not</li></ul>
+    sorting: 128
+  content-marketing-manager-bring:
+    pid: '@job:content-marketing-manager'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>A portfolio of long-form writing for a professional audience</li><li>Experience with SEO that does not
+      ruin the prose</li><li>Interest in theatre, music or museums</li></ul>
+    sorting: 256
+  content-marketing-manager-offer:
+    pid: '@job:content-marketing-manager'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>30 days of holiday, plus the days between Christmas and New Year</li><li>Two tickets a month to any
+      venue that sells through Curtainwell</li><li>A learning budget of €1,500 a year, conference trips
+      included</li><li>Flexible hours around a core from 10:00 to 15:00</li></ul>
+    sorting: 384
+  content-marketing-manager-apply:
+    pid: '@job:content-marketing-manager'
+    type: text
+    headline: {unit: h2, value: 'How to apply'}
+    text: '<p>Send us two pieces you are proud of and one you would rewrite today.</p>'
+    sorting: 512
+  partner-manager-festivals-tasks:
+    pid: '@job:partner-manager-festivals'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Build partnerships with service providers around Swiss and German festivals</li><li>Negotiate
+      integrations together with our product team</li><li>Represent Curtainwell at trade fairs during the
+      season</li></ul>
+    sorting: 128
+  partner-manager-festivals-bring:
+    pid: '@job:partner-manager-festivals'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>A network in the live events industry</li><li>Experience negotiating partnership
+      agreements</li><li>Willingness to travel during the summer festival season</li></ul>
+    sorting: 256
+  partner-manager-festivals-offer:
+    pid: '@job:partner-manager-festivals'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>A twelve-month contract with the option to extend</li><li>A day rate agreed up front, invoiced
+      monthly</li><li>Access to the whole team and its rituals, not just a ticket queue</li></ul>
+    sorting: 384
+  marketing-intern-community-tasks:
+    pid: '@job:marketing-intern-community'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Organise two community meetups from venue booking to follow-up</li><li>Write recaps and social posts
+      with photos from the evenings</li><li>Keep our event calendar and mailing lists tidy</li></ul>
+    sorting: 128
+  marketing-intern-community-bring:
+    pid: '@job:marketing-intern-community'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>Studies in marketing, communication or cultural management</li><li>Organisational talent and a reliable
+      calendar</li><li>Good German and English</li></ul>
+    sorting: 256
+  marketing-intern-community-offer:
+    pid: '@job:marketing-intern-community'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>A paid internship of six months, €1,900 a month</li><li>A mentor who reviews your work every
+      week</li><li>Real projects that ship, credited to you</li></ul>
+    sorting: 384
+  office-coordinator-tasks:
+    pid: '@job:office-coordinator'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Look after the office, its suppliers and its building management</li><li>Welcome new colleagues and
+      visitors on their first day</li><li>Plan the two company gatherings each year with a small budget</li></ul>
+    sorting: 128
+  office-coordinator-bring:
+    pid: '@job:office-coordinator'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>Experience in office management or hospitality</li><li>Calm problem solving when the lift breaks down
+      again</li><li>Good German; English is useful</li></ul>
+    sorting: 256
+  office-coordinator-offer:
+    pid: '@job:office-coordinator'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>Hours you choose between 20 and 30 a week, fixed or flexible</li><li>30 days of holiday, pro
+      rata</li><li>Two tickets a month to any venue that sells through Curtainwell</li><li>The same learning budget as
+      everyone else</li></ul>
+    sorting: 384
+  finance-specialist-settlements-tasks:
+    pid: '@job:finance-specialist-settlements'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Reconcile daily settlements between payment providers and venues</li><li>Investigate and resolve payout
+      differences before customers notice</li><li>Improve our settlement reports together with engineering</li></ul>
+    sorting: 128
+  finance-specialist-settlements-bring:
+    pid: '@job:finance-specialist-settlements'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>A degree or training in accounting or finance</li><li>Precise work with large spreadsheets and SQL
+      basics</li><li>Experience with payment providers is a plus</li></ul>
+    sorting: 256
+  finance-specialist-settlements-offer:
+    pid: '@job:finance-specialist-settlements'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>30 days of holiday, plus the days between Christmas and New Year</li><li>Two tickets a month to any
+      venue that sells through Curtainwell</li><li>A learning budget of €1,500 a year, conference trips
+      included</li><li>Flexible hours around a core from 10:00 to 15:00</li></ul>
+    sorting: 384
+  finance-specialist-settlements-apply:
+    pid: '@job:finance-specialist-settlements'
+    type: text
+    headline: {unit: h2, value: 'How to apply'}
+    text: '<p>Please include your earliest start date.</p>'
+    sorting: 512
+  it-support-engineer-tasks:
+    pid: '@job:it-support-engineer'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Set up and manage laptops for new colleagues in all three offices</li><li>Run our identity provider,
+      device management and office networks</li><li>Answer the support channel with patience and good humour</li></ul>
+    sorting: 128
+  it-support-engineer-bring:
+    pid: '@job:it-support-engineer'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>Experience administering macOS and Linux machines</li><li>Familiarity with device management and single
+      sign-on</li><li>A driving licence for the occasional trip to Leipzig</li></ul>
+    sorting: 256
+  it-support-engineer-offer:
+    pid: '@job:it-support-engineer'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>30 days of holiday, plus the days between Christmas and New Year</li><li>Two tickets a month to any
+      venue that sells through Curtainwell</li><li>A learning budget of €1,500 a year, conference trips
+      included</li><li>Flexible hours around a core from 10:00 to 15:00</li></ul>
+    sorting: 384
+  customer-success-manager-theatres-tasks:
+    pid: '@job:customer-success-manager-theatres'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Guide new theatre customers from contract to their first sold-out evening</li><li>Run quarterly reviews
+      with each of your forty accounts</li><li>Bring what you learn back to product and engineering</li></ul>
+    sorting: 128
+  customer-success-manager-theatres-bring:
+    pid: '@job:customer-success-manager-theatres'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>Experience in customer success or account management for software</li><li>Love of the theatre, ideally
+      from the inside</li><li>Fluent German and English</li></ul>
+    sorting: 256
+  customer-success-manager-theatres-offer:
+    pid: '@job:customer-success-manager-theatres'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>30 days of holiday, plus the days between Christmas and New Year</li><li>Two tickets a month to any
+      venue that sells through Curtainwell</li><li>A learning budget of €1,500 a year, conference trips
+      included</li><li>Flexible hours around a core from 10:00 to 15:00</li></ul>
+    sorting: 384
+  onboarding-specialist-tasks:
+    pid: '@job:onboarding-specialist'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Configure venues, seat maps and price categories with new customers</li><li>Train box office teams on
+      site and online</li><li>Improve our onboarding checklists after every project</li></ul>
+    sorting: 128
+  onboarding-specialist-bring:
+    pid: '@job:onboarding-specialist'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>Experience training people on software</li><li>German and French; Italian is a plus</li><li>Willingness
+      to travel within Switzerland</li></ul>
+    sorting: 256
+  onboarding-specialist-offer:
+    pid: '@job:onboarding-specialist'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>30 days of holiday, plus the days between Christmas and New Year</li><li>Two tickets a month to any
+      venue that sells through Curtainwell</li><li>A learning budget of €1,500 a year, conference trips
+      included</li><li>Flexible hours around a core from 10:00 to 15:00</li></ul>
+    sorting: 384
+  working-student-support-tasks:
+    pid: '@job:working-student-support'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Answer support requests from venues in German and English</li><li>Write and update help centre
+      articles</li><li>Spot patterns in requests and report them to the product team</li></ul>
+    sorting: 128
+  working-student-support-bring:
+    pid: '@job:working-student-support'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>Enrolment at a university in Hamburg</li><li>Friendly, clear writing</li><li>Interest in culture and
+      technology</li></ul>
+    sorting: 256
+  working-student-support-offer:
+    pid: '@job:working-student-support'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>Up to 20 hours a week, more during semester breaks</li><li>€17 an hour and hours that fit around your
+      exams</li><li>A mentor and a team that remembers its own student days</li></ul>
+    sorting: 384
+  sales-development-representative-tasks:
+    pid: '@job:sales-development-representative'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Research venues that are ready to change their ticketing system</li><li>Book first meetings for our
+      account executives</li><li>Keep our CRM accurate and useful</li></ul>
+    sorting: 128
+  sales-development-representative-bring:
+    pid: '@job:sales-development-representative'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>A first year or two in sales, or the wish to start there</li><li>Good German and English on the
+      phone</li><li>Resilience and a sense of humour</li></ul>
+    sorting: 256
+  sales-development-representative-offer:
+    pid: '@job:sales-development-representative'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>30 days of holiday, plus the days between Christmas and New Year</li><li>Two tickets a month to any
+      venue that sells through Curtainwell</li><li>A learning budget of €1,500 a year, conference trips
+      included</li><li>Flexible hours around a core from 10:00 to 15:00</li></ul>
+    sorting: 384
+  senior-product-designer-design-system-tasks:
+    pid: '@job:senior-product-designer-design-system'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Own the components, tokens and guidelines of our design system</li><li>Work with frontend engineers on
+      the code side of every component</li><li>Run the design critique every two weeks</li></ul>
+    sorting: 128
+  senior-product-designer-design-system-bring:
+    pid: '@job:senior-product-designer-design-system'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>Several years of product design, at least one of them on a design system</li><li>Strong accessibility
+      knowledge</li><li>Experience leading without being a manager</li></ul>
+    sorting: 256
+  senior-product-designer-design-system-offer:
+    pid: '@job:senior-product-designer-design-system'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>30 days of holiday, plus the days between Christmas and New Year</li><li>Two tickets a month to any
+      venue that sells through Curtainwell</li><li>A learning budget of €1,500 a year, conference trips
+      included</li><li>Flexible hours around a core from 10:00 to 15:00</li></ul>
+    sorting: 384
+  festival-support-lead-tasks:
+    pid: '@job:festival-support-lead'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Lead a small team on site at four summer festivals</li><li>Solve scanning and payment problems at the
+      gate</li><li>Write the season report for the product team</li></ul>
+    sorting: 128
+  festival-support-lead-bring:
+    pid: '@job:festival-support-lead'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>Experience in event operations</li><li>Stamina for long days in the field</li><li>A driving
+      licence</li></ul>
+    sorting: 256
+  festival-support-lead-offer:
+    pid: '@job:festival-support-lead'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>A twelve-month contract with the option to extend</li><li>A day rate agreed up front, invoiced
+      monthly</li><li>Access to the whole team and its rituals, not just a ticket queue</li></ul>
+    sorting: 384
+  head-of-customer-success-tasks:
+    pid: '@job:head-of-customer-success'
+    type: text
+    headline: {unit: h2, value: 'What you will do'}
+    text: >-
+      <ul><li>Lead and grow the customer success team</li><li>Own retention and customer satisfaction</li><li>Shape
+      how Curtainwell works with venues for the next five years</li></ul>
+    sorting: 128
+  head-of-customer-success-bring:
+    pid: '@job:head-of-customer-success'
+    type: text
+    headline: {unit: h2, value: 'What you bring'}
+    text: >-
+      <ul><li>Several years leading customer-facing teams</li><li>Experience in software for the public or cultural
+      sector</li><li>Fluent German and English</li></ul>
+    sorting: 256
+  head-of-customer-success-offer:
+    pid: '@job:head-of-customer-success'
+    type: text
+    headline: {unit: h2, value: 'What we offer'}
+    text: >-
+      <ul><li>30 days of holiday, plus the days between Christmas and New Year</li><li>Two tickets a month to any
+      venue that sells through Curtainwell</li><li>A learning budget of €1,500 a year, conference trips
+      included</li><li>Flexible hours around a core from 10:00 to 15:00</li></ul>
+    sorting: 384
+  jobs-list:
+    pid: '@article:jobs'
+    type: flare_listview
+    flare_listId: '@list:jobs'
+    flare_itemsPerPage: 4
+    sorting: 128
+  engineering-jobs-list:
+    pid: '@article:engineering-jobs'
+    type: flare_listview
+    flare_listId: '@list:engineering-jobs'
+    flare_itemsPerPage: 4
+    sorting: 128
+  job-reader:
+    pid: '@article:job'
+    type: flare_reader
+    flare_listId: '@list:jobs'
+    flare_jumpToListView: '@page:jobs'
+    sorting: 128
+
+tl_flare_list:
+  jobs:
+    title: Jobs
+    type: flare_generic_dc
+    dc: tl_sandbox_job
+    fieldAutoItem: alias
+    hasParent: true
+    fieldPid: pid
+    whichPtable: auto
+    sortSettings: [{column: date, direction: DESC}]
+    jumpToReader: '@page:job'
+    jumpToListView: '@page:jobs'
+    published: true
+  # The relation filter has no control: it narrows a list to fixed parents, so it gets a list of its own.
+  engineering-jobs:
+    title: Engineering jobs
+    type: flare_generic_dc
+    dc: tl_sandbox_job
+    fieldAutoItem: alias
+    hasParent: true
+    fieldPid: pid
+    whichPtable: auto
+    sortSettings: [{column: date, direction: DESC}]
+    jumpToReader: '@page:job'
+    published: true
+
+tl_flare_filter:
+  jobs-published:
+    pid: '@list:jobs'
+    title: Published
+    type: flare_published
+    elm_fieldPublished: published
+    elm_fieldStart: start
+    elm_fieldStop: stop
+    published: true
+    sorting: 128
+  jobs-open:
+    pid: '@list:jobs'
+    title: Open positions only
+    type: flare_equation_simple
+    elm_equationLeft: vacancies
+    elm_equationOperator: gt
+    elm_equationRight: '0'
+    published: true
+    sorting: 256
+  jobs-department:
+    pid: '@list:jobs'
+    title: Department
+    type: flare_archive
+    control: flare_choice
+    alias: department
+    elm_whitelistParents: ['@job_archive:engineering', '@job_archive:product', '@job_archive:sales',
+      '@job_archive:operations', '@job_archive:success']
+    ctl_label: Department
+    ctl_hasEmptyOption: true
+    # Without a label format the options would be ids: FLARE has no default format for this table.
+    ctl_formatLabel: format.title
+    published: true
+    sorting: 384
+  jobs-type:
+    pid: '@list:jobs'
+    title: Employment type
+    type: flare_dcaSelectField
+    control: flare_choice
+    alias: type
+    elm_fieldGeneric: employmentType
+    ctl_label: Employment type
+    ctl_hasEmptyOption: true
+    published: true
+    sorting: 512
+  jobs-location:
+    pid: '@list:jobs'
+    title: Location
+    type: flare_fieldValueChoice
+    control: flare_choice
+    alias: location
+    elm_fieldGeneric: location
+    ctl_label: Location
+    ctl_hasEmptyOption: true
+    published: true
+    sorting: 640
+  jobs-remote:
+    pid: '@list:jobs'
+    title: Remote possible
+    type: flare_bool
+    control: flare_checkbox
+    alias: remote
+    elm_fieldGeneric: remote
+    ctl_label: Remote possible
+    published: true
+    sorting: 768
+  jobs-posted:
+    pid: '@list:jobs'
+    title: Posted
+    type: flare_dateRange
+    control: flare_date_range
+    alias: posted
+    elm_fieldGeneric: date
+    ctl_label: Posted
+    published: true
+    sorting: 896
+  jobs-search:
+    pid: '@list:jobs'
+    title: Search
+    type: flare_search_keywords
+    control: flare_keywords
+    alias: q
+    elm_columnsGeneric: [title, teaser]
+    ctl_label: Search
+    published: true
+    sorting: 1024
+  engineering-jobs-published:
+    pid: '@list:engineering-jobs'
+    title: Published
+    type: flare_published
+    elm_fieldPublished: published
+    elm_fieldStart: start
+    elm_fieldStop: stop
+    published: true
+    sorting: 128
+  engineering-jobs-department:
+    pid: '@list:engineering-jobs'
+    title: Engineering only
+    type: flare_relation_belongsTo
+    elm_fieldPid: pid
+    elm_whichPtable: auto
+    elm_whitelistParents: ['@job_archive:engineering']
+    published: true
+    sorting: 256

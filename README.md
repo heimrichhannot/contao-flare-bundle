@@ -120,11 +120,11 @@ Turbo on 5.x) into the backend's; redirects and non-HTML responses stay untouche
 
 ## The backends
 
-The lead keeps only the modules that edit synced content (Pages, Articles, News, Calendar, Flare, plus Maintenance, Log,
-Undo and the user's own account) and cannot use file fields (images, downloads, galleries, players, ...) in synced
-tables: there are no files in the sandbox. Every other instance is read-only: its backend shows the data but offers no
-way to create, edit, copy, sort or delete it. A banner on each backend says which one it is. Template Studio is off.
-Rules: `bundle/src/Backend/BlockingRules.php`.
+The lead keeps only the modules that edit synced content (Pages, Articles, News, Calendar, Job postings, Flare, plus
+Maintenance, Log, Undo and the user's own account) and cannot use file fields (images, downloads, galleries, players,
+...) in synced tables: there are no files in the sandbox. Every other instance is read-only: its backend shows the data
+but offers no way to create, edit, copy, sort or delete it. A banner on each backend says which one it is. Template
+Studio is off. Rules: `bundle/src/Backend/BlockingRules.php`.
 
 ## Fixtures (YAML)
 
@@ -137,8 +137,9 @@ files say. An unknown column or `_` key is an error naming file, record and key,
 stops the load instead of loading the rest.
 
 The synced tables are exactly `tl_page`, `tl_article`, `tl_content`, `tl_news_archive`, `tl_news`, `tl_calendar`,
-`tl_calendar_events`, `tl_flare_list` and `tl_flare_filter`. `tl_theme`, `tl_layout` and `tl_module` can be written in
-fixtures but are not synced: each instance loads them itself and the backends do not offer them.
+`tl_calendar_events`, `tl_sandbox_job_archive`, `tl_sandbox_job`, `tl_flare_list` and `tl_flare_filter`. `tl_theme`,
+`tl_layout` and `tl_module` can be written in fixtures but are not synced: each instance loads them itself and the
+backends do not offer them.
 
 ```yaml
 tl_theme:
@@ -196,6 +197,30 @@ tl_flare_filter:
 
 (The real examples are in [fixtures/default/](fixtures/default/): one file per topic.)
 
+The sample content belongs to Curtainwell, a made-up company that builds ticketing software for venues:
+
+- **Newsroom** (`news.yaml`, lists and filters in `flare.yaml`): 25 visible news in three archives (Company, Product,
+  Community), 5 per page and newest first, five of them featured, plus one that starts in 2100 and never shows. Each
+  news has a body of content elements (text, lists, tables). Filters: published, archive, keyword search, date range,
+  featured only.
+- **Job board** (`jobs.yaml`): the sandbox's own tables `tl_sandbox_job_archive` (five departments) and
+  `tl_sandbox_job` (postings with a teaser; their body is content elements, children of the posting like an article's),
+  edited under Job postings on the lead. The list `Jobs` (FLARE's generic list type) shows 20 postings, 4 per page;
+  four more are hidden on purpose (filled, not yet started, stopped, unpublished). Filters: published, department
+  (archive), employment type (select field), location (field value choice), remote (checkbox), posted (date range),
+  keyword search, and a fixed "open positions > 0" comparison. The list `Engineering jobs` has only two filters:
+  published and the relation filter, which keeps the Engineering department.
+- **Readers**: FLARE's default reader template does not render an entry's content elements, so the job reader
+  (`/job/<alias>`) and the news reader (`/news-reader/<alias>`) use the sandbox templates `sandbox_job.html.twig` and
+  `sandbox_news.html.twig` in `bundle/contao/templates/content_element/flare_reader/` (facts, teaser, content
+  elements through `flare_content(entry)`), picked by the list's table in
+  `bundle/src/Reader/SandboxReaderTemplateListener.php`. Contao 5 also offers them as template choices for any reader
+  element; they fit only their own table.
+- **Events** (`events.yaml`): four events, a published and a time window filter.
+
+Together the lists use every filter element that ships with FLARE itself (the Codefog Tags integration's two are not
+installed); `bundle/tests/Fixture/DefaultFixturesTest.php` checks that, the counts and the hidden cases.
+
 The default layout (`fixtures/default/theme.yaml`) loads none of Contao's framework files (`layout.css`,
 `responsive.css`); its head tags link the sandbox stylesheet `bundle/public/theme.css` instead: a light reset, the system
 sans font, `color-scheme: dark light` and padding around the page, so the previews do not show text clenched to the
@@ -208,9 +233,10 @@ list view (the pages of `/_sandbox/list-pages`, see the dashboard), with the pag
 linking to the page. Its styles are `bundle/public/navigation.css`.
 
 - **References**: a string `@alias:name` anywhere in a record, also inside lists and maps (a filter's
-  `elm_whitelistParents: ['@news_archive:default']`), becomes that record's id. Aliases: `page`, `article`, `content`,
-  `news_archive`, `news`, `calendar`, `event`, `list`, `filter`, `theme`, `layout`, `module`. An unknown alias or
-  name is an error. A `tl_content` record whose `pid` is a reference gets its `ptable` from it, unless given.
+  `elm_whitelistParents: ['@news_archive:company']`), becomes that record's id. Aliases: `page`, `article`, `content`,
+  `news_archive`, `news`, `calendar`, `event`, `job_archive`, `job`, `list`, `filter`, `theme`, `layout`, `module`. An
+  unknown alias or name is an error. A `tl_content` record whose `pid` is a reference gets its `ptable` from it, unless
+  given.
 - **`_id: 7`**: pins the record's id. Records without it get the table's highest pinned id plus 1, 2, ... in load order,
   so ids are stable between resets. Needed for raw ids that no reference can reach.
 - **`_versions`**: per Contao version (`major.minor`) columns written over the record after translation, in that
@@ -274,8 +300,6 @@ remove them (`docker volume rm`).
   preview reports back within 5 s expires.
 - Previews run in `APP_ENV=dev`: no page cache, and the debug toolbar is part of every page.
 - Tested in a Chromium-based browser only; Firefox is untested.
-- Flare 4.13 renders `/news` and `/events` with a paginator error (HTTP 500) at the time of writing; this is a Flare
-  issue the sandbox shows, not one it causes. `reset` lists it in its Flare page check summary.
 
 ## Backend login inside the dashboard frame
 

@@ -7,6 +7,8 @@ parameters:
         - tl_news
         - tl_calendar
         - tl_calendar_events
+        - tl_sandbox_job_archive
+        - tl_sandbox_job
         - tl_flare_list
         - tl_flare_filter
 
@@ -90,6 +92,10 @@ services:
         tags:
             # After the router (32, sets the scope), before the firewall (8).
             - { name: kernel.event_listener, event: kernel.request, priority: 16 }
+
+    HeimrichHannot\FlareSandbox\Reader\SandboxReaderTemplateListener:
+        tags:
+            - { name: kernel.event_listener, event: HeimrichHannot\FlareBundle\Event\ReaderRenderEvent }
 
     HeimrichHannot\FlareSandbox\Frame\FrameScriptListener:
         tags:

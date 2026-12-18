@@ -82,6 +82,14 @@ final class BlockingRulesTest extends TestCase
         }
     }
 
+    public function testTheLeadKeepsTheJobsModule(): void
+    {
+        $this->assertSame(
+            ['content' => ['sandbox_jobs' => []]],
+            BlockingRules::leadModules(['content' => ['sandbox_jobs' => [], 'comments' => []]]),
+        );
+    }
+
     public function testContentTypesWithFileFieldsAreRemoved(): void
     {
         $this->assertSame(['image'], BlockingRules::typesWithFileFields($this->newsDca()));

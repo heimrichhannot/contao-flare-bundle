@@ -40,6 +40,28 @@ tl_page:
     alias: events
     published: true
     sorting: 512
+  jobs:
+    pid: '@page:root'
+    type: regular
+    title: Jobs
+    alias: jobs
+    published: true
+    sorting: 640
+  engineering-jobs:
+    pid: '@page:root'
+    type: regular
+    title: Engineering jobs
+    alias: engineering-jobs
+    published: true
+    sorting: 768
+  job:
+    pid: '@page:root'
+    type: regular
+    title: Job
+    alias: job
+    hide: true
+    published: true
+    sorting: 896
 
 tl_article:
   # `author: 1` is the admin user that bin/reset creates before sandbox:load (mandatory in the backend).
@@ -75,12 +97,39 @@ tl_article:
     author: 1
     published: true
     sorting: 128
+  jobs:
+    pid: '@page:jobs'
+    title: Jobs
+    alias: jobs
+    inColumn: main
+    author: 1
+    published: true
+    sorting: 128
+  engineering-jobs:
+    pid: '@page:engineering-jobs'
+    title: Engineering jobs
+    alias: engineering-jobs
+    inColumn: main
+    author: 1
+    published: true
+    sorting: 128
+  job:
+    pid: '@page:job'
+    title: Job
+    alias: job
+    inColumn: main
+    author: 1
+    published: true
+    sorting: 128
 
 tl_content:
   home-text:
     pid: '@article:home'
     type: text
-    text: '<p>The Flare sandbox: a news list with filters, a news reader and an events list.</p>'
+    text: >-
+      <p>The Flare sandbox, filled with the made-up company Curtainwell: its newsroom (news with filters and a
+      reader), its job board (postings of the generic list type) and an events list. Together they use every filter
+      FLARE ships.</p>
     sorting: 128
   home-navigation:
     pid: '@article:home'

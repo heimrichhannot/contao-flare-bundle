@@ -31,6 +31,8 @@ final class FixtureReader
         'news' => 'tl_news',
         'calendar' => 'tl_calendar',
         'event' => 'tl_calendar_events',
+        'job_archive' => 'tl_sandbox_job_archive',
+        'job' => 'tl_sandbox_job',
         'list' => 'tl_flare_list',
         'filter' => 'tl_flare_filter',
         'theme' => 'tl_theme',

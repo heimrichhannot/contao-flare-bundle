@@ -5,6 +5,7 @@ tl_flare_list:
     type: flare_news
     dc: tl_news
     fieldAutoItem: alias
+    sortSettings: [{column: date, direction: DESC}]
     jumpToReader: '@page:news-reader'
     jumpToListView: '@page:news'
     published: true
@@ -32,7 +33,7 @@ tl_flare_filter:
     type: flare_archive
     control: flare_choice
     alias: archive
-    elm_whitelistParents: ['@news_archive:default']
+    elm_whitelistParents: ['@news_archive:company', '@news_archive:product', '@news_archive:community']
     ctl_label: Archive
     ctl_hasEmptyOption: true
     published: true
@@ -47,6 +48,35 @@ tl_flare_filter:
     ctl_label: Search
     published: true
     sorting: 384
+  news-date:
+    pid: '@list:news'
+    title: Date
+    type: flare_dateRange
+    control: flare_date_range
+    alias: date
+    elm_fieldGeneric: date
+    ctl_label: Date
+    published: true
+    sorting: 512
+  news-featured:
+    pid: '@list:news'
+    title: Featured only
+    type: flare_bool
+    control: flare_checkbox
+    alias: featured
+    elm_fieldGeneric: featured
+    ctl_label: Featured only
+    published: true
+    sorting: 640
+  events-published:
+    pid: '@list:events'
+    title: Published
+    type: flare_published
+    elm_fieldPublished: published
+    elm_fieldStart: start
+    elm_fieldStop: stop
+    published: true
+    sorting: 64
   events-upcoming:
     pid: '@list:events'
     title: Upcoming
@@ -68,7 +98,7 @@ tl_content:
     pid: '@article:news'
     type: flare_listview
     flare_listId: '@list:news'
-    flare_itemsPerPage: 10
+    flare_itemsPerPage: 5
     sorting: 128
   news-reader:
     pid: '@article:news-reader'

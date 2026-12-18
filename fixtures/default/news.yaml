@@ -1,54 +1,306 @@
-# `author: 1` is the admin user that bin/reset creates before sandbox:load (the backend requires an author).
-# Five published news; news-5 starts in 2100 (its date stays within the signed 32-bit `time`), so four are visible.
+# Curtainwell's newsroom: three archives, 25 visible news from January 2025 to the end of November 2026 (5 pages at
+# 5 per page, newest first) and one that starts in 2100. `author: 1` is the admin user that bin/reset creates before
+# sandbox:load (the backend requires an author). The future news' date stays within the signed 32-bit `time`.
 tl_news_archive:
-  default:
-    title: News
+  company:
+    title: Company
+    jumpTo: '@page:news-reader'
+  product:
+    title: Product
+    jumpTo: '@page:news-reader'
+  community:
+    title: Community
     jumpTo: '@page:news-reader'
 
 tl_news:
-  news-1:
-    pid: '@news_archive:default'
+  curtainwell-moves-into-a-former-piano-factory-in-leipzig:
+    pid: '@news_archive:company'
     author: 1
-    headline: Sandbox news one
-    alias: news-1
-    date: 1788220800
-    time: 1788220800
-    teaser: '<p>The first news of the sandbox.</p>'
+    headline: 'Curtainwell moves into a former piano factory in Leipzig'
+    alias: curtainwell-moves-into-a-former-piano-factory-in-leipzig
+    date: 1737331200  # 2025-01-20
+    time: 1737331200
+    teaser: >-
+      <p>After two years in a co-working space, the team of forty now has a home of its own: three floors by the
+      canal, a rehearsal room for customer workshops and a lift that is older than all of us combined.</p>
     published: true
-  news-2:
-    pid: '@news_archive:default'
+  box-office-6-0-exchanges-and-refunds-in-two-clicks:
+    pid: '@news_archive:product'
     author: 1
-    headline: Sandbox news two
-    alias: news-2
-    date: 1792022400
-    time: 1792022400
-    teaser: '<p>The second news of the sandbox.</p>'
+    headline: 'Box Office 6.0: exchanges and refunds in two clicks'
+    alias: box-office-6-0-exchanges-and-refunds-in-two-clicks
+    date: 1739836800  # 2025-02-18
+    time: 1739836800
+    teaser: >-
+      <p>Changing a ticket used to take eleven steps at the counter. Version 6.0 cuts that to two, keeps the original
+      seat on hold until the exchange is paid, and writes every change to the audit log.</p>
     published: true
-  news-3:
-    pid: '@news_archive:default'
+  box-office-meetup-in-hamburg-sixty-people-and-a-lot-of-cake:
+    pid: '@news_archive:community'
     author: 1
-    headline: Sandbox news three
-    alias: news-3
-    date: 1793577600
-    time: 1793577600
-    teaser: '<p>The third news, about keywords.</p>'
+    headline: 'Box office meetup in Hamburg: sixty people and a lot of cake'
+    alias: box-office-meetup-in-hamburg-sixty-people-and-a-lot-of-cake
+    date: 1741651200  # 2025-03-11
+    time: 1741651200
+    teaser: >-
+      <p>Box office teams from fourteen venues spent an evening swapping stories about sold-out premieres and
+      difficult customers. The slides and our notes on the three most requested features are now online.</p>
     published: true
-  news-4:
-    pid: '@news_archive:default'
+  we-are-opening-an-office-in-vienna:
+    pid: '@news_archive:company'
     author: 1
-    headline: Sandbox news four
-    alias: news-4
-    date: 1796083200
-    time: 1796083200
-    teaser: '<p>The fourth news of the sandbox.</p>'
+    headline: 'We are opening an office in Vienna'
+    alias: we-are-opening-an-office-in-vienna
+    date: 1744070400  # 2025-04-08
+    time: 1744070400
+    teaser: >-
+      <p>Austria is now our second-largest market, so we are moving closer. From May, six colleagues from sales and
+      customer success work from a small office near the Naschmarkt, with room for workshops.</p>
+    featured: true
     published: true
-  news-5:
-    pid: '@news_archive:default'
+  seat-maps-now-support-standing-areas-and-mixed-layouts:
+    pid: '@news_archive:product'
     author: 1
-    headline: Sandbox news from the future
-    alias: news-5
+    headline: 'Seat maps now support standing areas and mixed layouts'
+    alias: seat-maps-now-support-standing-areas-and-mixed-layouts
+    date: 1746489600  # 2025-05-06
+    time: 1746489600
+    teaser: >-
+      <p>Club venues and summer stages asked for it for years: a seat map can now combine numbered rows with standing
+      areas that have a capacity instead of seats. Both sell in the same basket.</p>
+    published: true
+  our-talk-at-stagecraft-digital-queueing-forty-thousand-people-fairly:
+    pid: '@news_archive:community'
+    author: 1
+    headline: 'Our talk at Stagecraft Digital: queueing forty thousand people fairly'
+    alias: our-talk-at-stagecraft-digital-queueing-forty-thousand-people-fairly
+    date: 1748304000  # 2025-05-27
+    time: 1748304000
+    teaser: >-
+      <p>At this year's Stagecraft Digital in Rotterdam, our backend team explained how the waiting room for large
+      on-sales decides who goes first, and why a random order beats a race to refresh.</p>
+    published: true
+  security-advisory-session-handling-in-the-venue-portal-fixed:
+    pid: '@news_archive:product'
+    author: 1
+    headline: 'Security advisory: session handling in the venue portal, fixed'
+    alias: security-advisory-session-handling-in-the-venue-portal-fixed
+    date: 1750723200  # 2025-06-24
+    time: 1750723200
+    teaser: >-
+      <p>An external researcher reported that a venue portal session stayed valid after a password change. We fixed
+      the issue within a day, found no sign of misuse and have published the full timeline.</p>
+    published: true
+  our-first-transparency-report-uptime-incidents-and-what-we-changed:
+    pid: '@news_archive:company'
+    author: 1
+    headline: 'Our first transparency report: uptime, incidents and what we changed'
+    alias: our-first-transparency-report-uptime-incidents-and-what-we-changed
+    date: 1752537600  # 2025-07-15
+    time: 1752537600
+    teaser: >-
+      <p>Ticket sales ran at 99.96 percent availability in the first half of the year. The report lists all three
+      incidents that affected customers, what caused them and what we changed afterwards.</p>
+    published: true
+  we-open-sourced-our-seat-map-renderer:
+    pid: '@news_archive:community'
+    author: 1
+    headline: 'We open-sourced our seat map renderer'
+    alias: we-open-sourced-our-seat-map-renderer
+    date: 1755561600  # 2025-08-19
+    time: 1755561600
+    teaser: >-
+      <p>The library that draws every Curtainwell seat map is now available under the MIT licence as rowline. It
+      renders ten thousand seats smoothly on a five-year-old phone and is fully keyboard accessible.</p>
+    featured: true
+    published: true
+  turnstile-3-0-scans-tickets-offline-at-every-door:
+    pid: '@news_archive:product'
+    author: 1
+    headline: 'Turnstile 3.0 scans tickets offline at every door'
+    alias: turnstile-3-0-scans-tickets-offline-at-every-door
+    date: 1757980800  # 2025-09-16
+    time: 1757980800
+    teaser: >-
+      <p>Ushers no longer need a signal to admit guests. Turnstile 3.0 keeps scanning when the network drops and
+      reconciles every door within seconds of reconnecting, so no ticket gets in twice.</p>
+    featured: true
+    published: true
+  four-day-weeks-in-august-what-we-learned-from-the-trial:
+    pid: '@news_archive:company'
+    author: 1
+    headline: 'Four-day weeks in August: what we learned from the trial'
+    alias: four-day-weeks-in-august-what-we-learned-from-the-trial
+    date: 1759363200  # 2025-10-02
+    time: 1759363200
+    teaser: >-
+      <p>For one month, the whole company worked four days a week. Support response times held, two releases shipped
+      early, and we are repeating the trial next summer with a few changes.</p>
+    published: true
+  the-gruenau-theatre-in-leipzig-goes-live-on-curtainwell:
+    pid: '@news_archive:community'
+    author: 1
+    headline: 'The Grünau Theatre in Leipzig goes live on Curtainwell'
+    alias: the-gruenau-theatre-in-leipzig-goes-live-on-curtainwell
+    date: 1762214400  # 2025-11-04
+    time: 1762214400
+    teaser: >-
+      <p>Our neighbours in the west of Leipzig switched their entire ticketing in one weekend, including twenty years
+      of subscriber data. The first evening sold out without a single call to our support line.</p>
+    published: true
+  accessibility-audit-what-an-external-review-found-and-what-we-fixed:
+    pid: '@news_archive:product'
+    author: 1
+    headline: 'Accessibility audit: what an external review found, and what we fixed'
+    alias: accessibility-audit-what-an-external-review-found-and-what-we-fixed
+    date: 1765238400  # 2025-12-09
+    time: 1765238400
+    teaser: >-
+      <p>An independent agency tested our checkout against WCAG 2.2 and found nineteen issues. Seventeen are fixed,
+      two need a larger redesign of the seat picker, which is scheduled for spring.</p>
+    published: true
+  curtainwell-now-sells-tickets-for-one-thousand-venues:
+    pid: '@news_archive:company'
+    author: 1
+    headline: 'Curtainwell now sells tickets for one thousand venues'
+    alias: curtainwell-now-sells-tickets-for-one-thousand-venues
+    date: 1769472000  # 2026-01-27
+    time: 1769472000
+    teaser: >-
+      <p>From a fringe theatre with forty seats to an arena festival, one thousand venues in four countries now sell
+      their tickets through Curtainwell. Thank you to every one of them.</p>
+    featured: true
+    published: true
+  timed-entry-for-museums-is-now-generally-available:
+    pid: '@news_archive:product'
+    author: 1
+    headline: 'Timed entry for museums is now generally available'
+    alias: timed-entry-for-museums-is-now-generally-available
+    date: 1771891200  # 2026-02-24
+    time: 1771891200
+    teaser: >-
+      <p>After a pilot with eight museums, timed entry slots are open to every customer. Visitors pick a half-hour
+      window, and the museum sees in real time how full each room is likely to get.</p>
+    published: true
+  elbufer-open-air-sold-thirty-thousand-tickets-in-the-first-hour:
+    pid: '@news_archive:community'
+    author: 1
+    headline: 'Elbufer Open Air sold thirty thousand tickets in the first hour'
+    alias: elbufer-open-air-sold-thirty-thousand-tickets-in-the-first-hour
+    date: 1773705600  # 2026-03-17
+    time: 1773705600
+    teaser: >-
+      <p>The festival by the river opened its sales on a Tuesday morning and sold out its weekend passes before lunch.
+      The waiting room held up to twelve thousand people at once without a hiccup.</p>
+    published: true
+  box-office-7-0-brings-a-redesigned-counter-screen:
+    pid: '@news_archive:product'
+    author: 1
+    headline: 'Box Office 7.0 brings a redesigned counter screen'
+    alias: box-office-7-0-brings-a-redesigned-counter-screen
+    date: 1776124800  # 2026-04-14
+    time: 1776124800
+    teaser: >-
+      <p>The counter screen is where box office staff spend their day, so we rebuilt it with them: larger touch
+      targets, a queue view for exchanges and a dark mode for evening shifts.</p>
+    featured: true
+    published: true
+  a-new-office-in-zurich-for-our-swiss-customers:
+    pid: '@news_archive:company'
+    author: 1
+    headline: 'A new office in Zurich for our Swiss customers'
+    alias: a-new-office-in-zurich-for-our-swiss-customers
+    date: 1778544000  # 2026-05-12
+    time: 1778544000
+    teaser: >-
+      <p>Swiss venues now make up a fifth of our new customers. A team of four will work from Zurich from June, with
+      onboarding and support in German, French and Italian.</p>
+    published: true
+  dynamic-pricing-carefully-price-bands-you-control:
+    pid: '@news_archive:product'
+    author: 1
+    headline: 'Dynamic pricing, carefully: price bands you control'
+    alias: dynamic-pricing-carefully-price-bands-you-control
+    date: 1782777600  # 2026-06-30
+    time: 1782777600
+    teaser: >-
+      <p>Venues can now let prices move with demand, but only within bands they set themselves. The default is off,
+      every change is visible to buyers, and a price never rises after a seat is in the basket.</p>
+    published: true
+  volunteers-at-the-lindenhof-summer-festival-tested-the-new-scanner:
+    pid: '@news_archive:community'
+    author: 1
+    headline: 'Volunteers at the Lindenhof Summer Festival tested the new scanner'
+    alias: volunteers-at-the-lindenhof-summer-festival-tested-the-new-scanner
+    date: 1783382400  # 2026-07-07
+    time: 1783382400
+    teaser: >-
+      <p>Forty volunteers scanned eighteen thousand wristbands over three days and sent us two hundred notes. Most of
+      them are about the brightness of the screen at noon, and the next release fixes it.</p>
+    published: true
+  we-will-not-sell-your-ticket-buyers-data-and-now-it-is-in-the-contract:
+    pid: '@news_archive:company'
+    author: 1
+    headline: 'We will not sell your ticket buyers'' data, and now it is in the contract'
+    alias: we-will-not-sell-your-ticket-buyers-data-and-now-it-is-in-the-contract
+    date: 1787616000  # 2026-08-25
+    time: 1787616000
+    teaser: >-
+      <p>Every Curtainwell contract now states that buyer data belongs to the venue and is never sold or shared for
+      advertising. Existing customers receive the updated terms this month.</p>
+    published: true
+  tickets-in-the-phone-wallet-on-both-major-platforms:
+    pid: '@news_archive:product'
+    author: 1
+    headline: 'Tickets in the phone wallet on both major platforms'
+    alias: tickets-in-the-phone-wallet-on-both-major-platforms
+    date: 1789430400  # 2026-09-15
+    time: 1789430400
+    teaser: >-
+      <p>Buyers can add their tickets to the wallet app on their phone with one tap. Seat changes and cancellations
+      update the pass automatically, so the ticket at the door is always the current one.</p>
+    published: true
+  community-meetup-in-vienna-accessibility-at-the-box-office:
+    pid: '@news_archive:community'
+    author: 1
+    headline: 'Community meetup in Vienna: accessibility at the box office'
+    alias: community-meetup-in-vienna-accessibility-at-the-box-office
+    date: 1792454400  # 2026-10-20
+    time: 1792454400
+    teaser: >-
+      <p>Eighty people joined our autumn meetup on accessible ticket sales, from wheelchair spaces in the seat map to
+      easy-read confirmation emails. The recordings are now available with captions.</p>
+    published: true
+  settlement-reports-now-update-every-hour:
+    pid: '@news_archive:product'
+    author: 1
+    headline: 'Settlement reports now update every hour'
+    alias: settlement-reports-now-update-every-hour
+    date: 1794873600  # 2026-11-17
+    time: 1794873600
+    teaser: >-
+      <p>Venues no longer wait until the next morning to see what they sold. Settlement reports refresh every hour and
+      show payouts on their way, broken down by payment method.</p>
+    published: true
+  looking-back-at-2026-the-year-in-numbers:
+    pid: '@news_archive:company'
+    author: 1
+    headline: 'Looking back at 2026: the year in numbers'
+    alias: looking-back-at-2026-the-year-in-numbers
+    date: 1795996800  # 2026-11-30
+    time: 1795996800
+    teaser: >-
+      <p>Twelve million tickets, two new offices and one very long night in March. Our year in review collects the
+      numbers, the mistakes we learned from and what we are planning for next season.</p>
+    published: true
+  # Visible only from 2100 on: it must never show.
+  curtainwell-turns-twenty:
+    pid: '@news_archive:company'
+    author: 1
+    headline: Curtainwell turns twenty
+    alias: curtainwell-turns-twenty
     date: 2145830400
     time: 2145830400
-    teaser: '<p>Not visible before its start.</p>'
+    teaser: '<p>Scheduled far ahead: this news appears only once its start date has passed.</p>'
     published: true
     start: '4102444800'

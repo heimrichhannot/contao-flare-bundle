@@ -165,7 +165,7 @@ final class DefaultFixturesTest extends TestCase
 
     public function testTimesFitTheSigned32BitRange(): void
     {
-        foreach (['tl_sandbox_job' => ['date']] as $table => $columns) {
+        foreach (['tl_sandbox_job' => ['date'], 'tl_news' => ['date', 'time']] as $table => $columns) {
             foreach (self::records($table) as $record) {
                 foreach ($columns as $column) {
                     self::assertLessThanOrEqual(self::INT32_MAX, (int) ($record->values[$column] ?? 0), $record->name);
@@ -200,6 +200,92 @@ final class DefaultFixturesTest extends TestCase
         ] as $type) {
             self::assertContains($type, $used);
         }
+    }
+
+    public function testThreeNewsArchives(): void
+    {
+        self::assertSame(
+            ['company' => 'Company', 'product' => 'Product', 'community' => 'Community'],
+            array_map(static fn (NeutralRecord $r): string => $r->values['title'], self::byName('tl_news_archive')),
+        );
+    }
+
+    public function testAtLeastTwentyFiveNewsAreVisibleFiveInEveryArchive(): void
+    {
+        $visible = self::visibleNews();
+        self::assertGreaterThanOrEqual(25, \count($visible));
+
+        $counts = array_count_values(array_map(static fn (NeutralRecord $r): string => $r->values['pid'], $visible));
+
+        foreach (array_keys(self::byName('tl_news_archive')) as $archive) {
+            self::assertGreaterThanOrEqual(5, $counts['@news_archive:' . $archive] ?? 0, $archive);
+        }
+    }
+
+    public function testTheFutureNewsStays(): void
+    {
+        $future = array_filter(
+            self::records('tl_news'),
+            static fn (NeutralRecord $r): bool => '' !== (string) ($r->values['start'] ?? '')
+                && (int) $r->values['start'] > time(),
+        );
+
+        self::assertCount(1, $future);
+    }
+
+    public function testFourToSixNewsAreFeatured(): void
+    {
+        $featured = array_filter(
+            self::visibleNews(),
+            static fn (NeutralRecord $r): bool => true === ($r->values['featured'] ?? false),
+        );
+
+        self::assertGreaterThanOrEqual(4, \count($featured));
+        self::assertLessThanOrEqual(6, \count($featured));
+    }
+
+    public function testNewsHeadlinesAreUniqueAndNoPlaceholders(): void
+    {
+        $headlines = array_map(
+            static fn (NeutralRecord $r): string => $r->values['headline'],
+            self::records('tl_news'),
+        );
+        self::assertSame(array_unique($headlines), $headlines);
+
+        foreach ([...$headlines, ...array_map(
+            static fn (NeutralRecord $r): string => (string) ($r->values['teaser'] ?? ''),
+            self::records('tl_news'),
+        )] as $text) {
+            foreach (['Sandbox news', 'Lorem', 'ipsum'] as $placeholder) {
+                self::assertStringNotContainsStringIgnoringCase($placeholder, $text);
+            }
+        }
+    }
+
+    public function testTheNewsListShowsFivePerPageNewestFirst(): void
+    {
+        self::assertSame(5, self::listView('news')->values['flare_itemsPerPage']);
+        self::assertSame(
+            [['column' => 'date', 'direction' => 'DESC']],
+            self::byName('tl_flare_list')['news']->values['sortSettings'] ?? null,
+        );
+    }
+
+    public function testTheNewsListFiltersByArchiveDateAndFeatured(): void
+    {
+        $filters = self::filtersOf('news');
+
+        self::assertSame(
+            ['@news_archive:company', '@news_archive:product', '@news_archive:community'],
+            $filters['flare_archive']->values['elm_whitelistParents'],
+        );
+        self::assertSame('date', $filters['flare_dateRange']->values['elm_fieldGeneric'] ?? null);
+        self::assertSame('featured', $filters['flare_bool']->values['elm_fieldGeneric'] ?? null);
+    }
+
+    public function testEventsHaveAPublishedFilter(): void
+    {
+        self::assertArrayHasKey('flare_published', self::filtersOf('events'));
     }
 
     /** A typo in an `@alias:name` reference fails here instead of in `make reset`. */
@@ -257,6 +343,28 @@ final class DefaultFixturesTest extends TestCase
         return true === ($v['published'] ?? false)
             && ('' === (string) ($v['start'] ?? '') || (int) $v['start'] <= $now)
             && ('' === (string) ($v['stop'] ?? '') || (int) $v['stop'] > $now);
+    }
+
+    /** @return array<string, NeutralRecord> the list's published filters by type (the last one of a type wins) */
+    private static function filtersOf(string $list): array
+    {
+        $filters = [];
+
+        foreach (self::records('tl_flare_filter') as $filter) {
+            $ofList = ($filter->values['pid'] ?? null) === '@list:' . $list;
+
+            if ($ofList && true === ($filter->values['published'] ?? false)) {
+                $filters[$filter->values['type']] = $filter;
+            }
+        }
+
+        return $filters;
+    }
+
+    /** @return array<string, NeutralRecord> */
+    private static function visibleNews(): array
+    {
+        return array_filter(self::byName('tl_news'), static fn (NeutralRecord $r): bool => self::isVisible($r));
     }
 
     private static function listView(string $list): NeutralRecord

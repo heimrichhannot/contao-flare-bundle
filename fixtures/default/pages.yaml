@@ -126,7 +126,9 @@ tl_content:
   home-text:
     pid: '@article:home'
     type: text
-    text: '<p>The Flare sandbox: a news list with filters, a news reader and an events list.</p>'
+    text: >-
+      <p>The Flare sandbox, filled with the made-up company Curtainwell: its newsroom (news with filters and a
+      reader), its job board (postings of the generic list type, with every filter FLARE ships) and an events list.</p>
     sorting: 128
   home-navigation:
     pid: '@article:home'

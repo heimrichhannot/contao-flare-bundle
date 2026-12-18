@@ -61,6 +61,7 @@ services:
     volumes:
       - ./bundle:/sandbox-bundle
       - tools-vendor:/sandbox-bundle/vendor
+      - ./fixtures:/fixtures:ro  # DefaultFixturesTest reads the default fixtures
       - composer-cache:/composer
 
   contao413:

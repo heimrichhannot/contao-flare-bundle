@@ -17,6 +17,7 @@ final class NavigationTiles
         'tl_faq' => 'message-circle',
         'tl_page' => 'network',
         'tl_files' => 'folder',
+        'tl_sandbox_job' => 'briefcase',
     ];
 
     public const FALLBACK_ICON = 'list';

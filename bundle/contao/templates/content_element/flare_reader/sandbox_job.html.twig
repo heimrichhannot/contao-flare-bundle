@@ -1,0 +1,47 @@
+{# The job postings' reader (picked by HeimrichHannot\FlareSandbox\Reader\JobReaderTemplateListener): the posting's
+   facts, its teaser and its content elements. #}
+{# @var \HeimrichHannot\FlareBundle\Engine\View\ValidationView flare_reader #}
+{# @var \HeimrichHannot\FlareBundle\List\Entry\Entry entry #}
+{% extends '@Contao/flare/_flare_base.html.twig' %}
+
+{% set flare_css_classes = [flare_css_classes ?? '', 'flare-reader', 'content-flare-reader', 'sandbox-job'] %}
+
+{% block content %}
+
+    {{ include('@Contao/flare/back_button.html.twig', { back_link: flare_reader.backLink }, with_context = false) }}
+
+    <h1>{{ entry.title }}</h1>
+
+    {% set department = flare_related(entry, 'pid') %}
+    {% import _self as job %}
+
+    <dl class="sandbox-job__facts">
+        {% if department %}
+            <dt>Department</dt><dd>{{ department.title }}</dd>
+        {% endif %}
+        <dt>Employment type</dt>
+        <dd>{{ ('tl_sandbox_job.employmentTypes.' ~ entry.employmentType)|trans({}, 'contao_tl_sandbox_job') }}</dd>
+        <dt>Location</dt><dd>{{ entry.location }}</dd>
+        <dt>Remote</dt><dd>{{ entry.remote ? 'Remote possible' : 'On site' }}</dd>
+        {% if entry.salaryMin or entry.salaryMax %}
+            <dt>Salary</dt>
+            <dd>
+                {%- if entry.salaryMin and entry.salaryMax -%}
+                    {{ job.money(entry.salaryMin) }} – {{ job.money(entry.salaryMax) }} a year
+                {%- elseif entry.salaryMin -%}
+                    from {{ job.money(entry.salaryMin) }} a year
+                {%- else -%}
+                    up to {{ job.money(entry.salaryMax) }} a year
+                {%- endif -%}
+            </dd>
+        {% endif %}
+        <dt>Posted</dt><dd>{{ entry.date|date('j F Y') }}</dd>
+    </dl>
+
+    <div class="sandbox-job__teaser">{{ entry.teaser|raw }}</div>
+
+    <div class="sandbox-job__body">{{ flare_content(entry) }}</div>
+
+{% endblock %}
+
+{% macro money(amount) %}€{{ amount|number_format(0, '.', ',') }}{% endmacro %}

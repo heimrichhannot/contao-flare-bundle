@@ -1,4 +1,4 @@
-# Curtainwell's newsroom: three archives, 25 visible news from January 2025 to the end of November 2026 (5 pages at
+# Curtainwell's newsroom: three archives, 25 visible news from January 2025 to mid-December 2026 (5 pages at
 # 5 per page, newest first) and one that starts in 2100. `author: 1` is the admin user that bin/reset creates before
 # sandbox:load (the backend requires an author). The future news' date stays within the signed 32-bit `time`.
 tl_news_archive:
@@ -287,8 +287,8 @@ tl_news:
     author: 1
     headline: 'Looking back at 2026: the year in numbers'
     alias: looking-back-at-2026-the-year-in-numbers
-    date: 1795996800  # 2026-11-30
-    time: 1795996800
+    date: 1797292800  # 2026-12-15
+    time: 1797292800
     teaser: >-
       <p>Twelve million tickets, two new offices and one very long night in March. Our year in review collects the
       numbers, the mistakes we learned from and what we are planning for next season.</p>
@@ -304,3 +304,554 @@ tl_news:
     teaser: '<p>Scheduled far ahead: this news appears only once its start date has passed.</p>'
     published: true
     start: '4102444800'
+
+# The news' bodies: content elements that are children of the news (ptable tl_news, from the @news references).
+tl_content:
+  curtainwell-moves-into-a-former-piano-factory-in-leipzig-1:
+    pid: '@news:curtainwell-moves-into-a-former-piano-factory-in-leipzig'
+    type: text
+    headline: {unit: h2, value: 'Why a factory'}
+    text: >-
+      <p>We looked at eleven offices. Most were glass boxes by the ring road. The piano factory had high ceilings, a
+      loading bay we could turn into a workshop and a landlord who did not flinch when we asked for a rehearsal
+      room.</p>
+    sorting: 128
+  curtainwell-moves-into-a-former-piano-factory-in-leipzig-2:
+    pid: '@news:curtainwell-moves-into-a-former-piano-factory-in-leipzig'
+    type: text
+    headline: {unit: h2, value: 'The rehearsal room'}
+    text: >-
+      <p>The old varnishing hall on the ground floor is now a small black-box stage with forty folding seats. We use
+      it to test seat maps with real people, and venues use it for training their box office teams before they go
+      live.</p>
+    sorting: 256
+  curtainwell-moves-into-a-former-piano-factory-in-leipzig-3:
+    pid: '@news:curtainwell-moves-into-a-former-piano-factory-in-leipzig'
+    type: list
+    headline: {unit: h2, value: 'Where to find us'}
+    listtype: unordered
+    listitems:
+      - 'Ground floor: rehearsal room and workshop'
+      - 'First floor: customer success and sales'
+      - 'Second floor: engineering and product'
+      - 'The lift: please be patient with it'
+    sorting: 384
+  box-office-6-0-exchanges-and-refunds-in-two-clicks-1:
+    pid: '@news:box-office-6-0-exchanges-and-refunds-in-two-clicks'
+    type: text
+    headline: {unit: h2, value: 'What changed'}
+    text: >-
+      <p>An exchange used to be a refund and a new sale glued together. In 6.0 it is one operation: pick the new seat,
+      confirm the difference, done. The old seat stays reserved until the payment for the difference has cleared, so
+      nobody else can buy it in between.</p>
+    sorting: 128
+  box-office-6-0-exchanges-and-refunds-in-two-clicks-2:
+    pid: '@news:box-office-6-0-exchanges-and-refunds-in-two-clicks'
+    type: list
+    headline: {unit: h2, value: 'Also in 6.0'}
+    listtype: unordered
+    listitems:
+      - 'Partial refunds for a single ticket in a larger order'
+      - 'A reason field that reporting can group by'
+      - 'Every exchange and refund in the audit log, with the staff member who made it'
+    sorting: 256
+  box-office-6-0-exchanges-and-refunds-in-two-clicks-3:
+    pid: '@news:box-office-6-0-exchanges-and-refunds-in-two-clicks'
+    type: text
+    text: >-
+      <p>Version 6.0 rolls out to all venues over the next two weeks. The release notes in the venue portal list every
+      change.</p>
+    sorting: 384
+  box-office-meetup-in-hamburg-sixty-people-and-a-lot-of-cake-1:
+    pid: '@news:box-office-meetup-in-hamburg-sixty-people-and-a-lot-of-cake'
+    type: text
+    headline: {unit: h2, value: 'The evening'}
+    text: >-
+      <p>Sixty people from fourteen venues came to a theatre foyer near the harbour on a rainy Thursday. Three short
+      talks, two hours of conversation and, thanks to the venue's café, far more cake than we needed.</p>
+    sorting: 128
+  box-office-meetup-in-hamburg-sixty-people-and-a-lot-of-cake-2:
+    pid: '@news:box-office-meetup-in-hamburg-sixty-people-and-a-lot-of-cake'
+    type: list
+    headline: {unit: h2, value: 'The three most requested features'}
+    listtype: ordered
+    listitems:
+      - 'Season tickets that can be lent to a friend for one evening'
+      - 'A quicker way to seat school groups together'
+      - 'Printing a day''s will-call list sorted by surname'
+    sorting: 256
+  box-office-meetup-in-hamburg-sixty-people-and-a-lot-of-cake-3:
+    pid: '@news:box-office-meetup-in-hamburg-sixty-people-and-a-lot-of-cake'
+    type: text
+    headline: {unit: h2, value: 'Next time'}
+    text: >-
+      <p>The next meetup is in Vienna in the autumn. If your venue would like to host one, write to our community
+      team.</p>
+    sorting: 384
+  we-are-opening-an-office-in-vienna-1:
+    pid: '@news:we-are-opening-an-office-in-vienna'
+    type: text
+    headline: {unit: h2, value: 'Why Vienna'}
+    text: >-
+      <p>More than two hundred Austrian venues sell tickets through Curtainwell, from small cabaret stages to two of
+      the country's largest museums. Being an hour's train ride away instead of a day makes a difference when a venue
+      goes live.</p>
+    sorting: 128
+  we-are-opening-an-office-in-vienna-2:
+    pid: '@news:we-are-opening-an-office-in-vienna'
+    type: text
+    headline: {unit: h2, value: 'Who is moving in'}
+    text: >-
+      <p>Six colleagues from sales and customer success start in May. We are hiring three more people for the office
+      this year; the openings are on our job board.</p>
+    sorting: 256
+  seat-maps-now-support-standing-areas-and-mixed-layouts-1:
+    pid: '@news:seat-maps-now-support-standing-areas-and-mixed-layouts'
+    type: text
+    headline: {unit: h2, value: 'Numbered and standing, in one map'}
+    text: >-
+      <p>A standing area is drawn like a block of seats but sold by capacity. The seat map shows how many places are
+      left, and the checkout treats a standing ticket like any other item in the basket.</p>
+    sorting: 128
+  seat-maps-now-support-standing-areas-and-mixed-layouts-2:
+    pid: '@news:seat-maps-now-support-standing-areas-and-mixed-layouts'
+    type: list
+    headline: {unit: h2, value: 'Good to know'}
+    listtype: unordered
+    listitems:
+      - 'A standing area can have its own price categories'
+      - 'Capacity can be changed while sales are open'
+      - 'Wheelchair spaces in standing areas are sold separately and never oversold'
+    sorting: 256
+  our-talk-at-stagecraft-digital-queueing-forty-thousand-people-fairly-1:
+    pid: '@news:our-talk-at-stagecraft-digital-queueing-forty-thousand-people-fairly'
+    type: text
+    headline: {unit: h2, value: 'The problem'}
+    text: >-
+      <p>When a popular festival opens its sales, tens of thousands of people arrive in the same minute. If the first
+      click wins, the people with the fastest connection win. That is not fair, and it rewards bots.</p>
+    sorting: 128
+  our-talk-at-stagecraft-digital-queueing-forty-thousand-people-fairly-2:
+    pid: '@news:our-talk-at-stagecraft-digital-queueing-forty-thousand-people-fairly'
+    type: text
+    headline: {unit: h2, value: 'Our answer'}
+    text: >-
+      <p>Everyone who arrives in the first ten minutes before the sale starts gets a random place in the queue. After
+      that, it is first come, first served. The talk shows how we hand out places without a single database becoming
+      the bottleneck.</p>
+    sorting: 256
+  our-talk-at-stagecraft-digital-queueing-forty-thousand-people-fairly-3:
+    pid: '@news:our-talk-at-stagecraft-digital-queueing-forty-thousand-people-fairly'
+    type: text
+    text: '<p>The recording and the slides are available on the conference website.</p>'
+    sorting: 384
+  security-advisory-session-handling-in-the-venue-portal-fixed-1:
+    pid: '@news:security-advisory-session-handling-in-the-venue-portal-fixed'
+    type: text
+    headline: {unit: h2, value: 'What happened'}
+    text: >-
+      <p>A venue portal session stayed valid for up to twelve hours after the user changed their password. Someone who
+      had already stolen a session could therefore have kept using it.</p>
+    sorting: 128
+  security-advisory-session-handling-in-the-venue-portal-fixed-2:
+    pid: '@news:security-advisory-session-handling-in-the-venue-portal-fixed'
+    type: table
+    headline: {unit: h2, value: 'Timeline'}
+    thead: true
+    tableitems:
+      - ['Date', 'Event']
+      - ['17 June', 'Report received from an independent researcher']
+      - ['17 June', 'Issue confirmed and fix in review']
+      - ['18 June', 'Fix deployed; all sessions invalidated']
+      - ['24 June', 'Advisory published']
+    sorting: 256
+  security-advisory-session-handling-in-the-venue-portal-fixed-3:
+    pid: '@news:security-advisory-session-handling-in-the-venue-portal-fixed'
+    type: text
+    headline: {unit: h2, value: 'What you need to do'}
+    text: >-
+      <p>Nothing. Everyone was logged out once when the fix was deployed. We found no sign that the issue was used.
+      Our thanks go to the researcher for reporting it responsibly.</p>
+    sorting: 384
+  our-first-transparency-report-uptime-incidents-and-what-we-changed-1:
+    pid: '@news:our-first-transparency-report-uptime-incidents-and-what-we-changed'
+    type: table
+    headline: {unit: h2, value: 'The first half of 2025 in numbers'}
+    thead: true
+    tableitems:
+      - ['', 'Value']
+      - ['Availability of ticket sales', '99.96 %']
+      - ['Incidents affecting customers', '3']
+      - ['Longest incident', '41 minutes']
+      - ['Median support response', '22 minutes']
+    sorting: 128
+  our-first-transparency-report-uptime-incidents-and-what-we-changed-2:
+    pid: '@news:our-first-transparency-report-uptime-incidents-and-what-we-changed'
+    type: list
+    headline: {unit: h2, value: 'What we changed'}
+    listtype: unordered
+    listitems:
+      - 'A second payment provider that takes over automatically'
+      - 'Database failover tested every month instead of every quarter'
+      - 'Status page updates within ten minutes of an incident'
+    sorting: 256
+  we-open-sourced-our-seat-map-renderer-1:
+    pid: '@news:we-open-sourced-our-seat-map-renderer'
+    type: text
+    headline: {unit: h2, value: 'Why we opened it'}
+    text: >-
+      <p>Every ticketing system draws seat maps, and most of them are hard to use with a keyboard or a screen reader.
+      We would rather everyone had a good one.</p>
+    sorting: 128
+  we-open-sourced-our-seat-map-renderer-2:
+    pid: '@news:we-open-sourced-our-seat-map-renderer'
+    type: list
+    headline: {unit: h2, value: 'What rowline does'}
+    listtype: unordered
+    listitems:
+      - 'Renders ten thousand seats smoothly on modest phones'
+      - 'Full keyboard navigation, row by row and seat by seat'
+      - 'Announces price, view and accessibility of each seat'
+      - 'Has no dependencies'
+    sorting: 256
+  we-open-sourced-our-seat-map-renderer-3:
+    pid: '@news:we-open-sourced-our-seat-map-renderer'
+    type: text
+    text: '<p>The code, the documentation and the issue tracker are public. Contributions are welcome.</p>'
+    sorting: 384
+  turnstile-3-0-scans-tickets-offline-at-every-door-1:
+    pid: '@news:turnstile-3-0-scans-tickets-offline-at-every-door'
+    type: text
+    headline: {unit: h2, value: 'Why offline matters'}
+    text: >-
+      <p>Old stone buildings and open fields have one thing in common: bad reception. Ushers used to fall back to
+      paper lists when the network dropped. With 3.0, they keep scanning.</p>
+    sorting: 128
+  turnstile-3-0-scans-tickets-offline-at-every-door-2:
+    pid: '@news:turnstile-3-0-scans-tickets-offline-at-every-door'
+    type: text
+    headline: {unit: h2, value: 'How it stays correct'}
+    text: >-
+      <p>Each scanner keeps the full list of valid tickets for its event and records every scan. When scanners meet
+      the network again, they reconcile within seconds. If the same ticket was scanned at two doors while offline,
+      both ushers see a warning, and the second entry is logged for the venue.</p>
+    sorting: 256
+  turnstile-3-0-scans-tickets-offline-at-every-door-3:
+    pid: '@news:turnstile-3-0-scans-tickets-offline-at-every-door'
+    type: list
+    headline: {unit: h2, value: 'Also new'}
+    listtype: unordered
+    listitems:
+      - 'A night mode for dark foyers'
+      - 'Louder feedback for loud places'
+      - 'Scanning of wallet passes'
+    sorting: 384
+  four-day-weeks-in-august-what-we-learned-from-the-trial-1:
+    pid: '@news:four-day-weeks-in-august-what-we-learned-from-the-trial'
+    type: text
+    headline: {unit: h2, value: 'How it worked'}
+    text: >-
+      <p>Teams chose their day off themselves, so support and operations stayed covered all week. Meetings were cut by
+      a third, and nobody was expected to answer messages on their free day.</p>
+    sorting: 128
+  four-day-weeks-in-august-what-we-learned-from-the-trial-2:
+    pid: '@news:four-day-weeks-in-august-what-we-learned-from-the-trial'
+    type: table
+    headline: {unit: h2, value: 'What we measured'}
+    thead: true
+    tableitems:
+      - ['', 'July', 'August']
+      - ['Median support response', '24 min', '23 min']
+      - ['Releases shipped', '9', '11']
+      - ['Overtime hours, whole company', '212', '64']
+    sorting: 256
+  four-day-weeks-in-august-what-we-learned-from-the-trial-3:
+    pid: '@news:four-day-weeks-in-august-what-we-learned-from-the-trial'
+    type: text
+    headline: {unit: h2, value: 'Next summer'}
+    text: >-
+      <p>We will repeat the trial in July and August, this time with a shared calendar for days off so that teams that
+      depend on each other plan together.</p>
+    sorting: 384
+  the-gruenau-theatre-in-leipzig-goes-live-on-curtainwell-1:
+    pid: '@news:the-gruenau-theatre-in-leipzig-goes-live-on-curtainwell'
+    type: text
+    headline: {unit: h2, value: 'One weekend'}
+    text: >-
+      <p>The theatre closed its box office on Friday evening and opened it on Curtainwell on Monday morning. In
+      between, we moved twenty years of subscriber data, recreated three seat maps and trained eleven people.</p>
+    sorting: 128
+  the-gruenau-theatre-in-leipzig-goes-live-on-curtainwell-2:
+    pid: '@news:the-gruenau-theatre-in-leipzig-goes-live-on-curtainwell'
+    type: text
+    headline: {unit: h2, value: 'In their words'}
+    text: >-
+      <p>The theatre's box office manager put it simply: the first evening felt like any other evening, only faster at
+      the counter.</p>
+    sorting: 256
+  accessibility-audit-what-an-external-review-found-and-what-we-fixed-1:
+    pid: '@news:accessibility-audit-what-an-external-review-found-and-what-we-fixed'
+    type: text
+    headline: {unit: h2, value: 'The audit'}
+    text: >-
+      <p>An independent agency tested our checkout and the venue portal against WCAG 2.2, level AA, with automated
+      tools and with testers who use screen readers, switch access and magnification every day.</p>
+    sorting: 128
+  accessibility-audit-what-an-external-review-found-and-what-we-fixed-2:
+    pid: '@news:accessibility-audit-what-an-external-review-found-and-what-we-fixed'
+    type: table
+    headline: {unit: h2, value: 'Findings'}
+    thead: true
+    tableitems:
+      - ['Area', 'Found', 'Fixed']
+      - ['Checkout', '8', '8']
+      - ['Seat picker', '6', '4']
+      - ['Venue portal', '5', '5']
+    sorting: 256
+  accessibility-audit-what-an-external-review-found-and-what-we-fixed-3:
+    pid: '@news:accessibility-audit-what-an-external-review-found-and-what-we-fixed'
+    type: text
+    headline: {unit: h2, value: 'What is left'}
+    text: >-
+      <p>Two findings in the seat picker need a larger redesign: choosing a seat without seeing the map, and
+      announcing changes in availability. Both are planned for spring.</p>
+    sorting: 384
+  curtainwell-now-sells-tickets-for-one-thousand-venues-1:
+    pid: '@news:curtainwell-now-sells-tickets-for-one-thousand-venues'
+    type: table
+    headline: {unit: h2, value: 'Our venues by country'}
+    thead: true
+    tableitems:
+      - ['Country', 'Venues']
+      - ['Germany', '612']
+      - ['Austria', '214']
+      - ['Switzerland', '131']
+      - ['Netherlands', '43']
+    sorting: 128
+  curtainwell-now-sells-tickets-for-one-thousand-venues-2:
+    pid: '@news:curtainwell-now-sells-tickets-for-one-thousand-venues'
+    type: text
+    text: >-
+      <p>The thousandth venue is a forty-seat fringe theatre in Cologne that sold its first tickets on a Sunday
+      evening. It sits on the same platform as the arena festivals, and that is how we like it.</p>
+    sorting: 256
+  timed-entry-for-museums-is-now-generally-available-1:
+    pid: '@news:timed-entry-for-museums-is-now-generally-available'
+    type: text
+    headline: {unit: h2, value: 'How it works'}
+    text: >-
+      <p>A museum defines entry slots, for example every half hour, and a capacity per slot. Visitors pick a slot when
+      they buy their ticket. At the door, a ticket scanned well before its slot is politely asked to wait.</p>
+    sorting: 128
+  timed-entry-for-museums-is-now-generally-available-2:
+    pid: '@news:timed-entry-for-museums-is-now-generally-available'
+    type: list
+    headline: {unit: h2, value: 'What the pilot taught us'}
+    listtype: unordered
+    listitems:
+      - 'Half-hour slots work best for most museums'
+      - 'Members want to skip the slot choice, and now they can'
+      - 'A live view of expected visitors per room helps staff plan'
+    sorting: 256
+  elbufer-open-air-sold-thirty-thousand-tickets-in-the-first-hour-1:
+    pid: '@news:elbufer-open-air-sold-thirty-thousand-tickets-in-the-first-hour'
+    type: table
+    headline: {unit: h2, value: 'The first hour'}
+    thead: true
+    tableitems:
+      - ['', 'Value']
+      - ['People in the waiting room at peak', '12,400']
+      - ['Tickets sold', '30,000']
+      - ['Median time in the queue', '7 minutes']
+      - ['Failed payments', '0.4 %']
+    sorting: 128
+  elbufer-open-air-sold-thirty-thousand-tickets-in-the-first-hour-2:
+    pid: '@news:elbufer-open-air-sold-thirty-thousand-tickets-in-the-first-hour'
+    type: text
+    text: >-
+      <p>The festival team watched the sale from our office in Leipzig, with coffee and, by the end of the hour, some
+      relief.</p>
+    sorting: 256
+  box-office-7-0-brings-a-redesigned-counter-screen-1:
+    pid: '@news:box-office-7-0-brings-a-redesigned-counter-screen'
+    type: text
+    headline: {unit: h2, value: 'Designed at the counter'}
+    text: >-
+      <p>Our designers spent forty hours at the counters of six venues before drawing a single screen. The result is a
+      layout that keeps the current order, the seat map and the queue of open exchanges in view at the same time.</p>
+    sorting: 128
+  box-office-7-0-brings-a-redesigned-counter-screen-2:
+    pid: '@news:box-office-7-0-brings-a-redesigned-counter-screen'
+    type: list
+    headline: {unit: h2, value: 'What is new'}
+    listtype: unordered
+    listitems:
+      - 'Touch targets large enough for a busy evening'
+      - 'A queue view for exchanges and will-call'
+      - 'A dark mode for evening shifts'
+      - 'Keyboard shortcuts for every common action'
+    sorting: 256
+  box-office-7-0-brings-a-redesigned-counter-screen-3:
+    pid: '@news:box-office-7-0-brings-a-redesigned-counter-screen'
+    type: text
+    text: >-
+      <p>Box Office 7.0 is available to all venues now. The previous screen stays available until the end of the
+      season.</p>
+    sorting: 384
+  a-new-office-in-zurich-for-our-swiss-customers-1:
+    pid: '@news:a-new-office-in-zurich-for-our-swiss-customers'
+    type: text
+    text: >-
+      <p>Swiss venues now make up a fifth of our new customers, and many of them prefer to be trained in French or
+      Italian. A team of four starts in Zurich in June.</p>
+    sorting: 128
+  a-new-office-in-zurich-for-our-swiss-customers-2:
+    pid: '@news:a-new-office-in-zurich-for-our-swiss-customers'
+    type: list
+    headline: {unit: h2, value: 'The Zurich team covers'}
+    listtype: unordered
+    listitems:
+      - 'Onboarding for new Swiss venues'
+      - 'Support in German, French and Italian'
+      - 'Partnerships with Swiss festivals'
+    sorting: 256
+  dynamic-pricing-carefully-price-bands-you-control-1:
+    pid: '@news:dynamic-pricing-carefully-price-bands-you-control'
+    type: text
+    headline: {unit: h2, value: 'The rules'}
+    text: >-
+      <p>A venue sets a lowest and a highest price for each price category. Within that band, prices move with demand.
+      Outside it, nothing happens. The feature is off by default.</p>
+    sorting: 128
+  dynamic-pricing-carefully-price-bands-you-control-2:
+    pid: '@news:dynamic-pricing-carefully-price-bands-you-control'
+    type: list
+    headline: {unit: h2, value: 'What buyers can rely on'}
+    listtype: unordered
+    listitems:
+      - 'The price shown is the price paid'
+      - 'A price never rises once a seat is in the basket'
+      - 'The seat map says when a price depends on demand'
+    sorting: 256
+  volunteers-at-the-lindenhof-summer-festival-tested-the-new-scanner-1:
+    pid: '@news:volunteers-at-the-lindenhof-summer-festival-tested-the-new-scanner'
+    type: text
+    headline: {unit: h2, value: 'Three days, eighteen thousand wristbands'}
+    text: >-
+      <p>Forty volunteers used a test version of Turnstile at the festival's four entrances. They sent us two hundred
+      notes through a feedback button in the app.</p>
+    sorting: 128
+  volunteers-at-the-lindenhof-summer-festival-tested-the-new-scanner-2:
+    pid: '@news:volunteers-at-the-lindenhof-summer-festival-tested-the-new-scanner'
+    type: list
+    headline: {unit: h2, value: 'The top three notes'}
+    listtype: ordered
+    listitems:
+      - 'The screen is hard to read at noon'
+      - 'The confirmation sound gets lost near the main stage'
+      - 'Shift changes should not need a new login'
+    sorting: 256
+  volunteers-at-the-lindenhof-summer-festival-tested-the-new-scanner-3:
+    pid: '@news:volunteers-at-the-lindenhof-summer-festival-tested-the-new-scanner'
+    type: text
+    text: '<p>All three are fixed in the next release. Thank you to every volunteer who took the time.</p>'
+    sorting: 384
+  we-will-not-sell-your-ticket-buyers-data-and-now-it-is-in-the-contract-1:
+    pid: '@news:we-will-not-sell-your-ticket-buyers-data-and-now-it-is-in-the-contract'
+    type: text
+    headline: {unit: h2, value: 'What the contract says'}
+    text: >-
+      <p>Buyer data belongs to the venue. Curtainwell processes it to sell tickets and for nothing else. We do not
+      sell it, share it for advertising or use it to market other venues' events.</p>
+    sorting: 128
+  we-will-not-sell-your-ticket-buyers-data-and-now-it-is-in-the-contract-2:
+    pid: '@news:we-will-not-sell-your-ticket-buyers-data-and-now-it-is-in-the-contract'
+    type: text
+    headline: {unit: h2, value: 'Why now'}
+    text: >-
+      <p>We have always worked this way, but a promise in a blog post is not the same as a clause in a contract.
+      Existing customers receive the updated terms this month; nothing changes in how we work.</p>
+    sorting: 256
+  tickets-in-the-phone-wallet-on-both-major-platforms-1:
+    pid: '@news:tickets-in-the-phone-wallet-on-both-major-platforms'
+    type: text
+    text: >-
+      <p>After buying, a button adds each ticket to the wallet app of the phone. The pass shows the event, the seat
+      and the entrance, and it reminds the buyer when it is time to leave.</p>
+    sorting: 128
+  tickets-in-the-phone-wallet-on-both-major-platforms-2:
+    pid: '@news:tickets-in-the-phone-wallet-on-both-major-platforms'
+    type: list
+    headline: {unit: h2, value: 'Kept up to date'}
+    listtype: unordered
+    listitems:
+      - 'Seat changes update the pass'
+      - 'Cancelled tickets are marked as void'
+      - 'Changed start times move the reminder'
+    sorting: 256
+  community-meetup-in-vienna-accessibility-at-the-box-office-1:
+    pid: '@news:community-meetup-in-vienna-accessibility-at-the-box-office'
+    type: text
+    headline: {unit: h2, value: 'The talks'}
+    text: >-
+      <p>A venue manager showed how their theatre sells wheelchair spaces with a companion seat. An accessibility
+      consultant explained easy-read confirmation emails. Our designers showed the new seat picker prototype.</p>
+    sorting: 128
+  community-meetup-in-vienna-accessibility-at-the-box-office-2:
+    pid: '@news:community-meetup-in-vienna-accessibility-at-the-box-office'
+    type: text
+    text: '<p>All recordings are available with captions and a transcript.</p>'
+    sorting: 256
+  settlement-reports-now-update-every-hour-1:
+    pid: '@news:settlement-reports-now-update-every-hour'
+    type: text
+    text: >-
+      <p>Settlement reports used to be built once a night. They now refresh every hour, so a venue can see in the
+      afternoon what the morning's sales will bring.</p>
+    sorting: 128
+  settlement-reports-now-update-every-hour-2:
+    pid: '@news:settlement-reports-now-update-every-hour'
+    type: table
+    headline: {unit: h2, value: 'What a report shows'}
+    thead: true
+    tableitems:
+      - ['Column', 'Meaning']
+      - ['Sold', 'Tickets sold in the period']
+      - ['Fees', 'Payment and service fees']
+      - ['On its way', 'Payouts sent but not yet received']
+      - ['Paid out', 'Payouts received by the venue']
+    sorting: 256
+  looking-back-at-2026-the-year-in-numbers-1:
+    pid: '@news:looking-back-at-2026-the-year-in-numbers'
+    type: table
+    headline: {unit: h2, value: '2026 in numbers'}
+    thead: true
+    tableitems:
+      - ['', '2026']
+      - ['Tickets sold', '12.1 million']
+      - ['Venues', '1,180']
+      - ['New offices', '2']
+      - ['Colleagues', '74']
+      - ['Availability of ticket sales', '99.97 %']
+    sorting: 128
+  looking-back-at-2026-the-year-in-numbers-2:
+    pid: '@news:looking-back-at-2026-the-year-in-numbers'
+    type: text
+    headline: {unit: h2, value: 'The long night in March'}
+    text: >-
+      <p>On the night of 11 March, a storage failure took the venue portal offline for forty minutes. Ticket sales
+      kept running, but venues could not see them. We have since moved the portal to the same setup as sales.</p>
+    sorting: 256
+  looking-back-at-2026-the-year-in-numbers-3:
+    pid: '@news:looking-back-at-2026-the-year-in-numbers'
+    type: text
+    headline: {unit: h2, value: 'Next season'}
+    text: >-
+      <p>Better seat selection without a map, season tickets that can be shared and a calmer on-call rotation for our
+      own team.</p>
+    sorting: 384
+  curtainwell-turns-twenty-1:
+    pid: '@news:curtainwell-turns-twenty'
+    type: text
+    text: '<p>This news is scheduled far ahead and never shows before its start date.</p>'
+    sorting: 128

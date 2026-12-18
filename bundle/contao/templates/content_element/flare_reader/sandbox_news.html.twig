@@ -1,0 +1,29 @@
+{# The news reader (picked by HeimrichHannot\FlareSandbox\Reader\SandboxReaderTemplateListener): headline, date,
+   archive, teaser and the news' content elements. Fits tl_news only: Contao 5 offers it for every reader element,
+   where it fails on the news columns. #}
+{# @var \HeimrichHannot\FlareBundle\Engine\View\ValidationView flare_reader #}
+{# @var \HeimrichHannot\FlareBundle\List\Entry\Entry entry #}
+{% extends '@Contao/flare/_flare_base.html.twig' %}
+
+{% set flare_css_classes = [flare_css_classes ?? '', 'flare-reader', 'content-flare-reader', 'sandbox-news'] %}
+
+{% block content %}
+
+    {{ include('@Contao/flare/back_button.html.twig', { back_link: flare_reader.backLink }, with_context = false) }}
+
+    {% set archive = flare_related(entry, 'pid') %}
+
+    <article>
+        <h1>{{ entry.headline }}</h1>
+        <p class="sandbox-news__meta">
+            <time datetime="{{ entry.date|date('Y-m-d') }}">{{ entry.date|date('j F Y') }}</time>
+            {%- if archive %} · {{ archive.title }}{% endif %}
+            {%- if entry.featured %} · Featured{% endif %}
+        </p>
+
+        <div class="sandbox-news__teaser">{{ entry.teaser|raw }}</div>
+
+        <div class="sandbox-news__body">{{ flare_content(entry) }}</div>
+    </article>
+
+{% endblock %}

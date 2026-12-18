@@ -122,7 +122,7 @@ PHP
     flare_check "$instance" / "List pages" "News" "Events" "Jobs"
     flare_check "$instance" /news "Looking back at 2026: the year in numbers" --absent "Curtainwell turns twenty"
     flare_check "$instance" /news-reader/looking-back-at-2026-the-year-in-numbers \
-        "Looking back at 2026: the year in numbers"
+        "Looking back at 2026: the year in numbers" "2026 in numbers" "The long night in March"
     flare_check "$instance" /events "Sandbox event running now"
     # The hidden postings (not yet started, unpublished, stopped, filled) never show, and their readers answer 404.
     flare_check "$instance" /jobs "Customer Success Manager, Theatres" \

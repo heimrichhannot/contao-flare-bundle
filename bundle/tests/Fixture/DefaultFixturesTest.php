@@ -283,6 +283,39 @@ final class DefaultFixturesTest extends TestCase
         self::assertSame('featured', $filters['flare_bool']->values['elm_fieldGeneric'] ?? null);
     }
 
+    public function testEveryNewsOwnsTwoToFourContentElements(): void
+    {
+        $counts = [];
+
+        foreach (self::records('tl_content') as $element) {
+            $pid = (string) ($element->values['pid'] ?? '');
+
+            if (str_starts_with($pid, '@news:')) {
+                $counts[substr($pid, 6)] = ($counts[substr($pid, 6)] ?? 0) + 1;
+            }
+        }
+
+        foreach (array_keys(self::visibleNews()) as $name) {
+            self::assertContains($counts[$name] ?? 0, [2, 3, 4], $name);
+        }
+    }
+
+    public function testNewsBodiesMixTextListsAndTables(): void
+    {
+        $types = [];
+
+        foreach (self::records('tl_content') as $element) {
+            if (str_starts_with((string) ($element->values['pid'] ?? ''), '@news:')) {
+                $types[$element->values['type']] = true;
+            }
+        }
+
+        self::assertSame(['list', 'table', 'text'], array_values(array_intersect(
+            ['list', 'table', 'text'],
+            array_keys($types),
+        )));
+    }
+
     public function testEventsHaveAPublishedFilter(): void
     {
         self::assertArrayHasKey('flare_published', self::filtersOf('events'));

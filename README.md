@@ -200,21 +200,26 @@ tl_flare_filter:
 The sample content belongs to Curtainwell, a made-up company that builds ticketing software for venues:
 
 - **Newsroom** (`news.yaml`, lists and filters in `flare.yaml`): 25 visible news in three archives (Company, Product,
-  Community), 5 per page and newest first, five of them featured, plus one that starts in 2100 and never shows. Filters:
-  published, archive, keyword search, date range, featured only.
+  Community), 5 per page and newest first, five of them featured, plus one that starts in 2100 and never shows. Each
+  news has a body of content elements (text, lists, tables). Filters: published, archive, keyword search, date range,
+  featured only.
 - **Job board** (`jobs.yaml`): the sandbox's own tables `tl_sandbox_job_archive` (five departments) and
   `tl_sandbox_job` (postings with a teaser; their body is content elements, children of the posting like an article's),
   edited under Job postings on the lead. The list `Jobs` (FLARE's generic list type) shows 20 postings, 4 per page;
   four more are hidden on purpose (filled, not yet started, stopped, unpublished). Filters: published, department
   (archive), employment type (select field), location (field value choice), remote (checkbox), posted (date range),
-  keyword search, and a fixed "open positions > 0" comparison. The list `Engineering jobs` adds the relation filter.
-  The reader (`/job/<alias>`) uses the sandbox template
-  `bundle/contao/templates/content_element/flare_reader/sandbox_job.html.twig` (facts, teaser, content elements),
-  picked by the list's table in `bundle/src/Reader/JobReaderTemplateListener.php`.
+  keyword search, and a fixed "open positions > 0" comparison. The list `Engineering jobs` has only two filters:
+  published and the relation filter, which keeps the Engineering department.
+- **Readers**: FLARE's default reader template does not render an entry's content elements, so the job reader
+  (`/job/<alias>`) and the news reader (`/news-reader/<alias>`) use the sandbox templates `sandbox_job.html.twig` and
+  `sandbox_news.html.twig` in `bundle/contao/templates/content_element/flare_reader/` (facts, teaser, content
+  elements through `flare_content(entry)`), picked by the list's table in
+  `bundle/src/Reader/SandboxReaderTemplateListener.php`. Contao 5 also offers them as template choices for any reader
+  element; they fit only their own table.
 - **Events** (`events.yaml`): four events, a published and a time window filter.
 
-Together the lists use every filter element that ships with FLARE; `bundle/tests/Fixture/DefaultFixturesTest.php`
-checks that, the counts and the hidden cases.
+Together the lists use every filter element that ships with FLARE itself (the Codefog Tags integration's two are not
+installed); `bundle/tests/Fixture/DefaultFixturesTest.php` checks that, the counts and the hidden cases.
 
 The default layout (`fixtures/default/theme.yaml`) loads none of Contao's framework files (`layout.css`,
 `responsive.css`); its head tags link the sandbox stylesheet `bundle/public/theme.css` instead: a light reset, the system
@@ -295,8 +300,6 @@ remove them (`docker volume rm`).
   preview reports back within 5 s expires.
 - Previews run in `APP_ENV=dev`: no page cache, and the debug toolbar is part of every page.
 - Tested in a Chromium-based browser only; Firefox is untested.
-- Flare 4.13 renders `/news` and `/events` with a paginator error (HTTP 500) at the time of writing; this is a Flare
-  issue the sandbox shows, not one it causes. `reset` lists it in its Flare page check summary.
 
 ## Backend login inside the dashboard frame
 

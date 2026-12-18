@@ -93,7 +93,7 @@ services:
             # After the router (32, sets the scope), before the firewall (8).
             - { name: kernel.event_listener, event: kernel.request, priority: 16 }
 
-    HeimrichHannot\FlareSandbox\Reader\JobReaderTemplateListener:
+    HeimrichHannot\FlareSandbox\Reader\SandboxReaderTemplateListener:
         tags:
             - { name: kernel.event_listener, event: HeimrichHannot\FlareBundle\Event\ReaderRenderEvent }
 

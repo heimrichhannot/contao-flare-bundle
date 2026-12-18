@@ -13,7 +13,7 @@ final class BlockingRules
 {
     /** Backend modules the lead keeps, by key and independent of their group (5.x moved modules between groups). */
     public const LEAD_MODULES = [
-        'page', 'article', 'news', 'calendar', 'flare', 'maintenance', 'log', 'undo',
+        'page', 'article', 'news', 'calendar', 'sandbox_jobs', 'flare', 'maintenance', 'log', 'undo',
         // the user's own account, linked from the header (no content, nothing to sync)
         'login', 'security', 'favorites', 'jobs',
     ];
